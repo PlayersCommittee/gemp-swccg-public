@@ -39,6 +39,7 @@ import java.util.List;
 public class Card227_026 extends AbstractAlienRebel {
     public Card227_026() {
         super(Side.LIGHT, 1, 6, 6, 4, 7, "The Mandalorian & Grogu", Uniqueness.UNIQUE, ExpansionSet.SET_27, Rarity.V);
+        addComboCardTitles("The Mandalorian", "Grogu");
         setLore("Din Djarin. Foundling child. Mandalorians.");
         setGameText("[Pilot] 3. While piloting or at a site, draws two battle destiny if unable to otherwise. Once per game, may [upload] (or retrieve) Beskar Deflection. Immune to None Shall Pass.");
         setArmor(5);
