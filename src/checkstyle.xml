@@ -12,6 +12,12 @@
         <property name="eachLine" value="true"/>
     </module>
 
+    <module name="RegexpSingleline">
+        <property name="format" value="[ \t]+$"/>
+        <property name="fileExtensions" value="java"/>
+        <property name="message" value="Trailing whitespace."/>
+    </module>
+
     <module name="TreeWalker">
         <module name="MethodParamPad"/>
     </module>

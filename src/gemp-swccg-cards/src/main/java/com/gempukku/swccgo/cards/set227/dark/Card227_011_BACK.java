@@ -91,7 +91,7 @@ public class Card227_011_BACK extends AbstractObjective {
             action.appendEffect(
                 new DeployCardFromReserveDeckEffect(action, Filters.or(Filters.Invisible_Hand_Bridge, Filters.and(Icon.SEPARATIST, Filters.location)), true));
             actions.add(action);
-        
+
         }
 
         gameTextActionId = GameTextActionId.OTHER_CARD_ACTION_2; //Control phase damage (used twice: top-level and required response)
