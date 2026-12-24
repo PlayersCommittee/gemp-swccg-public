@@ -100,15 +100,17 @@ public class Card5_067 extends AbstractUsedOrLostInterrupt {
         });
 
         // Check condition(s)
-        if ((TriggerConditions.battleInitiatedAt(game, effectResult, opponent, Filters.cloud_sector)
-                || TriggerConditions.forceDrainInitiatedBy(game, effectResult, opponent, Filters.cloud_sector))
-                && GameConditions.hasInHand(game, playerId, deployFilter)) {
+        if (TriggerConditions.battleInitiatedAt(game, effectResult, opponent, Filters.cloud_sector)
+                || TriggerConditions.forceDrainInitiatedBy(game, effectResult, opponent, Filters.cloud_sector)) {
 
             final PhysicalCard reactLocation = game.getGameState().getBattleOrForceDrainLocation();
             if (reactLocation == null || !Filters.cloud_sector.accepts(game, reactLocation)) {
                 return null;
             }
             final Filter locationFilter = Filters.sameCardId(reactLocation);
+            if (!GameConditions.hasInHand(game, playerId, fullyDeployableAsReactFilter(self, deployFilter, locationFilter))) {
+                return null;
+            }
 
             final PlayInterruptAction action = new PlayInterruptAction(game, self, CardSubtype.LOST);
             action.setText("Deploy as a 'react' to a cloud sector");

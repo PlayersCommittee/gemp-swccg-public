@@ -121,9 +121,7 @@ public class Card_5_067_Tests {
         scn.SkipToLSTurn(Phase.CONTROL);
         assertTrue(scn.LSCardPlayAvailable(rescue));
         scn.LSPlayCard(rescue);
-        if (scn.LSHasCardChoiceAvailable(luke)) {
-            scn.LSChooseCard(luke);
-        }
+        scn.LSChooseCard(luke);
         scn.PassAllResponses();
 
         assertInZone(Zone.USED_PILE, luke);
@@ -189,10 +187,6 @@ public class Card_5_067_Tests {
         assertTrue(scn.LSCardPlayAvailable(rescue));
         scn.LSPlayCard(rescue);
         scn.PassAllResponses();
-        if (scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(xwing)) {
-            scn.LSChooseCard(xwing);
-        }
-        scn.PassAllResponses();
 
         assertAtLocation(clouds, xwing);
         assertInZone(Zone.LOST_PILE, rescue);
@@ -225,10 +219,6 @@ public class Card_5_067_Tests {
         scn.DSInitiateBattle(clouds);
         assertTrue(scn.LSCardPlayAvailable(rescue));
         scn.LSPlayCard(rescue);
-        scn.PassAllResponses();
-        if (scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(freighter)) {
-            scn.LSChooseCard(freighter);
-        }
         scn.PassAllResponses();
 
         assertAtLocation(clouds, freighter);
@@ -298,9 +288,7 @@ public class Card_5_067_Tests {
         assertTrue(scn.LSCardPlayAvailable(rescue));
         scn.LSPlayCard(rescue);
         scn.PassAllResponses();
-        if (scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(xwing)) {
-            scn.LSChooseCard(xwing);
-        }
+        scn.LSChooseCard(xwing);
         scn.PassAllResponses();
 
         assertTrue(scn.LSAnyDecisionsAvailable());
@@ -338,9 +326,7 @@ public class Card_5_067_Tests {
         assertTrue(scn.LSCardPlayAvailable(rescue));
         scn.LSPlayCard(rescue);
         scn.PassAllResponses();
-        if (scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(xwing)) {
-            scn.LSChooseCard(xwing);
-        }
+        scn.LSChooseCard(xwing);
         scn.PassAllResponses();
 
         assertTrue(scn.LSAnyDecisionsAvailable());
@@ -348,12 +334,6 @@ public class Card_5_067_Tests {
         assertTrue(scn.LSHasCardChoiceAvailable(xwing2));
         scn.LSChooseCard(xwing2);
         scn.PassAllResponses();
-
-        if (scn.LSAnyDecisionsAvailable()
-                && scn.LSGetDecision().getText().toLowerCase().contains("click 'done' to stop")) {
-            scn.LSPass();
-            scn.PassAllResponses();
-        }
 
         assertAtLocation(clouds, xwing);
         assertAtLocation(clouds, xwing2);
@@ -384,9 +364,7 @@ public class Card_5_067_Tests {
         assertTrue(scn.LSCardPlayAvailable(rescue));
         scn.LSPlayCard(rescue);
         scn.PassAllResponses();
-        if (scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(cloudCar)) {
-            scn.LSChooseCard(cloudCar);
-        }
+        scn.LSChooseCard(cloudCar);
         scn.PassAllResponses();
 
         assertTrue(scn.LSAnyDecisionsAvailable());
@@ -394,12 +372,6 @@ public class Card_5_067_Tests {
         assertTrue(scn.LSHasCardChoiceAvailable(cloudCar2));
         scn.LSChooseCard(cloudCar2);
         scn.PassAllResponses();
-
-        if (scn.LSAnyDecisionsAvailable()
-                && scn.LSGetDecision().getText().toLowerCase().contains("click 'done' to stop")) {
-            scn.LSPass();
-            scn.PassAllResponses();
-        }
 
         assertAtLocation(clouds, cloudCar);
         assertAtLocation(clouds, cloudCar2);
@@ -410,20 +382,7 @@ public class Card_5_067_Tests {
         assertTrue(scn.LSCardPlayAvailable(rescue));
         scn.LSPlayCard(rescue);
         scn.PassAllResponses();
-        if (scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(firstCard)) {
-            scn.LSChooseCard(firstCard);
-        }
-        scn.PassAllResponses();
-    }
-
-    private void acceptSimultaneousPilotIfOffered(VirtualTableScenario scn, PhysicalCardImpl pilot) {
-        if (scn.LSAnyDecisionsAvailable() && scn.LSDecisionAvailable("simultaneously")) {
-            scn.LSChooseYes();
-        }
-        if (scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(pilot)
-                && !scn.LSGetDecision().getText().toLowerCase().contains("click 'done' to stop")) {
-            scn.LSChooseCard(pilot);
-        }
+        scn.LSChooseCard(firstCard);
         scn.PassAllResponses();
     }
 
@@ -451,7 +410,6 @@ public class Card_5_067_Tests {
         scn.SkipToDSTurn(Phase.BATTLE);
         scn.DSInitiateBattle(clouds);
         playRescueAndDeployFirstReact(scn, rescue, red1);
-        acceptSimultaneousPilotIfOffered(scn, luke);
         scn.PassAllResponses();
 
         assertTrue(scn.LSAnyDecisionsAvailable());
@@ -490,28 +448,13 @@ public class Card_5_067_Tests {
         scn.SkipToDSTurn(Phase.BATTLE);
         scn.DSInitiateBattle(clouds);
         playRescueAndDeployFirstReact(scn, rescue, red1);
-        acceptSimultaneousPilotIfOffered(scn, luke);
         scn.PassAllResponses();
 
         assertTrue(scn.LSAnyDecisionsAvailable());
         assertTrue(scn.LSGetDecision().getText().toLowerCase().contains("click 'done' to stop"));
         assertTrue(scn.LSHasCardChoiceAvailable(cloudCar2));
         scn.LSChooseCard(cloudCar2);
-        if (scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(cloudCar2)
-                && !scn.LSGetDecision().getText().toLowerCase().contains("click 'done' to stop")) {
-            scn.LSChooseCard(cloudCar2);
-        }
-        if (scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(clouds)
-                && scn.LSDecisionAvailable("where to deploy")) {
-            scn.LSChooseCard(clouds);
-        }
         scn.PassAllResponses();
-
-        if (scn.LSAnyDecisionsAvailable()
-                && scn.LSGetDecision().getText().toLowerCase().contains("click 'done' to stop")) {
-            scn.LSPass();
-            scn.PassAllResponses();
-        }
 
         assertAtLocation(clouds, red1);
         assertTrue(scn.IsAboardAsPilot(red1, luke));
@@ -540,12 +483,8 @@ public class Card_5_067_Tests {
         scn.MoveCardsToLSHand(rescue, xwing, patrol, raider);
 
         scn.SkipToDSTurn(Phase.BATTLE);
-        int currentForce = scn.GetLSForcePileCount();
-        if (currentForce > 3) {
-            scn.LSUseForceCheat(currentForce - 3);
-        } else if (currentForce < 3) {
-            scn.LSActivateForceCheat(3 - currentForce);
-        }
+        scn.LSActivateForceCheat(3);
+        scn.LSUseForceCheat(scn.GetLSForcePileCount() - 3);
 
         scn.DSInitiateBattle(clouds);
         playRescueAndDeployFirstReact(scn, rescue, xwing);
@@ -554,11 +493,6 @@ public class Card_5_067_Tests {
         assertEquals(1, scn.GetLSForcePileCount());
         assertFalse(scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(patrol));
         assertFalse(scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(raider));
-        if (scn.LSAnyDecisionsAvailable()
-                && scn.LSGetDecision().getText().toLowerCase().contains("click 'done' to stop")) {
-            scn.LSPass();
-            scn.PassAllResponses();
-        }
 
         assertAtLocation(clouds, xwing);
         assertInHand(patrol);
@@ -612,10 +546,6 @@ public class Card_5_067_Tests {
         assertTrue(scn.LSCardPlayAvailable(rescue));
         scn.LSPlayCard(rescue);
         scn.PassAllResponses();
-        if (scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(xwing)) {
-            scn.LSChooseCard(xwing);
-        }
-        scn.PassAllResponses();
 
         assertAtLocation(clouds, xwing);
         assertInZone(Zone.LOST_PILE, rescue);
@@ -627,19 +557,42 @@ public class Card_5_067_Tests {
 
         var rescue = scn.GetLSCard("rescue");
         var xwing = scn.GetLSCard("xwing");
-        var hoth = scn.GetDSCard("hoth");
+        var xwing2 = scn.GetLSCard("xwing2");
         var bigOne = scn.GetDSCard("big-one");
         var tie = scn.GetDSCard("tie");
 
         scn.StartGame();
-
-        scn.MoveLocationToTable(hoth);
+        scn.MoveLocationToTable(scn.GetDSCard("hoth"));
         scn.MoveLocationToTable(bigOne);
+        scn.MoveCardsToLSHand(rescue, xwing2);
+
+        scn.SkipToDSTurn(Phase.DEPLOY);
         scn.MoveCardsToLocation(bigOne, tie, xwing);
-        scn.MoveCardsToLSHand(rescue);
+        scn.SkipToPhase(Phase.BATTLE);
+        scn.LSActivateForceCheat(5);
+        scn.DSInitiateBattle(bigOne);
+        assertFalse(scn.LSAnyDecisionsAvailable() && scn.LSCardPlayAvailable(rescue));
+    }
+
+    @Test
+    public void RescueInTheCloudsLostNotPlayableWhenNothingInHandCanBePaidFor() {
+        var scn = GetScenario();
+
+        var rescue = scn.GetLSCard("rescue");
+        var xwing = scn.GetLSCard("xwing");
+        var cloudCar = scn.GetLSCard("cloud-car");
+        var clouds = scn.GetLSCard("clouds");
+        var tie = scn.GetDSCard("tie");
+
+        scn.StartGame();
+        scn.MoveLocationToTable(scn.GetLSCard("bespin"));
+        scn.MoveLocationToTable(clouds);
+        scn.MoveCardsToLocation(clouds, tie, cloudCar);
+        scn.MoveCardsToLSHand(rescue, xwing);
 
         scn.SkipToDSTurn(Phase.BATTLE);
-        scn.DSInitiateBattle(bigOne);
+        scn.LSUseForceCheat(scn.GetLSForcePileCount());
+        scn.DSInitiateBattle(clouds);
         assertFalse(scn.LSAnyDecisionsAvailable() && scn.LSCardPlayAvailable(rescue));
     }
 
