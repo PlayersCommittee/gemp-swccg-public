@@ -935,9 +935,7 @@ public abstract class DrawDestinyEffect extends AbstractSubActionEffect {
                                             }
 
                                             // End state for modifiers with duration of single destiny draw
-                                            if (gameState.getTopEachDrawnDestinyState() != null) {
-                                                gameState.endEachDrawnDestiny();
-                                            }
+                                            gameState.endEachDrawnDestiny();
 
                                             if (isDestinyCanceled()) {
                                                 if (isDrawAndChoose()) {
@@ -1228,11 +1226,9 @@ public abstract class DrawDestinyEffect extends AbstractSubActionEffect {
                                             }
                                             gameState.sendMessage(msgText);
 
-                                            // Expire each-drawn-destiny modifiers before "just drawn" responses so a
-                                            // nested destiny (e.g. Sense vs Close Call) does not inherit them.
-                                            if (gameState.getTopEachDrawnDestinyState() != null) {
-                                                gameState.endEachDrawnDestiny();
-                                            }
+                                            // The value is now determined, so remove the modifiers for this drawn destiny before the
+                                            // "just drawn" responses, during which other destinies may be drawn.
+                                            game.getModifiersEnvironment().removeEndOfEachDrawnDestiny();
                                         }
                                     }
                             );
