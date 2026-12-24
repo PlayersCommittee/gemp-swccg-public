@@ -87,7 +87,7 @@ public class Card219_016 extends AbstractNormalEffect {
     @Override
     protected List<RequiredGameTextTriggerAction> getGameTextRequiredAfterTriggers(SwccgGame game, final EffectResult effectResult, final PhysicalCard self, int gameTextSourceCardId) {
         String playerId = self.getOwner();
-        
+
         // Check condition(s)
         if (TriggerConditions.justLost(game, effectResult, Filters.Landing_Claw)) {
             PhysicalCard cardLost = ((LostFromTableResult) effectResult).getCard();
