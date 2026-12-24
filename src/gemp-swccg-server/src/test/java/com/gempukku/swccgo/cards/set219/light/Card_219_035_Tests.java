@@ -8,15 +8,14 @@ import com.gempukku.swccgo.common.Phase;
 import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Side;
 import com.gempukku.swccgo.common.Uniqueness;
-import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
-import com.gempukku.swccgo.game.PhysicalCardImpl;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInHand;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -28,6 +27,7 @@ public class Card_219_035_Tests {
                     put("fenn", "219_35");
                 }},
                 new HashMap<>() {{
+                    put("vader", "1_168");
                 }},
                 15,
                 15,
@@ -93,88 +93,87 @@ public class Card_219_035_Tests {
     }
 
     @Test
-    public void FennRauDoesNotRetrieveWhenUnableToActivateTwoForce() {
+    public void FennRauMayNotReturnToHandWithOnlyOneCardInReserveDeck() {
         var scn = GetScenario();
 
-        var fenn = scn.GetLSCard("fenn");
-        var stormtrooper = scn.GetDSFiller(1);
-        var site = scn.GetLSStartingLocation();
+        WinBattleWithFennRau(scn, 1);
 
-        scn.StartGame();
-        scn.MoveCardsToLocation(site, fenn, stormtrooper);
-        scn.SkipToLSTurn(Phase.BATTLE);
-        scn.PassAllResponses();
-        while (scn.GetLSReserveDeckCount() > 1) {
-            scn.MoveCardsToTopOfLSUsedPile(scn.GetTopOfLSReserveDeck());
-        }
-        assertTrue(scn.LSCanInitiateBattle(site));
-        scn.LSInitiateBattle(site);
-        scn.SkipToDamageSegment(false);
-        if (scn.AwaitingDSBattleDamagePayment()) {
-            scn.DSPayRemainingBattleDamageFromReserveDeck();
-        }
-
-        assertFalse("Need 2 in Reserve to offer return-to-hand to activate 2",
-                walkBattleEndForFennActivate(scn, fenn));
+        assertTrue(scn.LSDecisionAvailable("about to end"));
+        assertFalse(scn.LSCardActionAvailable(scn.GetLSCard("fenn")));
     }
 
     @Test
-    public void FennRauMayRetrieveAfterActivatingTwoForceWhenHeWonTheBattle() {
+    public void FennRauReturnsToHandActivates2ForceAndRetrievesAfterWinningBattle() {
+        var scn = GetScenario();
+        var fenn = scn.GetLSCard("fenn");
+
+        WinBattleWithFennRau(scn, 2);
+        scn.MoveCardsToTopOfLSLostPile(scn.GetLSFiller(1));
+        int forcePile = scn.GetLSForcePileCount();
+        int lostPile = scn.GetLSLostPileCount();
+        ActivateWithFennRau(scn);
+        assertInHand(fenn);
+        assertEquals(forcePile + 2, scn.GetLSForcePileCount());
+
+        assertTrue(scn.LSDecisionAvailable("Retrieve 1 Force?"));
+        scn.LSChooseYes();
+        scn.PassAllResponses();
+        assertEquals(lostPile - 1, scn.GetLSLostPileCount());
+    }
+
+    @Test
+    public void FennRauMayDeclineToRetrieve() {
         var scn = GetScenario();
 
+        WinBattleWithFennRau(scn, 2);
+        scn.MoveCardsToTopOfLSLostPile(scn.GetLSFiller(1));
+        int lostPile = scn.GetLSLostPileCount();
+        ActivateWithFennRau(scn);
+        scn.LSChooseNo();
+        scn.PassAllResponses();
+
+        assertEquals(lostPile, scn.GetLSLostPileCount());
+    }
+
+    @Test
+    public void FennRauDoesNotRetrieveWithoutWinningBattle() {
+        var scn = GetScenario();
         var fenn = scn.GetLSCard("fenn");
-        var stormtrooper = scn.GetDSFiller(1);
         var site = scn.GetLSStartingLocation();
 
         scn.StartGame();
-        scn.MoveCardsToLocation(site, fenn, stormtrooper);
+        scn.MoveCardsToLocation(site, fenn, scn.GetDSCard("vader"));
         scn.SkipToLSTurn(Phase.BATTLE);
-        scn.PassAllResponses();
-        assertTrue(scn.LSCanInitiateBattle(site));
         scn.LSInitiateBattle(site);
         scn.SkipToDamageSegment(false);
-        if (scn.AwaitingDSBattleDamagePayment()) {
-            scn.DSPayRemainingBattleDamageFromReserveDeck();
-        }
+        assertTrue(scn.DSWonBattle());
+        scn.LSPayRemainingBattleDamageFromReserveDeck();
+        int forcePile = scn.GetLSForcePileCount();
+        ActivateWithFennRau(scn);
 
-        assertTrue(walkBattleEndForFennActivate(scn, fenn));
-        scn.LSUseCardAction(fenn, "Activate");
+        assertInHand(fenn);
+        assertEquals(forcePile + 2, scn.GetLSForcePileCount());
+        assertFalse(scn.LSDecisionAvailable("Retrieve"));
+    }
+
+    /** Fenn Rau defeats a trooper; ends with Light responding to the battle about to end. */
+    private void WinBattleWithFennRau(VirtualTableScenario scn, int cardsInReserveDeck) {
+        var site = scn.GetLSStartingLocation();
+
+        scn.StartGame();
+        scn.MoveCardsToLocation(site, scn.GetLSCard("fenn"), scn.GetDSFiller(1));
+        scn.SkipToLSTurn(Phase.BATTLE);
+        while (scn.GetLSReserveDeckCount() > cardsInReserveDeck) {
+            scn.MoveCardsToTopOfLSUsedPile(scn.GetTopOfLSReserveDeck());
+        }
+        scn.LSInitiateBattle(site);
+        scn.SkipToDamageSegment(false);
+        assertTrue(scn.LSWonBattle());
+        scn.DSPayRemainingBattleDamageFromReserveDeck();
+    }
+
+    private void ActivateWithFennRau(VirtualTableScenario scn) {
+        scn.LSUseCardAction(scn.GetLSCard("fenn"), "Activate 2 Force");
         scn.PassAllResponses();
-
-        assertEquals(Zone.HAND, fenn.getZone());
-        assertTrue(scn.LSDecisionAvailable("Retrieve 1 Force"));
-    }
-
-    /**
-     * Walks optional responses after the damage segment until Fenn Rau's Activate is offered,
-     * or the battle-end window is gone. Does not call LSCardActionAvailable unless Light has
-     * an action-choice decision (that helper NPEs on null cardId).
-     */
-    private boolean walkBattleEndForFennActivate(VirtualTableScenario scn, PhysicalCardImpl fenn) {
-        for (int i = 0; i < 20; ++i) {
-            if (lsHasActivateAction(scn, fenn)) {
-                return true;
-            }
-            var decision = scn.GetCurrentDecision();
-            if (decision != null && decision.getText() != null
-                    && decision.getText().toLowerCase().contains("optional")) {
-                scn.PassResponses("optional");
-                continue;
-            }
-            return false;
-        }
-        return false;
-    }
-
-    private boolean lsHasActivateAction(VirtualTableScenario scn, PhysicalCardImpl fenn) {
-        var decision = scn.LSGetDecision();
-        if (decision == null) {
-            return false;
-        }
-        var actionText = decision.getDecisionParameters().get("actionText");
-        if (actionText == null) {
-            return false;
-        }
-        return scn.LSCardActionAvailable(fenn, "Activate");
     }
 }
