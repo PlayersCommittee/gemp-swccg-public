@@ -29,6 +29,9 @@ public class Card_1_015_Tests {
                     put("falcon","1_143");
                     put("nebulon","9_080"); //Nebulon-B Frigate
                     put("haashn","9_025"); //Major Haash'n
+                    put("chewie","2_003"); //Chewbacca
+                    put("snowspeeder","3_069");
+                    put("skiff","6_088");
                 }},
                 new HashMap<>() {{
                 }},
@@ -214,6 +217,66 @@ public class Card_1_015_Tests {
         assertFalse(scn.LSCardActionAvailable(kfc, "Transfer")); //test1
     }
 
+    @Test
+    public void KalFalnlCndrosCannotTransferAsPassengerToStarfighterUsingShipDock() {
+        //test1: a character aboard as passenger may transfer to the starfighter
+        //test2: kfc aboard as passenger may not
+        var scn = GetScenario();
+
+        var kfc = scn.GetLSCard("kfc");
+        var haashn = scn.GetLSCard("haashn");
+        var chewie = scn.GetLSCard("chewie");
+        var falcon = scn.GetLSCard("falcon");
+        var nebulon = scn.GetLSCard("nebulon");
+        var system = scn.GetLSStartingLocation();
+
+        scn.StartGame();
+        scn.MoveCardsToLocation(system, falcon, nebulon);
+        scn.BoardAsPilot(falcon, chewie);
+        scn.BoardAsPassenger(nebulon, kfc, haashn);
+
+        scn.SkipToLSTurn(Phase.MOVE);
+        scn.LSUseCardAction(nebulon, "dock");
+        scn.LSChooseCard(falcon);
+        scn.PassAllResponses();
+
+        assertTrue(scn.LSCardActionAvailable(haashn, "Transfer")); //test1
+        assertFalse(scn.LSCardActionAvailable(kfc, "Transfer")); //test2
+    }
+
+    @Test
+    public void KalFalnlCndrosCannotEmbarkOnEnclosedVehicle() {
+        var scn = GetScenario();
+
+        var kfc = scn.GetLSCard("kfc");
+        var trooper = scn.GetLSFiller(1);
+        var snowspeeder = scn.GetLSCard("snowspeeder");
+        var site = scn.GetDSStartingLocation();
+
+        scn.StartGame();
+        scn.MoveCardsToLocation(site, snowspeeder, kfc, trooper);
+
+        scn.SkipToLSTurn(Phase.MOVE);
+        assertTrue(scn.LSCardActionAvailable(trooper, "Embark"));
+        assertFalse(scn.LSCardActionAvailable(kfc, "Embark"));
+    }
+
+    @Test
+    public void KalFalnlCndrosCanEmbarkOnOpenVehicle() {
+        var scn = GetScenario();
+
+        var kfc = scn.GetLSCard("kfc");
+        var skiff = scn.GetLSCard("skiff");
+        var site = scn.GetDSStartingLocation();
+
+        scn.StartGame();
+        scn.MoveCardsToLocation(site, skiff, kfc);
+
+        scn.SkipToLSTurn(Phase.MOVE);
+        assertTrue(scn.LSCardActionAvailable(kfc, "Embark"));
+        scn.LSUseCardAction(kfc, "Embark");
+        scn.LSChoose("Passenger");
+        scn.PassAllResponses();
+        assertTrue(scn.IsAboard(skiff, kfc));
+    }
 }
-
-
