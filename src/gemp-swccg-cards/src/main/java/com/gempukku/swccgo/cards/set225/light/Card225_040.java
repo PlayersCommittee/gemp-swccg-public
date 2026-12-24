@@ -76,7 +76,7 @@ public class Card225_040 extends AbstractSite {
         // Check condition(s)
         if (TriggerConditions.isTableChanged(game, effectResult)
                 && GameConditions.isHere(game, self, Filters.and(Icon.CLOUD_CITY, Filters.Rebel))) {
-                    
+
             PhysicalCard theirFireHasGoneOutOfTheUniverse = Filters.findFirstActive(game, self, Filters.Their_Fire_Has_Gone_Out_Of_The_Universe);
             if (theirFireHasGoneOutOfTheUniverse != null
                     && GameConditions.canBeFlipped(game, theirFireHasGoneOutOfTheUniverse)) {
