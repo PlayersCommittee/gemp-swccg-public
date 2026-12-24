@@ -21,8 +21,10 @@ import com.gempukku.swccgo.logic.actions.RequiredGameTextTriggerAction;
 import com.gempukku.swccgo.logic.effects.CancelCardOnTableEffect;
 import com.gempukku.swccgo.logic.effects.RecirculateEffect;
 import com.gempukku.swccgo.logic.timing.EffectResult;
+import com.gempukku.swccgo.logic.timing.results.AboutToCompleteDrawingDestinyResult;
 import com.gempukku.swccgo.logic.timing.results.ForfeitedCardToUsedPileFromTableResult;
 import com.gempukku.swccgo.logic.timing.results.PutCardInCardPileFromOffTableResult;
+import com.gempukku.swccgo.logic.timing.results.UseForceResult;
 
 import java.util.Collections;
 import java.util.LinkedList;
@@ -99,8 +101,14 @@ public class Card4_020 extends AbstractImmediateEffect {
      */
     private boolean justPlacedCardInAUsedPile(SwccgGame game, EffectResult effectResult) {
         // Using Force places the top Force Pile card into Used Pile (emits FORCE_USED, not PutInUsedPile).
+        // An amount of Force used together is placed there together, so only its last Force counts.
         if (effectResult.getType() == EffectResult.Type.FORCE_USED) {
-            return true;
+            return ((UseForceResult) effectResult).isLastUsed();
+        }
+        // A drawn destiny card is placed in Used Pile once the draw is finished.
+        if (effectResult.getType() == EffectResult.Type.DRAWING_DESTINY_COMPLETE) {
+            PhysicalCard card = ((AboutToCompleteDrawingDestinyResult) effectResult).getDrawnDestinyCard();
+            return card != null && GameUtils.getZoneFromZoneTop(card.getZone()) == Zone.USED_PILE;
         }
         if (TriggerConditions.justPlacedInUsedPileFromTable(game, effectResult, Filters.any)) {
             return true;

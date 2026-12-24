@@ -56,7 +56,7 @@ public class UseOneForceEffect extends AbstractStandardEffect {
                 game.getGameState().sendMessage(_playerId + " uses 1 Force - " + GameUtils.getCardLink(_card));
             }
             forceUsed(_card);
-            game.getActionsEnvironment().emitEffectResult(new UseForceResult(_playerId));
+            game.getActionsEnvironment().emitEffectResult(new UseForceResult(_playerId, _lastUsed));
             return new FullEffectResult(true);
         }
 

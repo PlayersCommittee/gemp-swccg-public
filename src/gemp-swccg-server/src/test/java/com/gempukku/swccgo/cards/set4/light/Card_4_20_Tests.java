@@ -12,15 +12,16 @@ import com.gempukku.swccgo.common.Uniqueness;
 import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
-import com.gempukku.swccgo.game.PhysicalCardImpl;
-import com.gempukku.swccgo.logic.actions.TopLevelGameTextAction;
-import com.gempukku.swccgo.logic.decisions.CardActionSelectionDecision;
-import com.gempukku.swccgo.logic.effects.PlaceCardInUsedPileFromTableEffect;
+import com.gempukku.swccgo.game.PhysicalCard;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 
+import static com.gempukku.swccgo.framework.Assertions.assertAtLocation;
+import static com.gempukku.swccgo.framework.Assertions.assertInHand;
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -33,11 +34,9 @@ public class Card_4_20_Tests {
                     put("descent", "4_20");
                     put("luke", "1_019");
                     put("leia", "1_017");
-                    put("han", "1_011");
                 }},
                 new HashMap<>() {{
-                    put("stormtrooper", "1_194");
-                    put("officer", "1_180");
+                    put("vader", "1_168");
                 }},
                 10,
                 10,
@@ -49,31 +48,6 @@ public class Card_4_20_Tests {
                 StartingSetup.NoDSShields,
                 VirtualTableScenario.Open
         );
-    }
-
-    /**
-     * AdHoc place-from-table into Used Pile. Framework carryOutEffect always decides "0",
-     * which selects an existing Deploy action when any are legal; pick the newly-added index instead.
-     */
-    private void placeCardInUsedPile(VirtualTableScenario scn, String playerId, PhysicalCardImpl card) {
-        var awaitingDecision = (CardActionSelectionDecision) scn.userFeedback().getAwaitingDecision(playerId);
-        String[] before = awaitingDecision.getDecisionParameters().get("actionId");
-        int idx = (before == null) ? 0 : before.length;
-        var action = new TopLevelGameTextAction(card, playerId, card.getCardId());
-        action.setText("Place in Used Pile (ad-hoc)");
-        action.appendEffect(new PlaceCardInUsedPileFromTableEffect(action, card));
-        awaitingDecision.addAction(action);
-        scn.PlayerDecided(playerId, String.valueOf(idx));
-        // Resolve about-to-leave-table responses so the card actually enters Used Pile
-        scn.PassResponses("ABOUT_TO");
-    }
-
-    private void lsPlaceCardInUsedPile(VirtualTableScenario scn, PhysicalCardImpl card) {
-        placeCardInUsedPile(scn, scn.LS, card);
-    }
-
-    private void dsPlaceCardInUsedPile(VirtualTableScenario scn, PhysicalCardImpl card) {
-        placeCardInUsedPile(scn, scn.DS, card);
     }
 
     @Test
@@ -118,96 +92,144 @@ public class Card_4_20_Tests {
         assertEquals(Rarity.R, card.getRarity());
     }
 
-    @Test
-    public void DescentIntoTheDarkDeploysDuringYourTurnWhenCardPlacedInUsedPileAndRecirculates() {
-        var scn = GetScenario();
+    private boolean DescentIntoTheDarkAvailable(VirtualTableScenario scn) {
+        return scn.LSDecisionAvailable("Optional responses") && scn.LSCardPlayAvailable(scn.GetLSCard("descent"));
+    }
 
-        var descent = scn.GetLSCard("descent");
-        var luke = scn.GetLSCard("luke");
-        var han = scn.GetLSCard("han");
-        var site = scn.GetLSStartingLocation();
-
+    /** Light Side deploys Luke for 3 Force and is asked to respond to a card being placed in Used Pile. */
+    private void DeployLukeUsingForce(VirtualTableScenario scn) {
         scn.StartGame();
-
-        scn.MoveCardsToLocation(site, han, luke);
-
+        scn.MoveCardsToLSHand(scn.GetLSCard("descent"), scn.GetLSCard("luke"), scn.GetLSCard("leia"));
         scn.SkipToLSTurn(Phase.DEPLOY);
-
-        scn.MoveCardsToLSHand(descent);
-        scn.MoveCardsToTopOfLSUsedPile(scn.GetTopOfLSReserveDeck());
+        scn.LSActivateForceCheat(5);
         scn.MoveCardsToTopOfDSUsedPile(scn.GetTopOfDSReserveDeck());
-        assertTrue(scn.GetLSUsedPileCount() >= 1);
-        assertTrue(scn.GetDSUsedPileCount() >= 1);
-
-        assertTrue(scn.AwaitingLSDeployPhaseActions());
-        lsPlaceCardInUsedPile(scn, han);
-        // Opponent of performing player responds first to after-triggers
-        scn.DSPass();
-        assertTrue("Descent should be playable as response to Used Pile placement", scn.LSCardPlayAvailable(descent));
-        scn.LSPlayCard(descent);
-        scn.PassAllResponses();
-
-        assertEquals(Zone.SIDE_OF_TABLE, descent.getZone());
-        assertEquals(0, scn.GetLSUsedPileCount());
-        assertEquals(0, scn.GetDSUsedPileCount());
+        assertFalse(DescentIntoTheDarkAvailable(scn));
+        scn.LSDeployCard(scn.GetLSCard("luke"));
+        scn.LSChooseCard(scn.GetLSStartingLocation());
+        for (int i = 0; i < 10 && !DescentIntoTheDarkAvailable(scn); i++) {
+            scn.PlayerPass(scn.GetDecidingPlayer());
+        }
     }
 
     @Test
-    public void DescentIntoTheDarkCancelsWhenCardPlacedInUsedPile() {
+    public void DescentIntoTheDarkRecirculatesBothUsedPilesInOrder() {
         var scn = GetScenario();
-
         var descent = scn.GetLSCard("descent");
         var luke = scn.GetLSCard("luke");
+
+        DeployLukeUsingForce(scn);
+        List<PhysicalCard> lsUsedPile = new ArrayList<>(scn.GetLSUsedPile());
+        List<PhysicalCard> dsUsedPile = new ArrayList<>(scn.GetDSUsedPile());
+        assertFalse(lsUsedPile.isEmpty());
+        assertFalse(dsUsedPile.isEmpty());
+        scn.LSPlayCard(descent);
+        scn.PassAllResponses();
+
+        //test1: on table, with both Used Piles now at the bottom of the Reserve Decks
+        assertInZone(Zone.SIDE_OF_TABLE, descent);
+        assertEquals(0, scn.GetLSUsedPileCount());
+        assertEquals(0, scn.GetDSUsedPileCount());
+        List<PhysicalCard> lsReserveDeck = new ArrayList<>(scn.GetLSReserveDeck());
+        List<PhysicalCard> dsReserveDeck = new ArrayList<>(scn.GetDSReserveDeck());
+        assertEquals(lsUsedPile, lsReserveDeck.subList(lsReserveDeck.size() - lsUsedPile.size(), lsReserveDeck.size()));
+        assertEquals(dsUsedPile, dsReserveDeck.subList(dsReserveDeck.size() - dsUsedPile.size(), dsReserveDeck.size()));
+        //test2: the deployment that was being paid for goes on
+        assertAtLocation(scn.GetLSStartingLocation(), luke);
+    }
+
+    @Test
+    public void DescentIntoTheDarkIsCanceledWhenCardIsNextPlacedInUsedPile() {
+        var scn = GetScenario();
+        var descent = scn.GetLSCard("descent");
         var leia = scn.GetLSCard("leia");
-        var han = scn.GetLSCard("han");
+
+        DeployLukeUsingForce(scn);
+        scn.LSPlayCard(descent);
+        scn.PassAllResponses();
+        assertInZone(Zone.SIDE_OF_TABLE, descent);
+        scn.DSPass();
+
+        scn.LSDeployCardAndPassResponses(leia, scn.GetLSStartingLocation());
+        assertInZone(Zone.LOST_PILE, descent);
+        assertTrue(scn.GetLSUsedPileCount() > 0);
+    }
+
+    @Test
+    public void DescentIntoTheDarkIsCanceledWhenOpponentPlacesCardInUsedPile() {
+        var scn = GetScenario();
+        var descent = scn.GetLSCard("descent");
+        var vader = scn.GetDSCard("vader");
+
+        DeployLukeUsingForce(scn);
+        scn.LSPlayCard(descent);
+        scn.PassAllResponses();
+        scn.MoveCardsToDSHand(vader);
+        scn.SkipToDSTurn(Phase.DEPLOY);
+        assertInZone(Zone.SIDE_OF_TABLE, descent);
+        scn.DSDeployCardAndPassResponses(vader, scn.GetDSStartingLocation());
+        assertInZone(Zone.LOST_PILE, descent);
+    }
+
+    @Test
+    public void DescentIntoTheDarkIsOptional() {
+        var scn = GetScenario();
+        var descent = scn.GetLSCard("descent");
+
+        DeployLukeUsingForce(scn);
+        int usedPile = scn.GetLSUsedPileCount();
+        scn.PassAllResponses();
+        assertInHand(descent);
+        assertEquals(usedPile, scn.GetLSUsedPileCount());
+    }
+
+    @Test
+    public void DescentIntoTheDarkMayDeployAfterOpponentsDestinyGoesToUsedPile() {
+        var scn = GetScenario();
+        var descent = scn.GetLSCard("descent");
+        var luke = scn.GetLSCard("luke");
+        var vader = scn.GetDSCard("vader");
         var site = scn.GetLSStartingLocation();
 
         scn.StartGame();
-
-        scn.MoveCardsToLocation(site, han, luke, leia);
-
-        scn.SkipToLSTurn(Phase.DEPLOY);
-
         scn.MoveCardsToLSHand(descent);
-
-        assertTrue(scn.AwaitingLSDeployPhaseActions());
-        lsPlaceCardInUsedPile(scn, han);
-        scn.DSPass();
-        assertTrue(scn.LSCardPlayAvailable(descent));
-        scn.LSPlayCard(descent);
+        scn.MoveCardsToLocation(site, luke, vader);
+        scn.SkipToLSTurn(Phase.BATTLE);
+        scn.LSInitiateBattle(site);
         scn.PassAllResponses();
-        assertEquals(Zone.SIDE_OF_TABLE, descent.getZone());
-
-        // Phase actions alternate: after LS AdHoc place, DS gets the next Deploy window
-        assertTrue(scn.AwaitingDSDeployPhaseActions());
-        scn.DSPass();
-        assertTrue(scn.AwaitingLSDeployPhaseActions());
-        lsPlaceCardInUsedPile(scn, luke);
-        scn.PassAllResponses();
-
-        assertEquals(Zone.TOP_OF_LOST_PILE, descent.getZone());
+        scn.PassWeaponsSegmentActions();
+        for (int i = 0; i < 40 && !DescentIntoTheDarkAvailable(scn); i++) {
+            if (scn.LSDecisionAvailable("Do you want to draw")) {
+                scn.LSChooseNo();
+            }
+            else if (scn.DSDecisionAvailable("Do you want to draw")) {
+                scn.DSChooseYes();
+            }
+            else {
+                scn.PlayerPass(scn.GetDecidingPlayer());
+            }
+        }
+        assertTrue(scn.IsActiveBattle());
+        assertTrue(scn.GetDSUsedPileCount() > 0);
+        assertTrue(DescentIntoTheDarkAvailable(scn));
     }
 
     @Test
     public void DescentIntoTheDarkNotPlayableDuringOpponentsTurn() {
         var scn = GetScenario();
-
         var descent = scn.GetLSCard("descent");
-        var stormtrooper = scn.GetDSCard("stormtrooper");
-        var officer = scn.GetDSCard("officer");
-        var site = scn.GetDSStartingLocation();
+        var vader = scn.GetDSCard("vader");
 
         scn.StartGame();
-
-        scn.MoveCardsToLocation(site, officer, stormtrooper);
-
-        scn.SkipToDSTurn(Phase.DEPLOY);
-
         scn.MoveCardsToLSHand(descent);
-
-        assertTrue(scn.AwaitingDSDeployPhaseActions());
-        dsPlaceCardInUsedPile(scn, stormtrooper);
-        // Force use / Used placement on opponent turn must not offer Descent
-        assertFalse(scn.LSCardPlayAvailable(descent));
+        scn.MoveCardsToDSHand(vader);
+        scn.DSActivateForceCheat(6);
+        scn.SkipToPhase(Phase.DEPLOY);
+        scn.DSDeployCard(vader);
+        scn.DSChooseCard(scn.GetDSStartingLocation());
+        for (int i = 0; i < 20 && vader.getZone() != Zone.AT_LOCATION; i++) {
+            assertFalse(DescentIntoTheDarkAvailable(scn));
+            scn.PlayerPass(scn.GetDecidingPlayer());
+        }
+        assertTrue(scn.GetDSUsedPileCount() > 0);
     }
 }
