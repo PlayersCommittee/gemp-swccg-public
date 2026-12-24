@@ -41,7 +41,7 @@ public class Card215_006 extends AbstractSite {
     @Override
     protected List<Modifier> getGameTextLightSideWhileActiveModifiers(String playerOnLightSideOfLocation, SwccgGame game, PhysicalCard self) {
         List<Modifier> modifiers = new ArrayList<>();
-        
+
         String opponent = game.getOpponent(playerOnLightSideOfLocation);
         Condition opponentOccupies = new OccupiesCondition(opponent, self);
         Condition duringBattleOnDeathStar = new DuringBattleAtCondition(Filters.Death_Star_site);
@@ -56,7 +56,7 @@ public class Card215_006 extends AbstractSite {
 
         Condition obiWanHere = new HereCondition(self, Filters.ObiWan);
         modifiers.add(new AbilityRequiredForBattleDestinyModifier(self, self, obiWanHere, 6, playerOnDarkSideOfLocation));
-        
+
         return modifiers;
     }
 }

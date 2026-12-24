@@ -172,7 +172,7 @@ public class Card225_047 extends AbstractEpicEventDeployable {
                                 action.allowResponses("Target peace agenda on " + GameUtils.getCardLink(cardTargeted) + " to subtract 1 from attrition",
                                         new UnrespondableEffect(action) {
                                             @Override
-                                            protected void performActionResults(Action targetingAction) {                                            
+                                            protected void performActionResults(Action targetingAction) {
                                                 // Perform result(s)
                                                 action.appendEffect(
                                                         new ReduceAttritionEffect(action, playerId, 1));
@@ -227,7 +227,7 @@ public class Card225_047 extends AbstractEpicEventDeployable {
                                             action.allowResponses("Target order agenda on " + GameUtils.getCardLink(cardTargeted) + " to peek at top 2 cards of " + cardPileOwner + "'s " + cardPile.getHumanReadable() + " and replace in any order",
                                                     new UnrespondableEffect(action) {
                                                         @Override
-                                                        protected void performActionResults(Action targetingAction) {                                            
+                                                        protected void performActionResults(Action targetingAction) {
                                                             // Perform result(s)
                                                             action.appendEffect(
                                                                     new PeekAtAndReorderTopCardsOfReserveDeckEffect(action, cardPileOwner, 2));
