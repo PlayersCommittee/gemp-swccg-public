@@ -595,7 +595,7 @@ public abstract class AbstractStarship extends AbstractDeployable {
 
         // Even when the pilot may board this ship regardless of location (e.g. Captain Han
         // "deploys only on Falcon"), still honor per-target Dagobah / Ahch-To prohibitions.
-        if (updatedDeployementRestrictionOption == null || !updatedDeployementRestrictionOption.isIgnoreLocationDeploymentRestrictions()) {
+        if (deploymentRestrictionsOption == null || !deploymentRestrictionsOption.isIgnoreLocationDeploymentRestrictions()) {
             final PhysicalCard pilot = character;
             pilotTargetFilter = Filters.and(pilotTargetFilter, new Filter() {
                 @Override
