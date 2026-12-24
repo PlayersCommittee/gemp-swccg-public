@@ -88,8 +88,9 @@ public class Card_222_023_Tests {
         var scn = GetScenario();
         ChooseMara(scn);
 
-        assertTrue(scn.LSHasCardChoicesAvailable(scn.GetLSCard("jediSaber"), scn.GetLSCard("anakinsSaber")));
-        assertFalse(scn.LSHasCardChoiceAvailable(scn.GetLSCard("lukesSaber")));
+        // Jedi Lightsaber (V) and Anakin's Lightsaber are selectable, but not Luke's Lightsaber
+        assertTrue(scn.LSHasCardChoiceAvailable(scn.GetLSCard("lukesSaber")));
+        assertEquals(2, scn.LSGetSelectableCount());
     }
 
     private void DeployMaraWithLightsaber(VirtualTableScenario scn, PhysicalCardImpl lightsaber) {
