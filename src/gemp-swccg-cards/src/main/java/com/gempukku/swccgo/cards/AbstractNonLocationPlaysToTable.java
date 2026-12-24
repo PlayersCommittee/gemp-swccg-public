@@ -736,6 +736,17 @@ public abstract class AbstractNonLocationPlaysToTable extends AbstractSwccgCardB
             if (playCardActions != null) {
                 actions.addAll(playCardActions);
             }
+            // "May deploy for free": offer deploying for free as well as deploying at the normal cost
+            if (!forFree && game.getModifiersQuerying().mayDeployForFree(game.getGameState(), self)
+                    && !game.getModifiersQuerying().grantedDeployForFree(game.getGameState(), self, null)) {
+                List<PlayCardAction> freePlayCardActions = getPlayCardActions(playerId, game, self, self, true, 0, null, null, null, null, null, false, 0, Filters.any, null);
+                if (freePlayCardActions != null) {
+                    for (PlayCardAction freePlayCardAction : freePlayCardActions) {
+                        freePlayCardAction.setText(freePlayCardAction.getText() + " for free");
+                        actions.add(freePlayCardAction);
+                    }
+                }
+            }
         }
 
         // Actions from game text when in play
