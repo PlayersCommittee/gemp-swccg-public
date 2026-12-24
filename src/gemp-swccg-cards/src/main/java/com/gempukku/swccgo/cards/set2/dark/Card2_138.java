@@ -48,7 +48,8 @@ public class Card2_138 extends AbstractLostInterrupt {
         List<PlayInterruptAction> actions = new LinkedList<PlayInterruptAction>();
 
         final Filter interiorDeathStarSites = RearrangeSites.interiorSitesOfSystem(Title.Death_Star);
-        final int x = Filters.countTopLocationsOnTable(game, interiorDeathStarSites);
+        // X counts every interior site: Docking Bay 327 has both icons, so it is paid for although it stays at its end
+        final int x = Filters.countTopLocationsOnTable(game, Filters.and(Filters.interior_site, Filters.partOfSystem(Title.Death_Star)));
 
         // Check condition(s) - rearrange interior Death Star sites (DS1 only; Docking Bay 327 excluded by helper)
         if (GameConditions.isDuringYourPhase(game, playerId, Phase.DEPLOY)

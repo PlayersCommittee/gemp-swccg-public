@@ -182,7 +182,7 @@ public class Card_2_138_Tests {
     }
 
     @Test
-    public void RetractTheBridgeCostsThreeForceWithThreeInteriorSitesCardsRideAndUnrelatedStay() {
+    public void RetractTheBridgeCostsOneForceForEachInteriorSiteDockingBay327IncludedCardsRideAndUnrelatedStay() {
         var scn = GetScenario();
         var retract = scn.GetDSCard("retract");
         var corridor = scn.GetDSCard("corridor");
@@ -228,7 +228,8 @@ public class Card_2_138_Tests {
         scn.DSChooseCard(mid);
         scn.PassAllResponses();
 
-        assertEquals(forceBefore - 3, scn.GetDSForcePileCount());
+        // X = 4: Docking Bay 327 is an interior site too, although it has to stay at the end
+        assertEquals(forceBefore - 4, scn.GetDSForcePileCount());
         assertEquals(Arrays.asList(right, mid, left), interiorTops(scn));
         assertTrue(scn.CardsAtLocation(warRoom, trooper));
         assertEquals(warRoom, trooper.getAtLocation());
