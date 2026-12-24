@@ -5,6 +5,7 @@ import com.gempukku.swccgo.common.ExpansionSet;
 import com.gempukku.swccgo.common.Icon;
 import com.gempukku.swccgo.common.Keyword;
 import com.gempukku.swccgo.common.Persona;
+import com.gempukku.swccgo.common.Phase;
 import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Side;
 import com.gempukku.swccgo.common.Uniqueness;
@@ -96,9 +97,8 @@ public class Card_224_011_Tests {
         assertEquals(Rarity.V, card.getRarity());
     }
 
-    // associated issue: https://github.com/PlayersCommittee/gemp-swccg-public/issues/829
     @Test
-    public void BenSoloDoesNotUploadAgainAfterTakenIntoHand() {
+    public void BenSoloUploadsOnlyOncePerDrawWhenTakenIntoHand() {
         var scn = GetScenario();
 
         var ben = scn.GetLSCard("ben");
@@ -113,57 +113,28 @@ public class Card_224_011_Tests {
         scn.MoveCardsToLocation(site, rey, trooper);
         scn.AttachCardsTo(site, mpws);
 
-        scn.StartBattleAndSkipToWeaponsSegment(site);
+        scn.SkipToLSTurn(Phase.BATTLE);
+        scn.LSInitiateBattle(site);
         scn.SkipToPowerSegment();
         scn.MoveCardsToTopOfLSReserveDeck(saber, ben);
-
-        assertTrue(scn.LSDecisionAvailable("battle destiny?"));
-        scn.LSChooseYes();
+        scn.LSChooseYes(); //draw battle destiny
         scn.PassResponses("COST_TO_DRAW_DESTINY_CARD");
         scn.PassResponses("ABOUT_TO_DRAW_DESTINY_CARD");
-
-        if (scn.DSDecisionAvailable("DESTINY_DRAWN")) {
-            scn.DSPass();
-        }
+        scn.DSPass();
 
         assertTrue(scn.LSCardActionAvailable(ben, "Take Rey or a lightsaber"));
         assertTrue(scn.LSCardActionAvailable(mpws, "Take destiny card into hand"));
-
         scn.LSUseCardAction(ben, "Take Rey or a lightsaber");
         scn.LSChooseCard(saber);
-        for (int i = 0; i < 10; i++) {
-            if (scn.LSDecisionAvailable("DESTINY_DRAWN") || scn.DSDecisionAvailable("DESTINY_DRAWN")) {
-                break;
-            }
-            if (scn.GetCurrentDecision().getText().toLowerCase().contains("optional")) {
-                scn.PassResponses("optional");
-            } else {
-                break;
-            }
-        }
-        if (scn.DSDecisionAvailable("DESTINY_DRAWN")) {
-            scn.DSPass();
-        }
-
+        scn.PassResponses("LOOKED_AT_CARDS_IN_CARD_PILE");
+        scn.PassResponses("SHUFFLE_CARD_PILE");
+        scn.PassResponses("LOOKED_AT_CARDS_IN_CARD_PILE");
         assertInHand(saber);
-        assertTrue(scn.LSCardActionAvailable(mpws, "Take destiny card into hand"));
+        scn.DSPass();
 
         scn.LSUseCardAction(mpws, "Take destiny card into hand");
-        for (int i = 0; i < 10; i++) {
-            if (scn.LSDecisionAvailable("DESTINY_DRAWN") || scn.DSDecisionAvailable("DESTINY_DRAWN")) {
-                break;
-            }
-            if (scn.GetCurrentDecision().getText().toLowerCase().contains("optional")) {
-                scn.PassResponses("optional");
-            } else {
-                break;
-            }
-        }
-        if (scn.DSDecisionAvailable("DESTINY_DRAWN")) {
-            scn.DSPass();
-        }
-
         assertInHand(ben);
-        assertFalse(scn.LSCardActionAvailable(ben, "Take Rey or a lightsaber"));
+        scn.DSPass();
+        assertFalse(scn.LSCardActionAvailable(ben));
     }
 }
