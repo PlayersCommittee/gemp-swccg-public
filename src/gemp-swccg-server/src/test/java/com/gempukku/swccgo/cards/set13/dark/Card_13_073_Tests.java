@@ -8,23 +8,19 @@ import com.gempukku.swccgo.common.Phase;
 import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Side;
 import com.gempukku.swccgo.common.Title;
+import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
-import com.gempukku.swccgo.logic.timing.Action;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Let Them Make The First Move (#942): once during control phase, target opponent's character
- * present with your Dark Jedi at an interior Theed Palace site; target is lost.
- */
 public class Card_13_073_Tests {
     private static final StartingSetup LetThemMakeTheFirstMove = new StartingSetup() {
         @Override
@@ -65,8 +61,8 @@ public class Card_13_073_Tests {
                 new HashMap<>() {{
                     put("maul", "11_54");
                 }},
-                40,
-                40,
+                10,
+                10,
                 StartingSetup.DefaultLSGroundLocation,
                 LetThemMakeTheFirstMove,
                 StartingSetup.NoLSStartingInterrupts,
@@ -98,32 +94,47 @@ public class Card_13_073_Tests {
     }
 
     @Test
-    public void LetThemMakeTheFirstMoveMayMakeCharacterLostDuringControlPhase() {
+    public void LetThemMakeTheFirstMoveMayMakeCharacterPresentWithDarkJediLost() {
         var scn = GetScenario();
-        var obj = scn.GetDSCard("obj");
-        var generator = scn.GetDSCard("generator");
+
+        var objective = scn.GetDSCard("obj");
         var maul = scn.GetDSCard("maul");
-        var rebel = scn.GetLSFiller(1);
+        var trooper = scn.GetLSFiller(1);
+        var site = scn.GetDSCard("generator");
 
         scn.StartGame();
-        scn.MoveCardsToLocation(generator, maul, rebel);
-        scn.SkipToDSTurn(Phase.CONTROL);
 
-        assertEquals(Phase.CONTROL, scn.gameState().getCurrentPhase());
-        List<Action> actions = obj.getBlueprint().getTopLevelActions(scn.DS, scn.game(), obj);
-        boolean offered = false;
-        if (actions != null) {
-            for (Action action : actions) {
-                String text = action.getText() == null ? "" : action.getText().toLowerCase();
-                if (text.contains("target character") || text.contains("lost")) {
-                    offered = true;
-                    break;
-                }
-            }
-        }
-        assertTrue("expected Target character during DS control; decision="
-                        + (scn.GetCurrentDecision() == null ? "null" : scn.GetCurrentDecision().getText())
-                        + " actions=" + actions,
-                offered);
+        scn.MoveCardsToLocation(site, maul, trooper);
+
+        scn.SkipToPhase(Phase.CONTROL);
+        assertTrue(scn.AwaitingDSControlPhaseActions());
+        scn.DSUseCardAction(objective, "Target character");
+        scn.DSChooseCard(trooper);
+        scn.PassAllResponses();
+        assertInZone(Zone.LOST_PILE, trooper);
+
+        //once during each of your control phases
+        scn.MoveCardsToLocation(site, scn.GetLSFiller(2));
+        scn.LSPass();
+        assertTrue(scn.AwaitingDSControlPhaseActions());
+        assertFalse(scn.DSCardActionAvailable(objective, "Target character"));
+    }
+
+    @Test
+    public void LetThemMakeTheFirstMoveMayNotTargetCharacterAtOtherSite() {
+        var scn = GetScenario();
+
+        var objective = scn.GetDSCard("obj");
+        var maul = scn.GetDSCard("maul");
+        var trooper = scn.GetLSFiller(1);
+        var site = scn.GetLSStartingLocation();
+
+        scn.StartGame();
+
+        scn.MoveCardsToLocation(site, maul, trooper);
+
+        scn.SkipToPhase(Phase.CONTROL);
+        assertTrue(scn.AwaitingDSControlPhaseActions());
+        assertFalse(scn.DSCardActionAvailable(objective, "Target character"));
     }
 }
