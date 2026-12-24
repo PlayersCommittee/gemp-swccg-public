@@ -52,7 +52,7 @@ public class Card225_012 extends AbstractSith {
     @Override
     protected List<TopLevelGameTextAction> getGameTextTopLevelActions(final String playerId, final SwccgGame game, final PhysicalCard self, int gameTextSourceCardId) {
         GameTextActionId gameTextActionId = GameTextActionId.BAYLAN_SKOLL__DOWNLOAD_CARD;
-        
+
         // Check condition(s)
         if (GameConditions.isOncePerGame(game, self, gameTextActionId)
                 && GameConditions.canDeployCardFromReserveDeck(game, playerId, self, gameTextActionId)) {
@@ -72,7 +72,7 @@ public class Card225_012 extends AbstractSith {
                     new DeployCardToTargetFromReserveDeckEffect(action, cardFilter, targetFilter, mercenaryLoreFilter, null, false, true));
 
             return Collections.singletonList(action);
-        }        
+        }
         return null;
     }
 
@@ -89,7 +89,7 @@ public class Card225_012 extends AbstractSith {
 
         // in battle AND aloneOrWithShin AND No Sidious AND Unless with 2 opponent characters AND Unless with Anakin or Yoda
         Condition masterCondition = new AndCondition(inBattle, aloneOrWithShin, unlessSidiousOnTable, unlessTwoOpponentsCharacters, unlessAnakinOrYoda);
-        
+
         List<Modifier> modifiers = new LinkedList<Modifier>();
         modifiers.add(new MayNotDrawBattleDestinyModifier(self, Filters.here(self), masterCondition, opponent));
         modifiers.add(new ImmuneToAttritionLessThanModifier(self, 5));
