@@ -338,7 +338,7 @@ public class HallRequestHandler extends SwccgoServerRequestHandler implements Ur
 
             // Librarian is needed for sample decks AND for AI decks (AI decks come from librarian)
             Player librarian = (sampleDeck || playVsAi) ? getLibrarian() : null;
-            
+
             try {
                 var table = _hallServer.createNewTable(format, resourceOwner, deckName, sampleDeck, tableDesc, isPrivate, librarian, playVsAi, aiSkill, aiDeckName, aiDeckSample);
 

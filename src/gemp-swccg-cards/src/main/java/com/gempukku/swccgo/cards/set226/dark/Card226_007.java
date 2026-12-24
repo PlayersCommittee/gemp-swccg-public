@@ -43,7 +43,7 @@ public class Card226_007 extends AbstractNormalEffect {
         setVirtualSuffix(true);
         addImmuneToCardTitle(Title.Alter);
     }
-    
+
     @Override
     protected List<Modifier> getGameTextWhileActiveInPlayModifiers(SwccgGame game, final PhysicalCard self) {
         List<Modifier> modifiers = new LinkedList<Modifier>();

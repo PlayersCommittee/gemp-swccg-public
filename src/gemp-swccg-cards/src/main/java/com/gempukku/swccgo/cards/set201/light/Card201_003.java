@@ -82,7 +82,7 @@ public class Card201_003 extends AbstractAlien {
                     new AddUntilEndOfTurnModifierEffect(action, new DefenseValueModifier(self, Filters.title("Melas"), 2), "make Melas defense value +2 until end of turn"));
             action.appendEffect(
                     new AddUntilEndOfTurnModifierEffect(action, new MayNotMoveModifier(self, Filters.title("Melas")), "make Melas unable to move until end of turn"));
-            
+
             return Collections.singletonList(action);
         }
 
