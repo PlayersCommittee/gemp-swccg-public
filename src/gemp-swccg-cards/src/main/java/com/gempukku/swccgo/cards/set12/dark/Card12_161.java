@@ -145,7 +145,7 @@ public class Card12_161 extends AbstractUsedInterrupt {
         Filter yourCharacterFilter = Filters.and(Filters.your(self), Filters.character);
 
         // TODO: See if reuse function from I Have A Bad Feeling About This / Surprise
-        
+
         // Check condition(s)
         if (TriggerConditions.isPlayingCardTargeting(game, effect, Filters.Fallen_Portal, yourCharacterFilter)) {
             final Action fallenPortalTargetingAction = effect.getAction();
