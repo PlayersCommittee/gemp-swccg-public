@@ -100,7 +100,7 @@ public class Card208_017 extends AbstractEpicEventDeployable {
                                         }
                                         final ModifiersQuerying modifiersQuerying = game.getModifiersQuerying();
                                         final float finalTotal = modifiersQuerying.getEpicEventCalculationTotal(gameState, self, (totalDestiny != null ? totalDestiny : 0));
-            
+
                                         gameState.sendMessage("Destiny: " + GuiUtils.formatAsString(finalTotal));
                                         if (finalTotal > 5) {
                                             gameState.sendMessage("Result: Succeeded");

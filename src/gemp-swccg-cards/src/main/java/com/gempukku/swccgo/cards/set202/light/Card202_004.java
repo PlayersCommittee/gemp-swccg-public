@@ -80,7 +80,7 @@ public class Card202_004 extends AbstractJediMaster {
 
         List<Modifier> modifiers = new LinkedList<Modifier>();
         modifiers.add(new ImmuneToTitleModifier(self, Filters.and(Filters.your(self), Filters.here(self), Filters.character), new AtCondition(self, Filters.site), Title.Force_Lightning));
-        
+
         Condition inBattleAtSite = new AndCondition(new InBattleCondition(self), new AtCondition(self, Filters.site));
         modifiers.add(new MayNotModifyBattleDestinyModifier(self, inBattleAtSite));
         modifiers.add(new MayNotCancelBattleDestinyModifier(self, inBattleAtSite));
