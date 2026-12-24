@@ -39,7 +39,7 @@ public class RepeatedlyFireTests {
     }
 
     @Test
-    public void DrEvazanSawedOffBlasterMayFireRepeatedlyAfterGeneratorCoreUsedPileDivert() {
+    public void DrEvazanSawedOffBlasterMayFireRepeatedlyAfterHitCharacterIsPlacedInUsedPile() {
         var scn = GetGeneratorCoreScenario();
 
         var trooper1 = scn.GetLSCard("trooper1");
@@ -66,13 +66,10 @@ public class RepeatedlyFireTests {
         scn.DSChooseCard(trooper1);
         scn.PassWeaponFireWithDestinyDraw();
         scn.PassAllResponses();
-        scn.PassAllResponses();
 
         assertEquals(Zone.TOP_OF_USED_PILE, trooper1.getZone());
         assertTrue(scn.DSDecisionAvailable("repeatedly fire"));
-        scn.DSChooseYes();
-
-        scn.DSChooseCard(trooper2);
+        scn.DSChooseYes(); //only trooper2 is left to target
         scn.PassWeaponFireWithDestinyDraw();
         scn.PassAllResponses();
 
