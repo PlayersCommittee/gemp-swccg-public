@@ -10145,7 +10145,6 @@ public class Filters {
         return mayFireRepeatedly;
     }
 
-
     //
     //
     // Filters for targeting
