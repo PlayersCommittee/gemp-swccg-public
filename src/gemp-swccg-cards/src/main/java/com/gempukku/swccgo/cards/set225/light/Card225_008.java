@@ -47,10 +47,10 @@ public class Card225_008 extends AbstractUsedOrLostInterrupt {
         List<PlayInterruptAction> actions = new LinkedList<PlayInterruptAction>();
 
         GameTextActionId gameTextActionId = GameTextActionId.I_DONT_NEED_THEIR_SCUM_EITHER_V__UPLOAD_CARD;
-        
+
         // Check condition(s)
         if (GameConditions.canTakeCardsIntoHandFromReserveDeck(game, playerId, self, gameTextActionId)) {
-            
+
             final PlayInterruptAction action = new PlayInterruptAction(game, self, gameTextActionId, CardSubtype.USED);
             action.setText("Take card into hand from Reserve Deck");
             // Allow response(s)
