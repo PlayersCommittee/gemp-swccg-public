@@ -15,6 +15,7 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertAtLocation;
 import static com.gempukku.swccgo.framework.Assertions.assertInHand;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -98,8 +99,9 @@ public class Card_219_035_Tests {
 
         WinBattleWithFennRau(scn, 1);
 
-        assertTrue(scn.LSDecisionAvailable("about to end"));
-        assertFalse(scn.LSCardActionAvailable(scn.GetLSCard("fenn")));
+        // The battle ends without a response being offered
+        assertFalse(scn.IsActiveBattle());
+        assertAtLocation(scn.GetLSStartingLocation(), scn.GetLSCard("fenn"));
     }
 
     @Test
