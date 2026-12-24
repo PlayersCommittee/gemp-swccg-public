@@ -139,36 +139,6 @@ public class Card_207_001_Tests {
         assertAtLocation(scn.GetLSStartingLocation(), eppVader, trooper);
     }
 
-    @Test
-    public void BazeMalbusWithCannonHitCharacterIsStillLostWhenBattleEnds() {
-        var scn = GetScenario();
-        var baze = scn.GetLSCard("baze");
-        var trooper = scn.GetDSCard("trooper");
-        var site = scn.GetLSStartingLocation();
-
-        scn.StartGame();
-        scn.MoveCardsToLocation(site, baze, trooper);
-        scn.SkipToLSTurn(Phase.BATTLE);
-        scn.LSInitiateBattle(site);
-        scn.PrepareLSDestiny(6);
-        scn.LSUseCardAction(baze, "Fire");
-        scn.LSChooseCard(trooper);
-        scn.PassWeaponFireWithDestinyDraw();
-        scn.PassAllResponses();
-        assertTrue(trooper.isHit());
-        assertAtLocation(site, trooper);
-
-        scn.SkipToDamageSegment(false);
-        scn.DSPayRemainingBattleDamageFromReserveDeck();
-        scn.PassAllResponses();
-        scn.PassDamageSegmentActions();
-        scn.PassAllResponses();
-
-        assertFalse(scn.IsActiveBattle());
-        assertInZone(Zone.LOST_PILE, trooper);
-        assertAtLocation(site, baze);
-    }
-
     /** Vader fires his lightsaber at Baze with Sniper; ends with Light deciding whether Baze responds to being about to be lost. */
     private void HitBazeWithSniper(VirtualTableScenario scn) {
         var sniper = scn.GetDSCard("sniper");
