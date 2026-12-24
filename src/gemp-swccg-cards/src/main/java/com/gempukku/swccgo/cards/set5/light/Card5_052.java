@@ -3,6 +3,7 @@ package com.gempukku.swccgo.cards.set5.light;
 import com.gempukku.swccgo.cards.AbstractLostInterrupt;
 import com.gempukku.swccgo.cards.GameConditions;
 import com.gempukku.swccgo.cards.effects.CancelCardResultEffect;
+import com.gempukku.swccgo.logic.effects.CancelCardOnTableEffect;
 import com.gempukku.swccgo.common.ExpansionSet;
 import com.gempukku.swccgo.common.Icon;
 import com.gempukku.swccgo.common.Rarity;
@@ -164,6 +165,12 @@ public class Card5_052 extends AbstractLostInterrupt {
             else {
                 action.appendEffect(
                         new CancelCardResultEffect(action, effectToCancel));
+                // "Effect canceled": Carbon-Freezing itself, not only this attempt
+                final PhysicalCard carbonFreezing = effectToCancel.getAction().getActionSource();
+                if (GameConditions.canBeCanceled(game, carbonFreezing)) {
+                    action.appendEffect(
+                            new CancelCardOnTableEffect(action, carbonFreezing));
+                }
             }
             // Release if captive (include inactive/captive spotting for CF targets)
             if (character.isCaptive()) {

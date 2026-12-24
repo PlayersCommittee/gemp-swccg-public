@@ -154,6 +154,8 @@ public class Card_5_052_Tests {
 		assertFalse(luke.isFrozen());
 		assertAtLocation(chamber, luke);
 		assertInZone(Zone.LOST_PILE, impressive);
+		//"Effect canceled": Carbon-Freezing itself is gone, not only this attempt
+		assertInZone(Zone.LOST_PILE, scn.GetDSCard("carbonFreezing"));
 
 		//test2: he is not in a battle there this turn
 		scn.SkipToPhase(Phase.BATTLE);
