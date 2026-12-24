@@ -120,6 +120,14 @@ public class ChatRoomMediator {
     }
 
     public void cleanup() {
+        cleanup(Collections.emptySet());
+    }
+
+    /**
+     * Removes the players who stopped polling the room, except those specified.
+     * @param playersToKeep the players to keep in the room even if they stopped polling it
+     */
+    public void cleanup(Set<String> playersToKeep) {
         _lock.writeLock().lock();
         try {
             long currentTime = System.currentTimeMillis();
@@ -127,7 +135,8 @@ public class ChatRoomMediator {
             for (Map.Entry<String, ChatCommunicationChannel> playerListener : copy.entrySet()) {
                 String playerId = playerListener.getKey();
                 ChatCommunicationChannel listener = playerListener.getValue();
-                if (currentTime > (listener.getLastAccessed() + _channelInactivityTimeoutPeriod)) {
+                if (currentTime > (listener.getLastAccessed() + _channelInactivityTimeoutPeriod)
+                        && !playersToKeep.contains(playerId)) {
                     _chatRoom.partChatRoom(playerId);
                     _listeners.remove(playerId);
                 }
