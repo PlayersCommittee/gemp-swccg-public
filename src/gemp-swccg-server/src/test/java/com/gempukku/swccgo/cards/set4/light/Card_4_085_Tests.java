@@ -74,7 +74,7 @@ public class Card_4_085_Tests {
     }
 
     @Test
-    public void BogClearingStatsAndKeywordsAreCorrect() {
+    public void DagobahBogClearingStatsAndKeywordsAreCorrect() {
         /**
          * Title: Dagobah: Bog Clearing
          * Uniqueness: Unique
@@ -111,8 +111,8 @@ public class Card_4_085_Tests {
     }
 
     @Test
-    public void BogClearingDoesNotAllowCaptainHanToRideFalconThere() {
-        // #760: Falcon may land here, but Captain Han must not deploy to Dagobah with it
+    public void DagobahBogClearingDoesNotAllowPilotToDeployThereAboardStarfighter() {
+        // Falcon may land here, but Captain Han must not deploy to Dagobah with it
         var scn = GetScenario();
 
         var bogClearing = scn.GetLSCard("bogClearing");
@@ -136,7 +136,7 @@ public class Card_4_085_Tests {
     }
 
     @Test
-    public void BogClearingStillAllowsEmptyFalconToDeployThere() {
+    public void DagobahBogClearingStillAllowsEmptyStarfighterToDeployThere() {
         // Legal contrast: empty Falcon may still land at Bog Clearing
         var scn = GetScenario();
 

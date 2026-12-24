@@ -570,38 +570,13 @@ public abstract class AbstractStarship extends AbstractDeployable {
         Filter pilotTargetFilter = Filters.any;
         boolean spyPilot = Filters.spy.accepts(game, character);
 
-        // Do not promote location-scoped MAY_DEPLOY_WITHOUT_PRESENCE_OR_FORCE_ICONS modifiers
-        // (e.g. Trash Compactor) into a blanket DeploymentRestrictionsOption. Those are honored
-        // per-target via Filters.sufficientPresenceOrForceIconsToDeployTo / isAffectedTarget.
-        // Same root as issue #47 / #736.
-
         // Check if pilot can deploy to this card (regardless of its location), if not then need to check for locations that pilot is allowed to deploy to
         if (!character.getBlueprint().getValidSimultaneouslyDeployingStarshipOrVehicleToAnyLocationFilter(playerId, game, character).accepts(game.getGameState(), game.getModifiersQuerying(), self)) {
             pilotTargetFilter = Filters.locationAndCardsAtLocation(character.getBlueprint().getValidLocationForSimultaneouslyDeployingAsPilotOrPassengerFilter(playerId, game, character, sourceCard, deploymentRestrictionsOption, reactActionOption));
         }
 
-        // Even when the pilot may board this ship regardless of location (e.g. Captain Han
-        // "deploys only on Falcon"), still honor per-target Dagobah / Ahch-To prohibitions (#760).
-        // Same grantedToDeployToDagobahTarget check used by isProhibitedFromDeployingTo.
-        if (deploymentRestrictionsOption == null || !deploymentRestrictionsOption.isIgnoreLocationDeploymentRestrictions()) {
-            final PhysicalCard pilot = character;
-            pilotTargetFilter = Filters.and(pilotTargetFilter, new Filter() {
-                @Override
-                public boolean accepts(GameState gameState, ModifiersQuerying modifiersQuerying, PhysicalCard physicalCard) {
-                    PhysicalCard location = modifiersQuerying.getLocationHere(gameState, physicalCard);
-                    if (location == null) {
-                        return true;
-                    }
-                    if (Filters.Dagobah_location.accepts(gameState, modifiersQuerying, location)) {
-                        return modifiersQuerying.grantedToDeployToDagobahTarget(gameState, pilot, physicalCard);
-                    }
-                    if (Filters.AhchTo_location.accepts(gameState, modifiersQuerying, location)) {
-                        return modifiersQuerying.grantedToDeployToAhchToTarget(gameState, pilot, physicalCard);
-                    }
-                    return true;
-                }
-            });
-        }
+        // Even if pilot may deploy to this card regardless of its location, the pilot still may not go where it is prohibited from deploying
+        pilotTargetFilter = Filters.and(pilotTargetFilter, Filters.notProhibitedFromDeployingTo(character, deploymentRestrictionsOption));
 
         pilotTargetFilter = Filters.and(pilotTargetFilter, Filters.canUseForceToDeploySimultaneouslyToTarget(sourceCard, self, forFree, changeInCost, character, characterForFree, characterChangeInCost, reactActionOption));
 

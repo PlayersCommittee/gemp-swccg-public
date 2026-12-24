@@ -10,18 +10,12 @@ import java.util.HashMap;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Deploying without presence or Force icons (system, docking bay, spy pilot).
- */
 public class Card_8_079_Tests {
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(
                 new HashMap<>() {{
                     put("tydirium", "8_079"); // Tydirium: may deploy (and characters aboard) even without presence or Force icons
-                    put("tantive", "2_073"); // Tantive IV: may be deployed even without presence or Force icons
                     put("han", "1_011"); // Han Solo (non-spy pilot)
-                    put("webb", "3_011"); // Jeroen Webb (spy pilot)
-                    put("falcon", "1_143"); // Millennium Falcon (empty starfighter, no permanent pilot)
                 }},
                 new HashMap<>() {{
                     put("deathStar", "2_143"); // Death Star system (no Light Force icons)
@@ -53,9 +47,8 @@ public class Card_8_079_Tests {
 
         assertTrue(scn.LSDeployAvailable(tydirium));
         scn.LSDeployCard(tydirium);
-        if (scn.LSDecisionAvailable("simultaneously deploy a pilot")) {
-            scn.LSChooseNo();
-        }
+        assertTrue(scn.LSDecisionAvailable("simultaneously deploy a pilot"));
+        scn.LSChooseNo();
         assertTrue(scn.LSHasCardChoiceAvailable(dockingBay));
         scn.LSChooseCard(dockingBay);
         scn.PassAllResponses();
@@ -78,9 +71,8 @@ public class Card_8_079_Tests {
 
         assertTrue(scn.LSDeployAvailable(tydirium));
         scn.LSDeployCard(tydirium);
-        if (scn.LSDecisionAvailable("Do you want to simultaneously deploy a pilot")) {
-            scn.LSChooseYes();
-        }
+        assertTrue(scn.LSDecisionAvailable("Do you want to simultaneously deploy a pilot"));
+        scn.LSChooseYes();
         assertTrue(scn.LSHasCardChoiceAvailable(han));
         scn.LSChooseCard(han);
         assertTrue(scn.LSHasCardChoiceAvailable(deathStar));
@@ -108,9 +100,8 @@ public class Card_8_079_Tests {
 
         assertTrue(scn.LSDeployAvailable(tydirium));
         scn.LSDeployCard(tydirium);
-        if (scn.LSDecisionAvailable("simultaneously deploy a pilot")) {
-            scn.LSChooseNo();
-        }
+        assertTrue(scn.LSDecisionAvailable("simultaneously deploy a pilot"));
+        scn.LSChooseNo();
         assertTrue(scn.LSHasCardChoiceAvailable(dockingBay));
         assertFalse(scn.LSHasCardChoiceAvailable(deathStar));
     }

@@ -1,5 +1,6 @@
 package com.gempukku.swccgo.cards.set1.light;
 
+import com.gempukku.swccgo.common.CardType;
 import com.gempukku.swccgo.common.ExpansionSet;
 import com.gempukku.swccgo.common.Icon;
 import com.gempukku.swccgo.common.Phase;
@@ -11,6 +12,7 @@ import com.gempukku.swccgo.framework.VirtualTableScenario;
 import com.gempukku.swccgo.game.PhysicalCardImpl;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 
 import static org.junit.Assert.assertEquals;
@@ -94,8 +96,13 @@ public class Card_1_125_Tests {
         assertEquals(Side.LIGHT, card.getSide());
         assertEquals(ExpansionSet.PREMIERE, card.getExpansionSet());
         assertEquals(Rarity.U1, card.getRarity());
-        assertTrue(card.hasIcon(Icon.INTERIOR_SITE));
-        assertTrue(card.hasIcon(Icon.MOBILE));
+        scn.BlueprintCardTypeCheck(card, new ArrayList<>() {{
+            add(CardType.LOCATION);
+        }});
+        scn.BlueprintIconCheck(card, new ArrayList<>() {{
+            add(Icon.INTERIOR_SITE);
+            add(Icon.MOBILE);
+        }});
     }
 
     @Test
@@ -149,7 +156,7 @@ public class Card_1_125_Tests {
 
     @Test
     public void TrashCompactorDoesNotAllowFalconAndPilotSimultaneousDeployToDeathStarSystem() {
-        // #736 real bug path: empty Falcon + Captain Han from hand must not unlock Death Star system
+        // Empty Falcon + Captain Han from hand must not unlock Death Star system
         var scn = GetScenario();
 
         var trashCompactor = scn.GetLSCard("trashCompactor");
