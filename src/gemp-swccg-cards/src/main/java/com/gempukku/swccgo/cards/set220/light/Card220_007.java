@@ -57,7 +57,7 @@ public class Card220_007 extends AbstractStarfighter {
         if (GameConditions.isOncePerGame(game, self, gameTextActionId)
                 && (GameConditions.canDeployCardFromReserveDeck(game, playerId, self, gameTextActionId, Persona.CHEWIE)
                 || (GameConditions.canDeployCardFromReserveDeck(game, playerId, self, gameTextActionId, Persona.HAN)))) {
-            
+
             final TopLevelGameTextAction action = new TopLevelGameTextAction(self, gameTextSourceCardId, gameTextActionId);
             action.setText("Deploy Han or Chewie aboard");
             action.setActionMsg("Deploy Han or Chewie aboard from Reserve Deck");
