@@ -55,8 +55,7 @@ public class Card_2_056_InformantCancel_Tests {
 		var spy = scn.GetLSCard("spy");
 		scn.MoveCardsToLSHand(undercover);
 		scn.SkipToLSTurn(Phase.DEPLOY);
-		assertTrue("Light Undercover (2_40) should be playable on the spy at a site during Light deploy.",
-				scn.LSCardPlayAvailable(undercover));
+		assertTrue(				scn.LSCardPlayAvailable(undercover));
 		scn.LSPlayCard(undercover);
 		scn.LSChooseCard(spy);
 		scn.PassAllResponses();
@@ -72,8 +71,7 @@ public class Card_2_056_InformantCancel_Tests {
 		var dsSpy = scn.GetDSCard("dsSpy");
 		scn.MoveCardsToDSHand(dsUndercover);
 		scn.SkipToDSTurn(Phase.DEPLOY);
-		assertTrue("Dark Undercover (2_129) should be playable on Garindan at a site during Dark deploy.",
-				scn.DSCardPlayAvailable(dsUndercover));
+		assertTrue(				scn.DSCardPlayAvailable(dsUndercover));
 		scn.DSPlayCard(dsUndercover);
 		scn.DSChooseCard(dsSpy);
 		scn.PassAllResponses();
@@ -144,9 +142,7 @@ public class Card_2_056_InformantCancel_Tests {
 		scn.SkipToLSTurn(Phase.CONTROL);
 		assertTrue(scn.LSCardPlayAvailable(sabotage));
 		scn.LSPlayCard(sabotage);
-		if (scn.LSHasCardChoiceAvailable(blaster)) {
-			scn.LSChooseCard(blaster);
-		}
+		scn.LSChooseCard(blaster);
 		assertTrue(scn.DSAnyDecisionsAvailable() && scn.DSCardPlayAvailable(informant));
 		scn.DSPlayCard(informant);
 		scn.PassAllResponses();
