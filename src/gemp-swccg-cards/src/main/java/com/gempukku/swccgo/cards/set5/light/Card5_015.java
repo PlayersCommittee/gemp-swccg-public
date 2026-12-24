@@ -50,7 +50,6 @@ public class Card5_015 extends AbstractNormalEffect {
         setGameText("Insert face up in your Reserve Deck. When Effect reaches top it is lost, along with all opponent's 'insert' cards there. Reshuffle. (Immune to Alter.) OR Deploy between two mobile sites. Opponent's characters may pass only if aboard a Lift Tube or opponent uses +1 Force each.");
         addIcons(Icon.CLOUD_CITY);
         addKeywords(Keyword.DEPLOYS_ON_SITE);
-        // Bill ruling: insert mode Immune to Alter; between-sites Effect NOT Immune (see AlwaysOn).
     }
 
     @Override
@@ -143,7 +142,7 @@ public class Card5_015 extends AbstractNormalEffect {
     @Override
     protected List<Modifier> getGameTextAlwaysOnModifiers(SwccgGame game, PhysicalCard self) {
         List<Modifier> modifiers = new LinkedList<Modifier>();
-        // Insert function only — same pattern as Projection Of A Skywalker dual-option Alter immunity.
+        // "(Immune to Alter.)" belongs to the insert option only
         modifiers.add(new ImmuneToTitleModifier(self, new PlayCardOptionIdCondition(self, PlayCardOptionId.PLAY_AS_INSERT_CARD), Title.Alter));
         return modifiers;
     }
