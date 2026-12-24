@@ -85,7 +85,7 @@ public class Card2_044 extends AbstractLostInterrupt {
             actions.add(action);
         }
 
-        Filter starshipFilter = Filters.and(Filters.captured_starship, Filters.hasAboardExceptRelatedSites(self, SpotOverride.INCLUDE_CAPTIVE, Filters.and(Filters.character, Filters.or(Filters.canBeRelocatedToLocation(Filters.docking_bay, true, 0), Filters.at(Filters.docking_bay)))));
+        Filter starshipFilter = Filters.and(Filters.captured_starship, Filters.hasAboardExceptRelatedSites(self, SpotOverride.INCLUDE_CAPTIVE, Filters.and(Filters.character, Filters.or(Filters.canBeRelocatedToLocation(Filters.docking_bay, false, false, true, 0, false, true), Filters.at(Filters.docking_bay)))));
 
         // Check condition(s)
         if (GameConditions.canSpot(game, self, SpotOverride.INCLUDE_CAPTIVE, starshipFilter)
@@ -103,7 +103,7 @@ public class Card2_044 extends AbstractLostInterrupt {
                             List<PhysicalCard> validDockingBays = new LinkedList<PhysicalCard>();
                             for (PhysicalCard dockingBay : Filters.filterTopLocationsOnTable(game, Filters.docking_bay)) {
                                 for (PhysicalCard character : characters) {
-                                    if (Filters.canBeRelocatedToLocation(dockingBay, true, 0).accepts(game, character)) {
+                                    if (Filters.canBeRelocatedToLocation(dockingBay, false, false, true, 0, false, true).accepts(game, character)) {
                                         validDockingBays.add(dockingBay);
                                         break;
                                     }
@@ -118,7 +118,7 @@ public class Card2_044 extends AbstractLostInterrupt {
                                     new ChooseCardOnTableEffect(action, playerId, "Choose docking bay", Filters.in(validDockingBays)) {
                                         @Override
                                         protected void cardSelected(final PhysicalCard dockingBay) {
-                                            final Collection<PhysicalCard> charactersToRelocate = Filters.filter(characters, game, Filters.or(Filters.canBeRelocatedToLocation(dockingBay, true, 0), Filters.at(dockingBay)));
+                                            final Collection<PhysicalCard> charactersToRelocate = Filters.filter(characters, game, Filters.or(Filters.canBeRelocatedToLocation(dockingBay, false, false, true, 0, false, true), Filters.at(dockingBay)));
                                             action.addAnimationGroup(charactersToRelocate);
                                             action.addAnimationGroup(dockingBay);
                                             // Allow response(s)

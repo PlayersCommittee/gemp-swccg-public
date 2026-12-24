@@ -56,14 +56,14 @@ public class Card1_165 extends AbstractImperial {
 
     @Override
     protected List<OptionalGameTextTriggerAction> getGameTextOptionalAfterTriggers(final String playerId, final SwccgGame game, EffectResult effectResult, final PhysicalCard self, int gameTextSourceCardId) {
-        Filter relatedSitesFilter = Filters.and(Filters.relatedSite(self), Filters.locationCanBeRelocatedTo(self, 0));
-        Filter otherCharacterFilter = Filters.and(Filters.your(self), Filters.non_droid_character, Filters.presentWith(self), Filters.canBeRelocatedToLocation(relatedSitesFilter, 0));
+        Filter relatedSitesFilter = Filters.and(Filters.relatedSite(self), Filters.locationCanBeRelocatedTo(self, false, false, false, 0, false, true));
+        Filter otherCharacterFilter = Filters.and(Filters.your(self), Filters.non_droid_character, Filters.presentWith(self), Filters.canBeRelocatedToLocation(relatedSitesFilter, false, false, false, 0, false, true));
 
         // Check condition(s)
         if (TriggerConditions.battleInitiatedAt(game, effectResult, Filters.sameSystem(self))
                 && GameConditions.isAboardAnyStarship(game, self)
                 && GameConditions.canTarget(game, self, otherCharacterFilter)
-                && GameConditions.canUseForceToRelocateCard(game, self, 0, relatedSitesFilter)) {
+                && Filters.canBeRelocatedToLocation(relatedSitesFilter, false, false, false, 0, false, true).accepts(game, self)) {
 
             final OptionalGameTextTriggerAction action = new OptionalGameTextTriggerAction(self, gameTextSourceCardId);
             action.setText("'Evacuate' to related site");
@@ -72,7 +72,7 @@ public class Card1_165 extends AbstractImperial {
                     new ChooseCardOnTableEffect(action, playerId, "Choose site to 'evacuate' to", relatedSitesFilter) {
                         @Override
                         protected void cardSelected(final PhysicalCard siteToRelocateTo) {
-                            Filter otherCharacterFilter2 = Filters.and(Filters.your(self), Filters.non_droid_character, Filters.presentWith(self), Filters.canBeRelocatedToLocation(siteToRelocateTo, 0));
+                            Filter otherCharacterFilter2 = Filters.and(Filters.your(self), Filters.non_droid_character, Filters.presentWith(self), Filters.canBeRelocatedToLocation(siteToRelocateTo, false, false, false, 0, false, true));
                             action.appendTargeting(
                                     new TargetCardOnTableEffect(action, playerId, "Choose character to 'evacuate' with", otherCharacterFilter2) {
                                         @Override
