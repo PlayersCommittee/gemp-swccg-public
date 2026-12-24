@@ -16,6 +16,8 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertAtLocation;
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -24,14 +26,14 @@ public class Card_200_042_Tests {
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(
                 new HashMap<>() {{
-                    put("slug", "200_42");
-                    put("ittl", "9_4");
+                    put("slug", "200_042");
+                    put("ittl", "9_004"); // I'll Take The Leader
                     put("xwing", "1_146");
-                    put("db", "1_129");
+                    put("db", "1_129"); // Tatooine: Docking Bay 94
                 }},
                 new HashMap<>() {{
                     put("tie", "9_175");
-                    put("cannon", "7_324");
+                    put("cannon", "7_324"); // SFS L-s9.3 Laser Cannons
                 }},
                 15,
                 15,
@@ -84,7 +86,7 @@ public class Card_200_042_Tests {
     }
 
     @Test
-    public void KlorslugDoesNotMakeStarfighterLostAgainAfterIllTakeTheLeaderRelocatesIt() {
+    public void KlorslugVDoesNotMakeStarfighterLostAgainAfterIllTakeTheLeaderRelocatesIt() {
         var scn = GetScenario();
 
         var slug = scn.GetLSCard("slug");
@@ -102,38 +104,25 @@ public class Card_200_042_Tests {
         scn.MoveCardsToLocation(tatooine, xwing, tie);
         scn.AttachCardsTo(tie, cannon);
 
-        scn.LSActivateForceCheat(5);
         scn.SkipToDSTurn(Phase.BATTLE);
         scn.PrepareDSDestiny(5);
         scn.DSInitiateBattle(tatooine);
-        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
         scn.DSUseCardAction(cannon, "Fire");
         scn.DSChooseCard(xwing);
-        assertTrue(scn.DSDecisionAvailable("Choose number for X"));
-        scn.PlayerDecided(scn.DS, "3");
+        scn.DSDecided(3); // X
         scn.PassAllResponses();
+        assertAtLocation(tatooine, xwing);
 
         scn.SkipToDamageSegment(false);
-        if (scn.AwaitingLSBattleDamagePayment()) {
-            scn.LSPayRemainingBattleDamageFromReserveDeck();
-        }
-        scn.PassResponses("ABOUT_TO_BE_LOST");
-        assertTrue(scn.LSCardActionAvailable(ittl, "Relocate"));
+        scn.LSPayRemainingBattleDamageFromReserveDeck();
+        scn.PassResponses("ABOUT_TO_BE_LOST_FROM_TABLE");
+        assertInZone(Zone.LOST_PILE, xwing);
         scn.LSUseCardAction(ittl, "Relocate");
-        if (scn.LSHasCardChoiceAvailable(db)) {
-            scn.LSChooseCard(db);
-        }
-        if (scn.LSHasCardChoiceAvailable(xwing)) {
-            scn.LSChooseCard(xwing);
-        }
-        if (scn.LSHasCardChoiceAvailable(db)) {
-            scn.LSChooseCard(db);
-        }
+        scn.LSChooseCard(db);
         scn.PassAllResponses();
 
-        assertEquals(Zone.AT_LOCATION, xwing.getZone());
-        assertEquals(db, xwing.getAtLocation());
-        assertFalse(scn.DSDecisionAvailable("Make"));
-        assertFalse(scn.LSDecisionAvailable("Make"));
+        assertFalse(scn.IsActiveBattle());
+        assertAtLocation(db, xwing);
+        assertTrue(scn.AwaitingLSBattlePhaseActions());
     }
 }
