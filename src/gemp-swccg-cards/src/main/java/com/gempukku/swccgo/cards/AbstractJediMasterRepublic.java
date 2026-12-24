@@ -31,5 +31,5 @@ public class AbstractJediMasterRepublic extends AbstractCharacter {
         addCardType(CardType.REPUBLIC);
         addIcons(Icon.JEDI_MASTER, Icon.REPUBLIC);
     }
-    
+
 }

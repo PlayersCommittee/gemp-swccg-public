@@ -268,7 +268,7 @@ public class Card225_036 extends AbstractEpicEventDeployable {
                             action.allowResponses("Target trade agenda on " + GameUtils.getCardLink(cardTargeted) + " to place card in Lost Pile",
                                     new UnrespondableEffect(action) {
                                         @Override
-                                        protected void performActionResults(Action targetingAction) {                                            
+                                        protected void performActionResults(Action targetingAction) {
                                             // Perform result(s)
                                             action.appendEffect(
                                                     new ShuffleLostPileEffect(action, self));
@@ -288,7 +288,7 @@ public class Card225_036 extends AbstractEpicEventDeployable {
 
     @Override
     protected List<OptionalGameTextTriggerAction> getGameTextOptionalAfterTriggers(final String playerId, SwccgGame game, EffectResult effectResult, PhysicalCard self, int gameTextSourceCardId) {
-        final List<OptionalGameTextTriggerAction> actions = new LinkedList<>();   
+        final List<OptionalGameTextTriggerAction> actions = new LinkedList<>();
 
         GameTextActionId gameTextActionId = GameTextActionId.WITH_THUNDEROUS_APPLAUSE__TARGET_AGENDA;
         Filter wealthAgendaFilter = Filters.and(Filters.your(playerId), Filters.wealth_agenda, Filters.here(self));
@@ -319,7 +319,7 @@ public class Card225_036 extends AbstractEpicEventDeployable {
                                 action.allowResponses("Target wealth agenda on " + GameUtils.getCardLink(cardTargeted) + " to subtract 1 from attrition",
                                         new UnrespondableEffect(action) {
                                             @Override
-                                            protected void performActionResults(Action targetingAction) {                                            
+                                            protected void performActionResults(Action targetingAction) {
                                                 // Perform result(s)
                                                 action.appendEffect(
                                                         new ReduceAttritionEffect(action, playerId, 1));
