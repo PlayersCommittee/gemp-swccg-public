@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Collects location-text movement as a regular-move option for a specific card (#954).
+ * Collects location-text movement as a regular-move option for a specific card.
  */
 public final class LocationTextRegularMoves {
     private LocationTextRegularMoves() {

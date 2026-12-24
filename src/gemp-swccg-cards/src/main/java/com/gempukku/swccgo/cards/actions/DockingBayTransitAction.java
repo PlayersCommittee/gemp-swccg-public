@@ -20,6 +20,7 @@ import com.gempukku.swccgo.logic.timing.TargetingEffect;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 
@@ -48,31 +49,6 @@ public class DockingBayTransitAction extends AbstractTopLevelRuleAction {
      * @param location the location
      * @param forFree true if moving for free, otherwise false
      */
-    /**
-     * Transit a specific card as a regular move (e.g. Lor San Tekka / #954).
-     * @return the action, or null if that card has no legal docking bay destination
-     */
-    public static DockingBayTransitAction forSingleCard(String playerId, SwccgGame game, PhysicalCard cardToTransit,
-                                                        boolean forFree, float changeInCost, Filter moveTargetFilter) {
-        PhysicalCard fromDockingBay = cardToTransit.getAtLocation();
-        if (fromDockingBay == null || !Filters.docking_bay.accepts(game, fromDockingBay)) {
-            return null;
-        }
-        GameState gameState = game.getGameState();
-        ModifiersQuerying modifiersQuerying = game.getModifiersQuerying();
-        Collection<PhysicalCard> otherDockingBays = Filters.filterTopLocationsOnTable(game, Filters.and(Filters.other(fromDockingBay), Filters.docking_bay, moveTargetFilter));
-        List<PhysicalCard> validDockingBays = new ArrayList<PhysicalCard>();
-        for (PhysicalCard otherDockingBay : otherDockingBays) {
-            if (Filters.canMoveToUsingDockingBayTransit(cardToTransit, forFree, changeInCost).accepts(gameState, modifiersQuerying, otherDockingBay)) {
-                validDockingBays.add(otherDockingBay);
-            }
-        }
-        if (validDockingBays.isEmpty()) {
-            return null;
-        }
-        return new DockingBayTransitAction(playerId, game, fromDockingBay, cardToTransit, validDockingBays, forFree);
-    }
-
     public DockingBayTransitAction(String playerId, SwccgGame game, PhysicalCard location, boolean forFree) {
         super(location, playerId);
         _playerId = playerId;
@@ -140,6 +116,37 @@ public class DockingBayTransitAction extends AbstractTopLevelRuleAction {
               };
     }
 
+    /**
+     * Creates an action for a specific card to make a regular move using docking bay transit.
+     * @param playerId the player
+     * @param game the game
+     * @param cardToTransit the card to transit
+     * @param forFree true if moving for free, otherwise false
+     * @param changeInCost change in amount of Force (can be positive or negative) required
+     * @param moveTargetFilter the filter for where the card can be moved
+     * @return the action, or null if that card has no legal docking bay destination
+     */
+    public static DockingBayTransitAction forSingleCard(String playerId, SwccgGame game, PhysicalCard cardToTransit,
+                                                        boolean forFree, float changeInCost, Filter moveTargetFilter) {
+        PhysicalCard fromDockingBay = cardToTransit.getAtLocation();
+        if (fromDockingBay == null || !Filters.docking_bay.accepts(game, fromDockingBay)) {
+            return null;
+        }
+        GameState gameState = game.getGameState();
+        ModifiersQuerying modifiersQuerying = game.getModifiersQuerying();
+        Collection<PhysicalCard> otherDockingBays = Filters.filterTopLocationsOnTable(game, Filters.and(Filters.other(fromDockingBay), Filters.docking_bay, moveTargetFilter));
+        List<PhysicalCard> validDockingBays = new ArrayList<PhysicalCard>();
+        for (PhysicalCard otherDockingBay : otherDockingBays) {
+            if (Filters.canMoveToUsingDockingBayTransit(cardToTransit, forFree, changeInCost).accepts(gameState, modifiersQuerying, otherDockingBay)) {
+                validDockingBays.add(otherDockingBay);
+            }
+        }
+        if (validDockingBays.isEmpty()) {
+            return null;
+        }
+        return new DockingBayTransitAction(playerId, game, fromDockingBay, cardToTransit, validDockingBays, forFree);
+    }
+
     private DockingBayTransitAction(String playerId, SwccgGame game, PhysicalCard fromDockingBay, final PhysicalCard cardToTransit,
                                     List<PhysicalCard> validDockingBays, boolean forFree) {
         super(fromDockingBay, playerId);
@@ -148,7 +155,7 @@ public class DockingBayTransitAction extends AbstractTopLevelRuleAction {
         _forFree = forFree;
         _that = this;
         _cardsToTransitChosen = true;
-        _cardsToTransit = java.util.Collections.singletonList(cardToTransit);
+        _cardsToTransit = Collections.singletonList(cardToTransit);
 
         _chooseDestinationEffect = new ChooseCardOnTableEffect(_that, _playerId, "Choose docking bay to transit to", validDockingBays) {
             @Override

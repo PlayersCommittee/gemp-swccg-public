@@ -4,12 +4,14 @@ import com.gempukku.swccgo.cards.actions.ChoiceAction;
 import com.gempukku.swccgo.cards.actions.ConvertByReplacingCharacterAction;
 import com.gempukku.swccgo.cards.actions.DeliverCaptiveToPrisonAction;
 import com.gempukku.swccgo.cards.actions.DisembarkAction;
+import com.gempukku.swccgo.cards.actions.DockingBayTransitAction;
 import com.gempukku.swccgo.cards.actions.DrawAsteroidDestinyAction;
 import com.gempukku.swccgo.cards.actions.EmbarkAction;
 import com.gempukku.swccgo.cards.actions.EnterStarshipOrVehicleSiteAction;
 import com.gempukku.swccgo.cards.actions.ExitStarshipOrVehicleSiteAction;
 import com.gempukku.swccgo.cards.actions.LandAction;
 import com.gempukku.swccgo.cards.actions.LeaveFrozenCaptiveUnattendedAction;
+import com.gempukku.swccgo.cards.actions.LocationTextRegularMoves;
 import com.gempukku.swccgo.cards.actions.MoveAsReactAction;
 import com.gempukku.swccgo.cards.actions.MoveAtEndOfAttackRunAction;
 import com.gempukku.swccgo.cards.actions.MoveAtStartOfAttackRunAction;
@@ -649,15 +651,14 @@ public abstract class AbstractDeployable extends AbstractNonLocationPlaysToTable
             regularMoveActions.add(startAttackRunAction);
         }
 
-        // Docking bay transit and location-text as extra regular moves (Lor San Tekka / Bodhi / #954).
-        // Not offered as a 'react' — getMoveAsReactAction does not call this method.
+        // Docking bay transit and movement using location text (during the move phase, these are actions of the location instead)
         if (skipPhaseCheck) {
-            Action dockingBayTransitAction = com.gempukku.swccgo.cards.actions.DockingBayTransitAction.forSingleCard(
+            Action dockingBayTransitAction = DockingBayTransitAction.forSingleCard(
                     playerId, game, self, forFree, changeInCost, moveTargetFilter);
             if (dockingBayTransitAction != null) {
                 regularMoveActions.add(dockingBayTransitAction);
             }
-            Action locationTextAction = com.gempukku.swccgo.cards.actions.LocationTextRegularMoves.forCard(
+            Action locationTextAction = LocationTextRegularMoves.forCard(
                     playerId, game, self, forFree, moveTargetFilter);
             if (locationTextAction != null) {
                 regularMoveActions.add(locationTextAction);

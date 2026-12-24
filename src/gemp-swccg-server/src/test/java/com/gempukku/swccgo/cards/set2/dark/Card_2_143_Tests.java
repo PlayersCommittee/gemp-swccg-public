@@ -23,9 +23,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
-/**
- * Death Star extra regular move may use hyperspeed outside Move phase (#954).
- */
 public class Card_2_143_Tests {
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(

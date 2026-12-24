@@ -292,7 +292,7 @@ public class MoveUsingLocationTextAction extends TopLevelGameTextAction {
     }
 
     /**
-     * Rebuild this location-text move so only the specified card may move (extra regular move / #954).
+     * Rebuild this location-text move so only the specified card may move (e.g. for a regular move granted by a card).
      * @return the locked action, or null if that card has no legal destination using this location text
      */
     public Action lockToCard(SwccgGame game, PhysicalCard cardToMove, Filter moveTargetFilter, boolean forFree) {
