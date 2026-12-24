@@ -1124,7 +1124,7 @@ public class HallServer extends AbstractServer {
      * a player creates several tables in the hall, and then a game with the player
      * starts. Players often forget to close
      * the unused tables.
-     * 
+     *
      * @param participants the game participants
      */
     private void removeWaitingTablesWithPlayers(Set<SwccgGameParticipant> participants) {
