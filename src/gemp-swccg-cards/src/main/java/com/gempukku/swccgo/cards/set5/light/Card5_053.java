@@ -40,7 +40,7 @@ import java.util.List;
  */
 public class Card5_053 extends AbstractUsedOrLostInterrupt {
     public Card5_053() {
-        super(Side.LIGHT, 3, Title.Innocent_Scoundrel, Uniqueness.UNRESTRICTED, ExpansionSet.CLOUD_CITY, Rarity.U);
+        super(Side.LIGHT, 3, Title.Innocent_Scoundrel, Uniqueness.UNIQUE, ExpansionSet.CLOUD_CITY, Rarity.U);
         setLore("'Well, that was a long time ago. I'm sure he's forgotten about that.' Since he needed Calrissian's help, Han regretted having introduced Lando to the Tonnika sisters.");
         setGameText("USED: If your gambler was just targeted by a weapon, opponent must choose to select a new target or lose 2 Force. LOST: Cancel any Effect (except those immune to Alter) deployed on Han or your Lando.");
         addIcons(Icon.CLOUD_CITY);
@@ -63,7 +63,8 @@ public class Card5_053 extends AbstractUsedOrLostInterrupt {
                 return null;
             }
 
-            final Filter retargetFilter = Filters.weaponMayRetargetTo(oldTarget);
+            // The new target must be one the opponent could fire at, not one of the opponent's own cards
+            final Filter retargetFilter = Filters.and(Filters.your(self), Filters.weaponMayRetargetTo(oldTarget));
             final boolean canRetarget = GameConditions.canTarget(game, self, retargetFilter);
 
             final PlayInterruptAction action = new PlayInterruptAction(game, self, CardSubtype.USED);
@@ -100,7 +101,7 @@ public class Card5_053 extends AbstractUsedOrLostInterrupt {
                                         )
                                 );
                             } else {
-                                // No legal retarget — opponent is forced to lose 2 Force
+                                // No legal retarget - opponent is forced to lose 2 Force
                                 game.getGameState().sendMessage(opponent + " cannot select a new target and must lose 2 Force");
                                 action.appendEffect(
                                         new LoseForceEffect(action, opponent, 2));

@@ -12,19 +12,17 @@ import com.gempukku.swccgo.common.Uniqueness;
 import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
-import org.junit.Assume;
+import com.gempukku.swccgo.game.PhysicalCardImpl;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * VHD tests for 5_53 Innocent Scoundrel.
- */
 public class Card_5_53_Tests {
 
 	protected VirtualTableScenario GetScenario() {
@@ -45,9 +43,9 @@ public class Card_5_53_Tests {
 					put("dsLando", "5_99");
 					put("platform", "5_169");
 					put("boba", "5_091");
-					put("bobasBlasterV", "205_022"); // Boba Fett's Blaster Rifle (V)
+					put("bobasRifle", "205_022");
 					put("stormtrooper", "1_194");
-					put("blasterRifleV", "200_141"); // Blaster Rifle (V)
+					put("blasterRifle", "200_141");
 				}},
 				20,
 				20,
@@ -61,33 +59,12 @@ public class Card_5_53_Tests {
 		);
 	}
 
-	private void SafePassOptionalResponses(VirtualTableScenario scn) {
-		for (int i = 0; i < 25; i++) {
-			var decision = scn.GetCurrentDecision();
-			if (decision == null) {
-				return;
-			}
-			String text = decision.getText();
-			if (text == null) {
-				return;
-			}
-			String lower = text.toLowerCase();
-			if (lower.contains("optional")) {
-				scn.PassResponses("optional");
-			} else if (lower.contains("required")) {
-				scn.PassResponses("required");
-			} else {
-				return;
-			}
-		}
-	}
-
 	@Test
 	public void InnocentScoundrelStatsAndKeywordsAreCorrect() {
 		var scn = GetScenario();
 		var card = scn.GetLSCard("scoundrel").getBlueprint();
 		assertEquals(Title.Innocent_Scoundrel, card.getTitle());
-		assertEquals(Uniqueness.UNRESTRICTED, card.getUniqueness());
+		assertEquals(Uniqueness.UNIQUE, card.getUniqueness());
 		assertEquals(Side.LIGHT, card.getSide());
 		scn.BlueprintCardTypeCheck(card, new ArrayList<>() {{
 			add(CardType.INTERRUPT);
@@ -103,304 +80,227 @@ public class Card_5_53_Tests {
 	}
 
 	@Test
-	public void LostCancelEffectOnHan() {
+	public void InnocentScoundrelCancelsEffectOnHan() {
 		var scn = GetScenario();
 		var scoundrel = scn.GetLSCard("scoundrel");
-		var han = scn.GetLSCard("han");
-		var proficiency = scn.GetLSCard("proficiency");
+		var holder = scn.GetLSCard("han");
+		var effect = scn.GetLSCard("proficiency");
 		var dining = scn.GetDSCard("dining");
 
 		scn.StartGame();
 		scn.MoveCardsToLSHand(scoundrel);
 		scn.MoveLocationToTable(dining);
-		scn.MoveCardsToLocation(dining, han);
-		scn.AttachCardsTo(han, scn.GetLSCard("saber"), proficiency);
+		scn.MoveCardsToLocation(dining, holder);
+		scn.AttachCardsTo(holder, scn.GetLSCard("saber"), effect);
 
 		scn.SkipToLSTurn(Phase.CONTROL);
-		assertTrue("LOST should be playable vs non-Alter-immune Effect on Han",
-				scn.LSPlayLostInterruptAvailable(scoundrel));
 		scn.LSPlayLostInterrupt(scoundrel);
-		scn.LSChooseCard(proficiency);
-		SafePassOptionalResponses(scn);
+		scn.LSChooseCard(effect);
+		scn.PassAllResponses();
 
-		assertTrue("Effect should be canceled",
-				proficiency.getZone() == Zone.LOST_PILE || proficiency.getZone() == Zone.TOP_OF_LOST_PILE);
-		assertTrue("Scoundrel goes to Lost Pile",
-				scoundrel.getZone() == Zone.LOST_PILE || scoundrel.getZone() == Zone.TOP_OF_LOST_PILE);
+		assertInZone(Zone.LOST_PILE, effect);
+		assertInZone(Zone.LOST_PILE, scoundrel);
 	}
 
 	@Test
-	public void LostCancelEffectOnYourLando() {
+	public void InnocentScoundrelCancelsEffectOnYourLando() {
 		var scn = GetScenario();
 		var scoundrel = scn.GetLSCard("scoundrel");
-		var lando = scn.GetLSCard("lando");
-		var proficiency = scn.GetLSCard("proficiency");
+		var holder = scn.GetLSCard("lando");
+		var effect = scn.GetLSCard("proficiency");
 		var dining = scn.GetDSCard("dining");
 
 		scn.StartGame();
 		scn.MoveCardsToLSHand(scoundrel);
 		scn.MoveLocationToTable(dining);
-		scn.MoveCardsToLocation(dining, lando);
-		scn.AttachCardsTo(lando, scn.GetLSCard("saber"), proficiency);
+		scn.MoveCardsToLocation(dining, holder);
+		scn.AttachCardsTo(holder, scn.GetLSCard("saber"), effect);
 
 		scn.SkipToLSTurn(Phase.CONTROL);
-		assertTrue(scn.LSPlayLostInterruptAvailable(scoundrel));
 		scn.LSPlayLostInterrupt(scoundrel);
-		scn.LSChooseCard(proficiency);
-		SafePassOptionalResponses(scn);
+		scn.LSChooseCard(effect);
+		scn.PassAllResponses();
 
-		assertTrue(proficiency.getZone() == Zone.LOST_PILE || proficiency.getZone() == Zone.TOP_OF_LOST_PILE);
+		assertInZone(Zone.LOST_PILE, effect);
+		assertInZone(Zone.LOST_PILE, scoundrel);
 	}
 
 	@Test
-	public void LostCannotCancelEffectImmuneToAlter() {
+	public void InnocentScoundrelCannotCancelEffectImmuneToAlter() {
 		var scn = GetScenario();
 		var scoundrel = scn.GetLSCard("scoundrel");
-		var han = scn.GetLSCard("han");
-		var rycar = scn.GetLSCard("rycar");
+		var holder = scn.GetLSCard("han");
+		var effect = scn.GetLSCard("rycar");
 		var dining = scn.GetDSCard("dining");
 
 		scn.StartGame();
 		scn.MoveCardsToLSHand(scoundrel);
 		scn.MoveLocationToTable(dining);
-		scn.MoveCardsToLocation(dining, han);
-		scn.AttachCardsTo(han, rycar);
+		scn.MoveCardsToLocation(dining, holder);
+		scn.AttachCardsTo(holder, scn.GetLSCard("saber"), effect);
 
 		scn.SkipToLSTurn(Phase.CONTROL);
-		assertFalse("Cannot cancel Effect immune to Alter",
-				scn.LSPlayLostInterruptAvailable(scoundrel));
+		assertFalse(scn.LSPlayLostInterruptAvailable(scoundrel));
 	}
 
 	@Test
-	public void LostCannotCancelEffectOnOpponentsLando() {
+	public void InnocentScoundrelCannotCancelEffectOnOpponentsLando() {
 		var scn = GetScenario();
 		var scoundrel = scn.GetLSCard("scoundrel");
-		var proficiency = scn.GetLSCard("proficiency");
-		var dsLando = scn.GetDSCard("dsLando");
+		var holder = scn.GetDSCard("dsLando");
+		var effect = scn.GetLSCard("proficiency");
 		var dining = scn.GetDSCard("dining");
 
 		scn.StartGame();
 		scn.MoveCardsToLSHand(scoundrel);
 		scn.MoveLocationToTable(dining);
-		scn.MoveCardsToLocation(dining, dsLando);
-		scn.AttachCardsTo(dsLando, scn.GetLSCard("saber"), proficiency);
+		scn.MoveCardsToLocation(dining, holder);
+		scn.AttachCardsTo(holder, scn.GetLSCard("saber"), effect);
 
 		scn.SkipToLSTurn(Phase.CONTROL);
-		assertFalse("Cannot cancel Effect on opponent's Lando",
-				scn.LSPlayLostInterruptAvailable(scoundrel));
+		assertFalse(scn.LSPlayLostInterruptAvailable(scoundrel));
 	}
 
 	@Test
-	public void LostCannotCancelEffectOnNonHanNonLando() {
+	public void InnocentScoundrelCannotCancelEffectOnOtherCharacter() {
 		var scn = GetScenario();
 		var scoundrel = scn.GetLSCard("scoundrel");
-		var luke = scn.GetLSCard("luke");
-		var proficiency = scn.GetLSCard("proficiency");
+		var holder = scn.GetLSCard("luke");
+		var effect = scn.GetLSCard("proficiency");
 		var dining = scn.GetDSCard("dining");
 
 		scn.StartGame();
 		scn.MoveCardsToLSHand(scoundrel);
 		scn.MoveLocationToTable(dining);
-		scn.MoveCardsToLocation(dining, luke);
-		scn.AttachCardsTo(luke, scn.GetLSCard("saber"), proficiency);
+		scn.MoveCardsToLocation(dining, holder);
+		scn.AttachCardsTo(holder, scn.GetLSCard("saber"), effect);
 
 		scn.SkipToLSTurn(Phase.CONTROL);
-		assertFalse("Cannot cancel Effect on non-Han / non-your-Lando",
-				scn.LSPlayLostInterruptAvailable(scoundrel));
+		assertFalse(scn.LSPlayLostInterruptAvailable(scoundrel));
 	}
 
-	@Test
-	public void UsedPlayableWhenYourGamblerTargetedForcesLose2WhenSoleTarget() {
-		var scn = GetScenario();
-		var scoundrel = scn.GetLSCard("scoundrel");
-		var han = scn.GetLSCard("han");
+	/** Dark Side starts a battle at a site and fires the weapon at the target. */
+	private void FireAt(VirtualTableScenario scn, PhysicalCardImpl shooter, PhysicalCardImpl weapon, PhysicalCardImpl target, PhysicalCardImpl... others) {
 		var dining = scn.GetDSCard("dining");
-		var vader = scn.GetDSCard("vader");
-		var dsBlaster = scn.GetDSCard("dsBlaster");
 
 		scn.StartGame();
-		scn.MoveCardsToLSHand(scoundrel);
+		scn.MoveCardsToLSHand(scn.GetLSCard("scoundrel"));
 		scn.MoveLocationToTable(dining);
-		scn.MoveCardsToLocation(dining, han, vader);
-		scn.AttachCardsTo(vader, dsBlaster);
+		scn.MoveCardsToLocation(dining, shooter, target);
+		scn.MoveCardsToLocation(dining, others);
+		scn.AttachCardsTo(shooter, weapon);
 
 		scn.SkipToPhase(Phase.BATTLE);
+		scn.DSActivateForceCheat(5);
 		scn.DSInitiateBattle(dining);
 		scn.PassBattleStartResponses();
-		assertTrue(scn.AwaitingDSWeaponsSegmentActions());
-
-		scn.PrepareDSDestiny(1);
-		scn.DSUseCardAction(dsBlaster);
-		scn.DSChooseCard(han);
-
-		boolean saw = false;
-		for (int i = 0; i < 20; i++) {
-			var decision = scn.GetCurrentDecision();
-			if (decision == null) break;
-			try {
-				if (scn.LSCardPlayAvailable(scoundrel)) {
-					saw = true;
-					int dsForceBefore = scn.GetDSLifeForceRemaining();
-					scn.LSPlayCard(scoundrel);
-					SafePassOptionalResponses(scn);
-					try { scn.DSPayRemainingForceLossFromReserveDeck(); } catch (RuntimeException | AssertionError ignored) {}
-					Assume.assumeTrue("Scoundrel USED goes to Used Pile",
-							scoundrel.getZone() == Zone.USED_PILE || scoundrel.getZone() == Zone.TOP_OF_USED_PILE);
-					assertEquals("Opponent loses 2 Force when no retarget", dsForceBefore - 2, scn.GetDSLifeForceRemaining());
-					break;
-				}
-			} catch (RuntimeException ignored) {
-			}
-			String text = decision.getText() != null ? decision.getText().toLowerCase() : "";
-			if (text.contains("optional")) {
-				scn.PassResponses("optional");
-			} else if (text.contains("required")) {
-				scn.PassResponses("required");
-			} else {
-				try { scn.PassAllResponses(); } catch (RuntimeException ex) { break; }
-			}
-		}
-		assertTrue("Innocent Scoundrel should be offered when your gambler is targeted", saw);
+		scn.DSUseCardAction(weapon);
+		scn.DSChooseCard(target);
 	}
-	/**
-	 * NEW target pick path: opponent chooses "Select a new target" (MultipleChoice), then picks a card
-	 * via ChooseCardOnTableEffect, which applies RetargetWeaponEffect.
-	 * Uses Boba Fett + Boba Fett's Blaster Rifle (V) (free fire).
-	 */
+
+	/** Passes responses until Light Side is asked to respond to the weapon targeting. */
+	private void PassUntilTargetingResponse(VirtualTableScenario scn) {
+		scn.PassResponses("Use ");
+		if (scn.GetDecidingPlayer().equals(scn.DS)) {
+			scn.DSPass();
+		}
+	}
+
 	@Test
-	public void UsedSelectNewTargetRetargetsWithBobaFettsBlasterRifleV() {
+	public void InnocentScoundrelMakesOpponentLoseTwoForceWhenThereIsNoOtherTarget() {
+		var scn = GetScenario();
+		var scoundrel = scn.GetLSCard("scoundrel");
+		var han = scn.GetLSCard("han");
+		var blaster = scn.GetDSCard("dsBlaster");
+
+		FireAt(scn, scn.GetDSCard("vader"), blaster, han);
+		PassUntilTargetingResponse(scn);
+		assertTrue(scn.LSPlayUsedInterruptAvailable(scoundrel));
+		scn.PrepareDSDestiny(7);
+		int lifeForce = scn.GetDSLifeForceRemaining();
+		int lostPile = scn.GetDSLostPileCount();
+		scn.LSPlayUsedInterrupt(scoundrel);
+		scn.PassAllResponses();
+
+		//test1: no choice is offered; 2 Force must be lost
+		assertTrue(scn.AwaitingDSForceLossPayment());
+		scn.DSPayForceLossFromForcePile();
+		scn.DSPayForceLossFromForcePile();
+		scn.PassAllResponses();
+		assertEquals(lifeForce - 2, scn.GetDSLifeForceRemaining());
+		assertEquals(lostPile + 2, scn.GetDSLostPileCount());
+		assertInZone(Zone.USED_PILE, scoundrel);
+		//test2: the weapon still fires at the gambler
+		assertTrue(han.isHit());
+	}
+
+	@Test
+	public void InnocentScoundrelLetsOpponentSelectNewTarget() {
 		var scn = GetScenario();
 		var scoundrel = scn.GetLSCard("scoundrel");
 		var han = scn.GetLSCard("han");
 		var luke = scn.GetLSCard("luke");
-		var dining = scn.GetDSCard("dining");
-		var boba = scn.GetDSCard("boba");
-		var bobasBlasterV = scn.GetDSCard("bobasBlasterV");
+		var rifle = scn.GetDSCard("bobasRifle");
 
-		scn.StartGame();
-		scn.MoveCardsToLSHand(scoundrel);
-		scn.MoveLocationToTable(dining);
-		scn.MoveCardsToLocation(dining, han, luke, boba);
-		scn.AttachCardsTo(boba, bobasBlasterV);
+		FireAt(scn, scn.GetDSCard("boba"), rifle, han, luke, scn.GetLSCard("lando"));
+		PassUntilTargetingResponse(scn);
+		scn.PrepareDSDestiny(7);
+		int lifeForce = scn.GetDSLifeForceRemaining();
+		scn.LSPlayUsedInterrupt(scoundrel);
+		scn.PassAllResponses();
 
-		scn.SkipToPhase(Phase.BATTLE);
-		scn.DSInitiateBattle(dining);
-		scn.PassBattleStartResponses();
-		assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+		//test1: the opponent chooses, from the characters the weapon could fire at, except the gambler
+		assertTrue(scn.DSChoiceAvailable("Lose 2 Force"));
+		scn.DSChooseOption("Select a new target");
+		assertTrue(scn.DSHasCardChoicesAvailable(luke, scn.GetLSCard("lando")));
+		assertFalse(scn.DSHasCardChoiceAvailable(han));
+		assertFalse(scn.DSHasCardChoiceAvailable(scn.GetDSCard("boba")));
+		scn.DSChooseCard(luke);
+		scn.PassAllResponses();
 
-		scn.DSUseCardAction(bobasBlasterV);
-		scn.DSChooseCard(han);
-
-		boolean saw = false;
-		for (int i = 0; i < 25; i++) {
-			var decision = scn.GetCurrentDecision();
-			if (decision == null) break;
-			try {
-				if (scn.LSCardPlayAvailable(scoundrel)) {
-					saw = true;
-					scn.LSPlayCard(scoundrel);
-					SafePassOptionalResponses(scn);
-
-					assertTrue("Opponent should be offered new-target vs Force-loss choice",
-							scn.DSDecisionAvailable("Choose effect") || scn.DSChoiceAvailable("Select a new target"));
-					assertTrue(scn.DSChoiceAvailable("Select a new target"));
-					assertTrue(scn.DSChoiceAvailable("Lose 2 Force"));
-					scn.DSChoose("Select a new target");
-
-					assertTrue(scn.DSDecisionAvailable("Select new target for weapon")
-							|| scn.DSHasCardChoiceAvailable(luke));
-					assertTrue("Luke should be a legal new target", scn.DSHasCardChoiceAvailable(luke));
-					assertFalse("Han (current target) should not be offered as new target",
-							scn.DSHasCardChoiceAvailable(han));
-					scn.PrepareDSDestiny(7);
-					scn.DSChooseCard(luke);
-					SafePassOptionalResponses(scn);
-					try { scn.PassDestinyDrawResponses(); } catch (RuntimeException ignored) {}
-					SafePassOptionalResponses(scn);
-					try { scn.PassAllResponses(); } catch (RuntimeException ignored) {}
-
-					assertTrue("Scoundrel USED goes to Used Pile",
-							scoundrel.getZone() == Zone.USED_PILE || scoundrel.getZone() == Zone.TOP_OF_USED_PILE);
-					assertFalse("After RetargetWeaponEffect, original gambler target Han must not be hit", han.isHit());
-					break;
-				}
-			} catch (RuntimeException ignored) {
-			}
-			String textDec = decision.getText() != null ? decision.getText().toLowerCase() : "";
-			if (textDec.contains("optional")) {
-				scn.PassResponses("optional");
-			} else if (textDec.contains("required")) {
-				scn.PassResponses("required");
-			} else {
-				try { scn.PassAllResponses(); } catch (RuntimeException ex) { break; }
-			}
-		}
-		assertTrue("Innocent Scoundrel should be offered when your gambler is targeted", saw);
+		//test2: the new target is hit instead and no Force is lost
+		assertTrue(luke.isHit());
+		assertFalse(han.isHit());
+		assertEquals(lifeForce, scn.GetDSLifeForceRemaining());
+		assertInZone(Zone.USED_PILE, scoundrel);
 	}
 
-	/**
-	 * Blaster Rifle (V) free-fire: opponent chooses Force-loss even though a legal re-target exists.
-	 * Differentiates MultipleChoice Force-loss from the RetargetWeaponEffect path.
-	 */
 	@Test
-	public void UsedOpponentChoosesLose2WhenRetargetAvailableWithBlasterRifleV() {
+	public void InnocentScoundrelLetsOpponentLoseTwoForceInsteadOfSelectingNewTarget() {
 		var scn = GetScenario();
 		var scoundrel = scn.GetLSCard("scoundrel");
 		var han = scn.GetLSCard("han");
 		var luke = scn.GetLSCard("luke");
-		var dining = scn.GetDSCard("dining");
-		var stormtrooper = scn.GetDSCard("stormtrooper");
-		var blasterRifleV = scn.GetDSCard("blasterRifleV");
+		var rifle = scn.GetDSCard("blasterRifle");
 
-		scn.StartGame();
-		scn.MoveCardsToLSHand(scoundrel);
-		scn.MoveLocationToTable(dining);
-		scn.MoveCardsToLocation(dining, han, luke, stormtrooper);
-		scn.AttachCardsTo(stormtrooper, blasterRifleV);
+		FireAt(scn, scn.GetDSCard("stormtrooper"), rifle, han, luke);
+		PassUntilTargetingResponse(scn);
+		scn.PrepareDSDestiny(7);
+		int lifeForce = scn.GetDSLifeForceRemaining();
+		scn.LSPlayUsedInterrupt(scoundrel);
+		scn.PassAllResponses();
 
-		scn.SkipToPhase(Phase.BATTLE);
-		scn.DSInitiateBattle(dining);
-		scn.PassBattleStartResponses();
-		assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+		scn.DSChooseOption("Lose 2 Force");
+		scn.PassAllResponses();
+		scn.DSPayForceLossFromForcePile();
+		scn.DSPayForceLossFromForcePile();
+		scn.PassAllResponses();
 
-		scn.DSUseCardAction(blasterRifleV);
-		scn.DSChooseCard(han);
-
-		boolean saw = false;
-		for (int i = 0; i < 25; i++) {
-			var decision = scn.GetCurrentDecision();
-			if (decision == null) break;
-			try {
-				if (scn.LSCardPlayAvailable(scoundrel)) {
-					saw = true;
-					int dsForceBefore = scn.GetDSLifeForceRemaining();
-					scn.LSPlayCard(scoundrel);
-					SafePassOptionalResponses(scn);
-
-					assertTrue(scn.DSChoiceAvailable("Select a new target"));
-					assertTrue(scn.DSChoiceAvailable("Lose 2 Force"));
-					scn.DSChoose("Lose 2 Force");
-					SafePassOptionalResponses(scn);
-					try { scn.DSPayRemainingForceLossFromReserveDeck(); } catch (RuntimeException | AssertionError ignored) {}
-
-					assertTrue(scoundrel.getZone() == Zone.USED_PILE || scoundrel.getZone() == Zone.TOP_OF_USED_PILE);
-					assertEquals("Opponent loses 2 Force despite legal retarget available",
-							dsForceBefore - 2, scn.GetDSLifeForceRemaining());
-					assertFalse("No RetargetWeaponEffect when Force-loss chosen", luke.isHit());
-					break;
-				}
-			} catch (RuntimeException ignored) {
-			}
-			String textDec = decision.getText() != null ? decision.getText().toLowerCase() : "";
-			if (textDec.contains("optional")) {
-				scn.PassResponses("optional");
-			} else if (textDec.contains("required")) {
-				scn.PassResponses("required");
-			} else {
-				try { scn.PassAllResponses(); } catch (RuntimeException ex) { break; }
-			}
-		}
-		assertTrue("Innocent Scoundrel should be offered when your gambler is targeted", saw);
+		assertEquals(lifeForce - 2, scn.GetDSLifeForceRemaining());
+		assertTrue(han.isHit());
+		assertFalse(luke.isHit());
+		assertInZone(Zone.USED_PILE, scoundrel);
 	}
 
+	@Test
+	public void InnocentScoundrelNotPlayableWhenOtherCharacterIsTargeted() {
+		var scn = GetScenario();
+		var scoundrel = scn.GetLSCard("scoundrel");
+		var luke = scn.GetLSCard("luke");
+		var han = scn.GetLSCard("han");
+
+		FireAt(scn, scn.GetDSCard("vader"), scn.GetDSCard("dsBlaster"), luke, han);
+		PassUntilTargetingResponse(scn);
+		assertFalse(scn.LSPlayUsedInterruptAvailable(scoundrel));
+	}
 }
