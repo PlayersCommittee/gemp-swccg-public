@@ -119,6 +119,7 @@ public class Card_200_042_Tests {
         assertInZone(Zone.LOST_PILE, xwing);
         scn.LSUseCardAction(ittl, "Relocate");
         scn.LSChooseCard(db);
+        scn.LSChooseCard(xwing);
         scn.PassAllResponses();
 
         assertFalse(scn.IsActiveBattle());
