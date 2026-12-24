@@ -27,7 +27,6 @@ import com.gempukku.swccgo.logic.effects.choose.ChooseCardOnTableEffect;
 import com.gempukku.swccgo.logic.timing.Action;
 import com.gempukku.swccgo.logic.timing.EffectResult;
 import com.gempukku.swccgo.logic.timing.GuiUtils;
-import com.gempukku.swccgo.logic.timing.PassthruEffect;
 import com.gempukku.swccgo.logic.timing.results.FiredWeaponResult;
 
 import java.util.Collections;
@@ -75,62 +74,27 @@ public class Card7_104 extends AbstractUsedInterrupt {
                                                         new FireWeaponEffect(action, weapon, true, Filters.canBeTargetedBy(self)) {
                                                             @Override
                                                             protected List<ActionProxy> getWeaponFiringActionProxies(String playerId2, SwccgGame game, final PhysicalCard weapon) {
-                                                                // Stay Sharp is already off table when destinies are drawn, so it is a poor
-                                                                // spotting source. Check Han/gunner aboard the firing starship now.
-                                                                final PhysicalCard starship = weapon.getAttachedTo();
-                                                                boolean hanOrGunnerFound = false;
-                                                                if (starship != null && Filters.starship.accepts(game, starship)) {
-                                                                    Filter hanOrGunner = Filters.and(Filters.your(self), Filters.or(Filters.Han, Filters.gunner));
-                                                                    for (PhysicalCard cardAboard : game.getGameState().getPilotCardsAboard(game.getModifiersQuerying(), starship, false)) {
-                                                                        if (hanOrGunner.accepts(game, cardAboard)) {
-                                                                            hanOrGunnerFound = true;
-                                                                            break;
-                                                                        }
-                                                                    }
-                                                                    if (!hanOrGunnerFound) {
-                                                                        for (PhysicalCard cardAboard : game.getGameState().getPassengerCardsAboard(starship)) {
-                                                                            if (hanOrGunner.accepts(game, cardAboard)) {
-                                                                                hanOrGunnerFound = true;
-                                                                                break;
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                }
-                                                                final boolean hanOrGunnerAboard = hanOrGunnerFound;
-
+                                                                // This card is no longer on table when destinies are drawn, so check who is aboard the starship now
+                                                                final boolean hanOrGunnerAboard = Filters.and(Filters.starship, Filters.hasAttached(weapon),
+                                                                        Filters.hasAboard(weapon, Filters.and(Filters.your(self), Filters.or(Filters.Han, Filters.gunner)))).accepts(game, weapon.getAttachedTo());
                                                                 ActionProxy actionProxy = new AbstractActionProxy() {
-                                                                    private boolean staySharpBonusOffered;
-                                                                    private boolean staySharpBonusAccepted;
+                                                                    private boolean bonusOffered;
 
                                                                     @Override
                                                                     public List<TriggerAction> getOptionalAfterTriggers(String playerId3, SwccgGame game, EffectResult effectResult) {
                                                                         List<TriggerAction> actions = new LinkedList<TriggerAction>();
-                                                                        // Offer once, before the first weapon destiny of this firing is drawn.
-                                                                        // Stay Sharp does not say it may affect the result after the draw.
-                                                                        // Accepting adds 2 to the TOTAL weapon destiny for the rest of this firing
-                                                                        // (until-end-of-weapon-firing), so a cancel/redraw keeps the bonus.
+                                                                        // Offered once, before the first weapon destiny is drawn, and applies to the total for the rest of this firing
                                                                         if (playerId.equals(playerId3)
                                                                                 && hanOrGunnerAboard
-                                                                                && !staySharpBonusOffered
+                                                                                && !bonusOffered
                                                                                 && TriggerConditions.isAboutToDrawWeaponDestiny(game, effectResult, playerId, Filters.sameCardId(weapon))) {
-                                                                            staySharpBonusOffered = true;
+                                                                            bonusOffered = true;
 
                                                                             final OptionalGameTextTriggerAction action1 = new OptionalGameTextTriggerAction(self, gameTextSourceCardId);
                                                                             action1.setText("Add 2 to total weapon destiny");
                                                                             action1.setPerformingPlayer(playerId);
                                                                             action1.appendEffect(
-                                                                                    new PassthruEffect(action1) {
-                                                                                        @Override
-                                                                                        protected void doPlayEffect(SwccgGame game) {
-                                                                                            if (staySharpBonusAccepted) {
-                                                                                                return;
-                                                                                            }
-                                                                                            staySharpBonusAccepted = true;
-                                                                                            action1.appendEffect(
-                                                                                                    new ModifyTotalWeaponDestinyBeforeDrawingDestinyEffect(action1, 2));
-                                                                                        }
-                                                                                    }
-                                                                            );
+                                                                                    new ModifyTotalWeaponDestinyBeforeDrawingDestinyEffect(action1, 2));
                                                                             actions.add(action1);
                                                                         }
                                                                         return actions;
