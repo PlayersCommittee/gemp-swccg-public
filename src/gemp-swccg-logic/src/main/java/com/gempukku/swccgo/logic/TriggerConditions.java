@@ -804,6 +804,7 @@ public class TriggerConditions {
 
     /**
      * Determine if a character accepted by the filter just persona replaced another version of the same persona (and is still in play).
+     * This occurs after the replaced character is placed in Lost Pile (see aboutToPersonaReplaceCharacter for before).
      * @param game the game
      * @param effectResult the effect result
      * @param filter the filter
