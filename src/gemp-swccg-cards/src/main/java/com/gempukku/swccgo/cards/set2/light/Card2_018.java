@@ -1,7 +1,6 @@
 package com.gempukku.swccgo.cards.set2.light;
 
 import com.gempukku.swccgo.cards.AbstractRebel;
-import com.gempukku.swccgo.cards.GameConditions;
 import com.gempukku.swccgo.common.ExpansionSet;
 import com.gempukku.swccgo.common.Icon;
 import com.gempukku.swccgo.common.Keyword;
@@ -64,8 +63,6 @@ public class Card2_018 extends AbstractRebel {
                 if (movingResult.isReact()) {
                     otherTroopers = Filters.filter(otherTroopers, game, Filters.isCardEligibleToJoinMoveAsReact);
                 }
-                // Do not require MOVE phase. Shawn Valdez (#946) moves troopers as a regular
-                // move when a battle is initiated; the squad may still join that move.
                 if (otherTroopers.size() >= 3) {
 
                     final OptionalGameTextTriggerAction action = new OptionalGameTextTriggerAction(self, gameTextSourceCardId);
