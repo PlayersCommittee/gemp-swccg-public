@@ -1813,7 +1813,7 @@ public class FireWeaponActionBuilder {
                                                                 gameState.sendMessage("Result: Succeeded");
                                                                 action.appendEffect(
                                                                         new CaptureCharacterOnTableEffect(action, cardFiredAt, action.getCardFiringWeapon()));
-                                                            } 
+                                                            }
                                                             else if ((totalDestiny + 2) > valueToCompare) {
                                                                 gameState.sendMessage("Result: Succeeded");
                                                                 action.appendEffect(
@@ -4305,7 +4305,7 @@ public class FireWeaponActionBuilder {
                                                                     new HitCardAndModifyForfeitEffect(action, cardFiredAt, forfeitModifyAmount, _sourceCard, null, gameState.getWeaponFiringState().getCardFiringWeapon(), cumulative));
                                                             if (gameState.isDuringBattle()) {
                                                                 action.appendEffect(
-                                                                        new AddUntilEndOfBattleModifierEffect(action, 
+                                                                        new AddUntilEndOfBattleModifierEffect(action,
                                                                                 new PowerModifier(_sourceCard, Filters.and(Filters.your(opponent), Filters.or(Filters.character, Filters.vehicle), Filters.participatingInBattle), -1, true), null));
                                                             }
                                                         }
