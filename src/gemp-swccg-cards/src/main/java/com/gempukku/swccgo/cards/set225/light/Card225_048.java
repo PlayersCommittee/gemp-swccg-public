@@ -157,7 +157,7 @@ public class Card225_048 extends AbstractJediTest {
         }
 
         GameTextActionId gameTextActionId = GameTextActionId.OTHER_CARD_ACTION_3;
-        
+
         int numTimes = GameConditions.canSpot(game, self, Filters.and(Icon.SPECIAL_EDITION, Filters.At_Peace)) ? 2 : 1;
 
         // Check condition(s)

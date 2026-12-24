@@ -849,9 +849,9 @@ public class PhysicalCardImpl implements PhysicalCard, Cloneable {
         return _isRotated;
     }
 
-    public void setRotatedByTurboliftComplex (boolean rotated) {_isRotatedByTurboliftComplex = rotated;}
+    public void setRotatedByTurboliftComplex(boolean rotated) {_isRotatedByTurboliftComplex = rotated;}
 
-    public boolean isRotatedByTurboliftComplex () {return _isRotatedByTurboliftComplex;}
+    public boolean isRotatedByTurboliftComplex() {return _isRotatedByTurboliftComplex;}
 
     @Override
     public float getLatestInPlayForfeitValue() {
