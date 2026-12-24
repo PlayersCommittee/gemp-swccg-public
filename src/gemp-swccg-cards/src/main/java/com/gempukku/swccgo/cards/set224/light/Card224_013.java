@@ -61,5 +61,5 @@ public class Card224_013 extends AbstractSite {
         modifiers.add(new PowerModifier(self, cloudCityRebels, lukeAloneHere, 1));
         modifiers.add(new ForfeitModifier(self, cloudCityRebels, lukeAloneHere, 1));
         return modifiers;
-    }    
+    }
 }

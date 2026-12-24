@@ -52,5 +52,5 @@ public class Card226_023 extends AbstractSite {
             actions.add(action);
         }
         return actions;
-    } 
+    }
 }

@@ -66,7 +66,7 @@ public class Card225_020 extends AbstractCapitalStarship {
         // Check condition(s)
         if (TriggerConditions.movingFromLocation(game, effectResult, Filters.and(Filters.opponents(self), Filters.starship), Filters.here(self))
                 && TriggerConditions.movingToLocation(game, effectResult, Filters.and(Filters.opponents(self), Filters.starship), Filters.not(Filters.here(self)))) {
-            
+
             String opponent = game.getOpponent(self.getOwner());
             final PhysicalCard starship = ((MovingResult) effectResult).getCardMoving();
             final RequiredGameTextTriggerAction action = new RequiredGameTextTriggerAction(self, gameTextSourceCardId);

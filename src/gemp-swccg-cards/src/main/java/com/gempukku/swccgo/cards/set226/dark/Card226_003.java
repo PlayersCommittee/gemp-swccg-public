@@ -41,7 +41,7 @@ public class Card226_003 extends AbstractUsedInterrupt {
         setGameText("If your stormtroopers occupy three battleground and/or Rebel Base locations, choose: Draw three cards from Force Pile, then place two cards from hand on Force Pile. OR Once per game, if you just lost a non-[Maintenance] stormtrooper, take it into hand.");
         addIcons(Icon.VIRTUAL_SET_26);
     }
-    
+
     @Override
     protected List<PlayInterruptAction> getGameTextTopLevelActions(final String playerId, SwccgGame game, PhysicalCard self) {
         List<PlayInterruptAction> actions = new LinkedList<>();
