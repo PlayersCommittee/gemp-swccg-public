@@ -99,9 +99,9 @@ public class Card225_042 extends AbstractLostInterrupt {
                             action.appendEffect(
                                     new DeployCardToTargetFromForcePileEffect(action, Filters.lightsaber, Filters.Skywalker, true));
                         }
-                }  
+                }
             );
-            actions.add(action);     
+            actions.add(action);
         }
 
         gameTextActionId = GameTextActionId.COURAGE_OF_A_SKYWALKER__DEPLOY_LIGHTSABER_FROM_LOST_PILE;
@@ -121,9 +121,9 @@ public class Card225_042 extends AbstractLostInterrupt {
                             action.appendEffect(
                                     new DeployCardToTargetFromLostPileEffect(action, Filters.lightsaber, Filters.Skywalker, false));
                         }
-                }  
+                }
             );
-            actions.add(action);     
+            actions.add(action);
         }
 
         return actions;
