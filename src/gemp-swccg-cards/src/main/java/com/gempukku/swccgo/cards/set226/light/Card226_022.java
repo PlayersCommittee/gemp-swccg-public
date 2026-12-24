@@ -49,11 +49,11 @@ public class Card226_022 extends AbstractSite {
     @Override
     protected List<RequiredGameTextTriggerAction> getGameTextLightSideRequiredAfterTriggers(String playerOnLightSideOfLocation, SwccgGame game, EffectResult effectResult, PhysicalCard self, int gameTextSourceCardId) {
         GameTextActionId gameTextActionId = GameTextActionId.OTHER_CARD_ACTION_1;
-        
+
         // Check condition(s)
         if (TriggerConditions.justDeployedToLocation(game, effectResult, playerOnLightSideOfLocation, Filters.Jedi, Filters.here(self))
                 && GameConditions.isOncePerTurn(game, self, playerOnLightSideOfLocation, gameTextSourceCardId, gameTextActionId)) {
-            
+
             final PhysicalCard playedJedi = ((PlayCardResult) effectResult).getPlayedCard();
             RequiredGameTextTriggerAction action = new RequiredGameTextTriggerAction(self, gameTextSourceCardId, gameTextActionId);
             action.setText("Make " + GameUtils.getCardLink(playedJedi) + " immune to Imperial Barrier");

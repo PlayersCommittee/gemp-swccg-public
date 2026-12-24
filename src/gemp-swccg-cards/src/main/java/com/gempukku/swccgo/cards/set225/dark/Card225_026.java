@@ -48,7 +48,7 @@ public class Card225_026 extends AbstractUsedInterrupt {
             // Check more condition(s)
             if (GameConditions.controls(game, playerId, systemRelatedToBattle)
                     || GameConditions.occupiesWith(game, self, playerId, systemRelatedToBattle, Filters.Fulminatrix)) {
-                
+
                 action.setText("Add 2 to total battle destiny and prevent limits");
                 // Allow response(s)
                 action.allowResponses("Add 2 to total battle destiny and prevent the number of battle destiny draws from being limited",
