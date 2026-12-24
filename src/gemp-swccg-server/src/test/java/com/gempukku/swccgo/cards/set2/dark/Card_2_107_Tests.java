@@ -162,7 +162,7 @@ public class Card_2_107_Tests {
 
     @Test
     public void OhSwitchOffCanCancelStealOfU3POAfterCoverBroken() {
-        // Repro (#50): LS breaks U-3PO cover (Quite A Mercenary (V)), chooses to steal;
+        // Repro: LS breaks U-3PO cover (Quite A Mercenary (V)), chooses to steal;
         // U-3PO is targeted to be stolen, so Oh, Switch Off can cancel and keep U-3PO as a DS droid.
         var scn = GetScenario();
         var u3po = scn.GetDSCard("u3po");
@@ -176,7 +176,7 @@ public class Card_2_107_Tests {
         scn.LSChooseYes();
 
         assertTrue(scn.DSDecisionAvailable("Optional responses"));
-        assertTrue("Oh, Switch Off should be playable to cancel the steal", scn.DSCardPlayAvailable(ohSwitchOff));
+        assertTrue(scn.DSCardPlayAvailable(ohSwitchOff));
         scn.DSPlayCard(ohSwitchOff);
         scn.PassAllResponses();
 
@@ -197,7 +197,7 @@ public class Card_2_107_Tests {
         assertTrue(scn.LSDecisionAvailable("steal"));
         scn.LSChooseYes();
 
-        assertTrue("Oh, Switch Off should be available before DS declines", scn.DSCardPlayAvailable(ohSwitchOff));
+        assertTrue(scn.DSCardPlayAvailable(ohSwitchOff));
         scn.PassAllResponses();
 
         assertEquals(scn.LS, u3po.getOwner());
@@ -243,8 +243,7 @@ public class Card_2_107_Tests {
             }
             break;
         }
-        assertTrue("Oh, Switch Off should cancel Caller steal; ds=" + scn.GetDSAvailableActions()
-                + " ls=" + scn.GetLSAvailableActions(), scn.DSCardPlayAvailable(ohSwitchOff));
+        assertTrue(scn.DSCardPlayAvailable(ohSwitchOff));
         scn.DSPlayCard(ohSwitchOff);
         scn.PassAllResponses();
 
