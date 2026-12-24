@@ -487,7 +487,7 @@ public abstract class AbstractLocationLayout implements LocationLayout {
                 // If we get here then the other location is not in this group, so if the placement is "left of", put card
                 // in the last spot in the group. If placement is "right of", put card in first spot in this group.
                 if (locationPlacement.getDirection().isLeftOf()) {
-                    group.addLocation(Integer.MAX_VALUE, cardToDeploy);
+                    group.addLocation(Integer.MAX_VALUE, cardToDeploy, false);
                     return;
                 }
                 else if (locationPlacement.getDirection().isRightOf()) {

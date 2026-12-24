@@ -2038,7 +2038,17 @@ public class GameState implements Snapshotable<GameState> {
         if (group == null) {
             return null;
         }
-        return group.getRightSiteOfBetweenCard(card);
+        PhysicalCard right = group.getRightSiteOfBetweenCard(card);
+        PhysicalCard left = group.getLeftSiteOfBetweenCard(card);
+        if (right == null && left != null) {
+            // The card sits between two location groups
+            List<PhysicalCard> locations = getLocationsInOrder();
+            int index = locations.indexOf(left);
+            if (index + 1 < locations.size()) {
+                return locations.get(index + 1);
+            }
+        }
+        return right;
     }
 
     /**
@@ -2079,16 +2089,41 @@ public class GameState implements Snapshotable<GameState> {
      */
     public void addBetweenSiteCardToTable(PhysicalCard card, PhysicalCard site1, PhysicalCard site2) {
         LocationGroup group = _locationsLayout.findGroupContaining(site1);
-        if (group == null || _locationsLayout.findGroupContaining(site2) != group) {
-            throw new UnsupportedOperationException(GameUtils.getFullName(card) + " needs two sites in the same location group");
-        }
         PhysicalCard left = leftSite(site1, site2);
         PhysicalCard right = (left.getCardId() == site1.getCardId()) ? site2 : site1;
-        if (!group.addBetweenSiteCard(left, right, card)) {
+        if (group != null && _locationsLayout.findGroupContaining(site2) != group) {
+            // Adjacent sites of two location groups, such as an interior Death Star site and Docking Bay 327
+            List<PhysicalCard> locations = getLocationsInOrder();
+            if (locations.indexOf(right) != locations.indexOf(left) + 1) {
+                throw new UnsupportedOperationException(GameUtils.getFullName(card) + " sites are not adjacent");
+            }
+            _locationsLayout.findGroupContaining(left).addCardAfterLastSite(card);
+        }
+        else if (group == null || !group.addBetweenSiteCard(left, right, card)) {
             throw new UnsupportedOperationException(GameUtils.getFullName(card) + " sites are not adjacent");
         }
         _locationsLayout.refreshLocationIndexes();
         addCardToZone(card, Zone.BETWEEN_SITES, card.getOwner());
+    }
+
+    /**
+     * Moves a between-sites card already on table to between two other adjacent sites. Not a leave/move/deploy event.
+     */
+    public void relocateBetweenSiteCard(PhysicalCard card, PhysicalCard site1, PhysicalCard site2) {
+        PhysicalCard left = leftSite(site1, site2);
+        PhysicalCard right = (left.getCardId() == site1.getCardId()) ? site2 : site1;
+        _locationsLayout.removeBetweenSiteCard(card);
+        LocationGroup group = _locationsLayout.findGroupContaining(left);
+        if (!group.addBetweenSiteCard(left, right, card)) {
+            group.addCardAfterLastSite(card);
+        }
+        _locationsLayout.refreshLocationIndexes();
+        _tableChangedSinceStatsSent = true;
+        for (PhysicalCard shown : getVisualRowCardsInOrder()) {
+            for (GameStateListener listener : getAllGameStateListeners()) {
+                listener.cardMoved(shown, this);
+            }
+        }
     }
 
     /**
