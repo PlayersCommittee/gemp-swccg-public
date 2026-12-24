@@ -39,7 +39,7 @@ public class SwccgUuid {
     }
 
     /*
-     * UUID version 1 is based on the current timestamp, measured in units of 100 nanoseconds from October 15, 1582, 
+     * UUID version 1 is based on the current timestamp, measured in units of 100 nanoseconds from October 15, 1582,
      * concatenated with the MAC address of the device where the UUID is created.
      * Java provides an implementation for the v3 and v4.
      * While Java handles the heavy lift for v3 and v4, values must be fed to the UUID Constructor to generate the other types.
