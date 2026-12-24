@@ -97,8 +97,8 @@ public class Card_208_020_Tests {
         scn.PassCardPlayResponses();
         assertTrue(scn.LSDecisionAvailable("Choose 1 battle destiny draw to cancel"));
         assertEquals(3, scn.LSGetCardChoiceCount());
-        scn.LSChooseAnyCard();
-        assertEquals(2, scn.gameState().getBattleState().getNumBattleDestinyDrawn(scn.DS));
+        scn.LSChooseCard(scn.GetDSDestiny(6));
+        assertEquals(1 + 2, scn.gameState().getBattleState().getTotalBattleDestinyFromDrawsOnly(scn.game(), scn.DS), scn.epsilon);
         scn.PassAllResponses();
 
         assertInZone(Zone.USED_PILE, mishap);
@@ -157,6 +157,9 @@ public class Card_208_020_Tests {
         scn.SkipToDSTurn(Phase.BATTLE);
         scn.DSInitiateBattle(site);
         scn.SkipToPowerSegment();
+        scn.PrepareDSDestiny(1);
+        scn.PrepareDSDestiny(2);
+        scn.PrepareDSDestiny(6);
         assertEquals(count, scn.GetDSBattleDestinyCount());
         scn.DSChooseYes();
         for (int i = 0; i < count; i++) {
