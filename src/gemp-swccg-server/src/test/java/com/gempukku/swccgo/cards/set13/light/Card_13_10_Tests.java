@@ -301,7 +301,7 @@ public class Card_13_10_Tests {
 
 		skipToMoveReady(scn);
 		scn.MoveCardsToTopOfLSReserveDeck(leftover, topB, topA);
-		scn.PrepareDSDestiny(1);
+		scn.MoveCardsToTopOfDSReserveDeck(scn.GetDSFiller(1));
 		scn.PrepareDSDestiny(1);
 		int lsReserve = scn.GetLSReserveDeckCount();
 
