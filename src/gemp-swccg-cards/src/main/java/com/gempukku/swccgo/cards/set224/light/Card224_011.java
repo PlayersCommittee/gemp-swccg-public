@@ -47,7 +47,7 @@ public class Card224_011 extends AbstractResistance {
     @Override
     protected List<OptionalGameTextTriggerAction> getGameTextOptionalDrawnAsDestinyTriggers(final String playerId, final SwccgGame game, EffectResult effectResult, final PhysicalCard self, int gameTextSourceCardId) {
         GameTextActionId gameTextActionId = GameTextActionId.BEN_SOLO__UPLOAD_REY_OR_LIGHTSABER;
-        
+
         // Check condition(s)
         if (GameConditions.isDestinyCardMatchTo(game, self)
                 && GameConditions.canTakeCardsIntoHandFromReserveDeck(game, playerId, self, gameTextActionId)) {
@@ -66,7 +66,7 @@ public class Card224_011 extends AbstractResistance {
     @Override
     protected List<Modifier> getGameTextWhileActiveInPlayModifiers(SwccgGame game, final PhysicalCard self) {
         String playerId = self.getOwner();
-        
+
         List<Modifier> modifiers = new LinkedList<Modifier>();
         modifiers.add(new AddsPowerToPilotedBySelfModifier(self, 3));
         modifiers.add(new TotalBattleDestinyModifier(self, Filters.here(self), new MaxLimitEvaluator(new OutOfPlayEvaluator(self, Filters.and(Filters.your(playerId), Filters.Interrupt)), 3), playerId));
