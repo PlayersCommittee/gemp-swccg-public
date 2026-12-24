@@ -48,7 +48,7 @@ public class DaoBuilder {
         DbPlayerDAO dbPlayerDao = new DbPlayerDAO(dbAccess);
         CachedPlayerDAO playerDao = new CachedPlayerDAO(dbPlayerDao);
         objectMap.put(PlayerDAO.class, playerDao);
-        
+
         DbTransferDAO dbTransferDao = new DbTransferDAO(dbAccess);
         CachedTransferDAO transferDao = new CachedTransferDAO(dbTransferDao);
         objectMap.put(TransferDAO.class, transferDao);
