@@ -154,10 +154,11 @@ public class Card_14_71_Tests {
         var vader = scn.GetDSCard("vader");
 
         BattleAtHallway(scn, 5, vader, bd2, bd1);
+        int forcePile = scn.GetDSForcePileCount();
         scn.DSUseCardAction(threeb3, "Reveal cards from Reserve Deck");
         scn.DSDecided(2);
         scn.PassAllResponses();
-        assertEquals(3, scn.GetDSForcePileCount());
+        assertEquals(forcePile - 2, scn.GetDSForcePileCount());
         scn.DSPass();
         scn.LSPass();
         assertTrue(scn.DSHasCardChoicesAvailable(bd1, bd2));
