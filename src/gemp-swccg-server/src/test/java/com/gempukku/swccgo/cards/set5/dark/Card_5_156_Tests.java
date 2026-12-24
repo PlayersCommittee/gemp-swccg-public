@@ -6,7 +6,6 @@ import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
 import com.gempukku.swccgo.game.PhysicalCardImpl;
 import com.gempukku.swccgo.logic.decisions.DecisionResultInvalidException;
-import org.junit.Assume;
 import org.junit.Test;
 
 import java.util.HashMap;
@@ -15,10 +14,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Real-path coverage for #241: Surprise Effect relocate must respect legal deploy targets
- * (MayNotDeployToTarget and immunity to the Effect title).
- */
 public class Card_5_156_Tests {
 
     protected VirtualTableScenario GetMayNotDeployScenario() throws DecisionResultInvalidException {
@@ -105,13 +100,13 @@ public class Card_5_156_Tests {
 
         scn.DSActivateForceCheat(6);
         scn.SkipToDSTurn(Phase.DEPLOY);
-        Assume.assumeTrue("Surprise should be playable with Force available", scn.DSCardActionAvailable(surprise));
+        assertTrue(scn.DSCardPlayAvailable(surprise));
         scn.DSPlayCard(surprise);
         scn.DSChooseCard(effect);
     }
 
     @Test
-    public void SurpriseCannotRelocatePresenceOfTheForceToYavinSiteBlockedByMayNotDeployToTarget() throws DecisionResultInvalidException {
+    public void SurpriseCannotRelocateEffectToSiteItMayNotDeployTo() throws DecisionResultInvalidException {
         var scn = GetMayNotDeployScenario();
         var warRoom = scn.GetLSCard("war_room");
         var cantina = scn.GetDSCard("cantina");
@@ -121,16 +116,16 @@ public class Card_5_156_Tests {
 
         prepareSurpriseRelocate(scn, cantina, presence, surprise, warRoom, marketplace);
 
-        assertFalse("Surprise must not offer Yavin War Room as relocate target", scn.DSHasCardChoiceAvailable(warRoom));
-        assertTrue("Surprise must allow relocate to marketplace", scn.DSHasCardChoiceAvailable(marketplace));
+        assertFalse(scn.DSHasCardChoiceAvailable(warRoom));
+        assertTrue(scn.DSHasCardChoiceAvailable(marketplace));
 
         scn.DSChooseCard(marketplace);
         scn.PassAllResponses();
-        assertEquals("Legal relocate must succeed", marketplace, presence.getAttachedTo());
+        assertEquals(marketplace, presence.getAttachedTo());
     }
 
     @Test
-    public void SurpriseCannotRelocateRevolutionToBossNassChambersImmuneToRevolution() throws DecisionResultInvalidException {
+    public void SurpriseCannotRelocateOpponentsEffectToSiteImmuneToIt() throws DecisionResultInvalidException {
         var scn = GetRevolutionImmunityScenario();
         var bossNass = scn.GetLSCard("boss_nass");
         var revolution = scn.GetLSCard("revolution");
@@ -140,12 +135,12 @@ public class Card_5_156_Tests {
 
         prepareSurpriseRelocate(scn, cantina, revolution, surprise, warRoom);
 
-        assertFalse("Surprise must not relocate Revolution onto Boss Nass Chambers", scn.DSHasCardChoiceAvailable(bossNass));
-        assertTrue("Surprise may relocate Revolution onto Yavin 4: War Room", scn.DSHasCardChoiceAvailable(warRoom));
+        assertFalse(scn.DSHasCardChoiceAvailable(bossNass));
+        assertTrue(scn.DSHasCardChoiceAvailable(warRoom));
     }
 
     @Test
-    public void SurpriseCannotRelocateExpandTheEmpireToScarifTurboliftComplexImmuneToExpandTheEmpire() throws DecisionResultInvalidException {
+    public void SurpriseCannotRelocateYourEffectToSiteImmuneToIt() throws DecisionResultInvalidException {
         var scn = GetExpandTheEmpireImmunityScenario();
         var scarif = scn.GetLSCard("scarif");
         var turbolift = scn.GetLSCard("turbolift");
@@ -156,7 +151,7 @@ public class Card_5_156_Tests {
 
         prepareSurpriseRelocate(scn, marketplace, expand, surprise, scarif, desert);
 
-        assertFalse("Surprise must not relocate Expand The Empire onto Turbolift Complex", scn.DSHasCardChoiceAvailable(turbolift));
-        assertTrue("Surprise may relocate Expand The Empire onto Tatooine Desert", scn.DSHasCardChoiceAvailable(desert));
+        assertFalse(scn.DSHasCardChoiceAvailable(turbolift));
+        assertTrue(scn.DSHasCardChoiceAvailable(desert));
     }
 }

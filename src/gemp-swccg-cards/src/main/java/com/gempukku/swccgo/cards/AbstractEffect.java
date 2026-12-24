@@ -46,7 +46,6 @@ public abstract class AbstractEffect extends AbstractDeployable {
     @Override
     public final Filter getValidRelocateEffectTargetFilter(final String playerId, final SwccgGame game, final PhysicalCard self) {
         // Filter cards that this card is not prohibited from being at
-        // Same restrictions as deploy: MayNotDeployToTarget and immunity (canBeTargetedBy).
         Filter filter = Filters.and(Filters.not(Filters.or(Filters.holosite, Filters.hasAttached(self), Filters.attachedToWithRecursiveChecking(self))),
                 Filters.notProhibitedFromTarget(self), Filters.notProhibitedFromDeployingTo(self, null),
                 Filters.notProhibitedFromCarrying(self), Filters.canBeTargetedBy(self));
