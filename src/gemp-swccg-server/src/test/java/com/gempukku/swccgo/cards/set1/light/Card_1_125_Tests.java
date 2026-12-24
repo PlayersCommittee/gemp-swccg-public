@@ -1,7 +1,10 @@
 package com.gempukku.swccgo.cards.set1.light;
 
+import com.gempukku.swccgo.common.CardSubtype;
+import com.gempukku.swccgo.common.CardType;
 import com.gempukku.swccgo.common.ExpansionSet;
 import com.gempukku.swccgo.common.Icon;
+import com.gempukku.swccgo.common.Keyword;
 import com.gempukku.swccgo.common.Phase;
 import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Side;
@@ -11,6 +14,7 @@ import com.gempukku.swccgo.framework.VirtualTableScenario;
 import com.gempukku.swccgo.game.PhysicalCardImpl;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 
 import static org.junit.Assert.assertEquals;
@@ -50,11 +54,7 @@ public class Card_1_125_Tests {
         );
     }
 
-    /**
-     * Activate Force before Deploy so the Falcon Deploy action is built with
-     * enough Force for Falcon + Captain Han (7). Cheating after SkipTo leaves
-     * a stale empty-ship-only action.
-     */
+    /** Force is activated before the deploy phase so the Deploy action offered can afford both cards. */
     private void setupFalconAndPilotReadyToDeploy(VirtualTableScenario scn, PhysicalCardImpl... extraLocations) {
         var falcon = scn.GetLSCard("falcon");
         var captainHan = scn.GetLSCard("captainHan");
@@ -67,10 +67,6 @@ public class Card_1_125_Tests {
         scn.SkipToLSTurn(Phase.DEPLOY);
     }
 
-    /**
-     * Drive the real UI: Deploy Falcon Ã¢â€ â€™ Yes to simultaneous pilot Ã¢â€ â€™ choose pilot.
-     * Fails if the action was empty-ship only (the stale-action / not-enough-Force path).
-     */
     private void beginFalconSimultaneousDeployWithPilot(VirtualTableScenario scn, PhysicalCardImpl falcon, PhysicalCardImpl pilot) {
         assertTrue(scn.LSDeployAvailable(falcon));
         scn.LSDeployCard(falcon);
@@ -88,7 +84,7 @@ public class Card_1_125_Tests {
          * Side: Light
          * Type: Location
          * Subtype: Site
-         * Icons: Interior site, Mobile
+         * Icons: Interior site, Mobile (no Force icons)
          * Game Text: You may deploy here without presence. If you control, Force drain +1 here.
          * Set: Premiere
          * Rarity: U1
@@ -100,8 +96,15 @@ public class Card_1_125_Tests {
         assertEquals(Side.LIGHT, card.getSide());
         assertEquals(ExpansionSet.PREMIERE, card.getExpansionSet());
         assertEquals(Rarity.U1, card.getRarity());
-        assertTrue(card.hasIcon(Icon.INTERIOR_SITE));
-        assertTrue(card.hasIcon(Icon.MOBILE));
+        assertEquals(CardSubtype.SITE, card.getCardSubtype());
+        scn.BlueprintCardTypeCheck(card, new ArrayList<>() {{
+            add(CardType.LOCATION);
+        }});
+        scn.BlueprintIconCheck(card, new ArrayList<>() {{
+            add(Icon.INTERIOR_SITE);
+            add(Icon.MOBILE);
+        }});
+        scn.BlueprintKeywordCheck(card, new ArrayList<Keyword>());
     }
 
     @Test
@@ -155,7 +158,7 @@ public class Card_1_125_Tests {
 
     @Test
     public void TrashCompactorDoesNotAllowFalconAndPilotSimultaneousDeployToDeathStarSystem() {
-        // #736 real bug path: empty Falcon + Captain Han from hand must not unlock Death Star system
+        // "Here" is the Trash Compactor, not the Death Star system
         var scn = GetScenario();
 
         var trashCompactor = scn.GetLSCard("trashCompactor");
@@ -197,6 +200,7 @@ public class Card_1_125_Tests {
         assertTrue(scn.CardsAtLocation(ccDockingBay, falcon));
         assertTrue(scn.IsAboardAsPilot(falcon, captainHan));
     }
+
     private void prepareShipAndPilot(VirtualTableScenario scn, String shipKey, String pilotKey) {
         scn.StartGame();
         scn.MoveLocationToTable(scn.GetDSCard("deathStar"));
@@ -213,7 +217,8 @@ public class Card_1_125_Tests {
         var pilot = scn.GetLSCard(pilotKey);
         assertTrue(scn.LSDeployAvailable(ship));
         scn.LSDeployCard(ship);
-        if (scn.LSDecisionAvailable("simultaneously deploy a pilot")) scn.LSChooseYes();
+        assertTrue(scn.LSDecisionAvailable("simultaneously deploy a pilot"));
+        scn.LSChooseYes();
         assertTrue(scn.LSHasCardChoiceAvailable(pilot));
         scn.LSChooseCard(pilot);
     }
@@ -251,7 +256,8 @@ public class Card_1_125_Tests {
         scn.MoveCardsToLSHand(scn.GetLSCard("captainHan"));
         prepareShipAndPilot(scn, "rogueOne", "han");
         scn.LSDeployCard(scn.GetLSCard("rogueOne"));
-        if (scn.LSDecisionAvailable("simultaneously deploy a pilot")) scn.LSChooseYes();
+        assertTrue(scn.LSDecisionAvailable("simultaneously deploy a pilot"));
+        scn.LSChooseYes();
         assertTrue(scn.LSHasCardChoiceAvailable(scn.GetLSCard("han")));
         assertFalse(scn.LSHasCardChoiceAvailable(scn.GetLSCard("captainHan")));
     }
@@ -262,7 +268,8 @@ public class Card_1_125_Tests {
         prepareShipAndPilot(scn, "tantive", "han");
         scn.LSDeployCard(scn.GetLSCard("tantive"));
         // A permanent pilot permits deploying the ship without adding another pilot.
-        if (scn.LSDecisionAvailable("simultaneously deploy a pilot")) scn.LSChooseNo();
+        assertTrue(scn.LSDecisionAvailable("simultaneously deploy a pilot"));
+        scn.LSChooseNo();
         assertTrue(scn.LSHasCardChoiceAvailable(scn.GetDSCard("deathStar")));
         assertFalse(scn.LSHasCardChoiceAvailable(scn.GetLSCard("dagobah")));
         scn.LSChooseCard(scn.GetDSCard("deathStar"));
@@ -275,13 +282,12 @@ public class Card_1_125_Tests {
         var scn = GetScenario();
         prepareShipAndPilot(scn, "tydirium", "han");
         scn.LSDeployCard(scn.GetLSCard("tydirium"));
-        if (scn.LSDecisionAvailable("simultaneously deploy aboard")) scn.LSChooseCards();
-        if (scn.LSDecisionAvailable("simultaneously deploy a pilot")) scn.LSChooseNo();
+        assertTrue(scn.LSDecisionAvailable("simultaneously deploy a pilot"));
+        scn.LSChooseNo();
         assertTrue(scn.LSHasCardChoiceAvailable(scn.GetLSCard("bog")));
         assertFalse(scn.LSHasCardChoiceAvailable(scn.GetLSCard("dagobah")));
         scn.LSChooseCard(scn.GetLSCard("bog"));
         scn.PassAllResponses();
         assertTrue(scn.CardsAtLocation(scn.GetLSCard("bog"), scn.GetLSCard("tydirium")));
     }
-
 }
