@@ -75,7 +75,7 @@ public class Card223_046 extends AbstractRebel {
             // Perform result(s)
             action.appendEffect(
                     new LoseForceEffect(action, opponent, 2));
-            return Collections.singletonList(action);        
+            return Collections.singletonList(action);
         }
         return null;
     }

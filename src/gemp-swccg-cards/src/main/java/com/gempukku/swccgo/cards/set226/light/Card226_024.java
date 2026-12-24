@@ -66,7 +66,7 @@ public class Card226_024 extends AbstractRebel {
 
         if (GameConditions.isOncePerGame(game, self, gameTextActionId)
                 && GameConditions.canTakeCardsIntoHandFromReserveDeck(game, playerId, self, gameTextActionId)) {
-            
+
             final TopLevelGameTextAction action = new TopLevelGameTextAction(self, playerId, gameTextSourceCardId, gameTextActionId);
             action.setText("Take card into hand from Reserve Deck");
             // Update usage limit(s)
@@ -80,7 +80,7 @@ public class Card226_024 extends AbstractRebel {
 
         if (GameConditions.isOncePerGame(game, self, gameTextActionId)
                 && GameConditions.canSearchLostPile(game, playerId, self, gameTextActionId, true)) {
-            
+
             final TopLevelGameTextAction action = new TopLevelGameTextAction(self, playerId, gameTextSourceCardId, gameTextActionId);
             action.setText("Retrieve card into hand");
             // Update usage limit(s)
@@ -94,5 +94,5 @@ public class Card226_024 extends AbstractRebel {
 
         return actions;
     }
-    
+
 }

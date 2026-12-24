@@ -46,12 +46,12 @@ public class DeckRenderer {
         body {
             margin:50;
         }
-        
+
         .tooltip {
           border-bottom: 1px dotted black; /* If you want dots under the hoverable text */
           color:#0000FF;
         }
-        
+
         .tooltip span, .tooltip title {
             display:none;
         }
@@ -70,7 +70,7 @@ public class DeckRenderer {
             max-width: 700px;
             max-height: 700px;
         }
-                        
+
     </style>
     <body>""";
         String divider = "<br/><hr><br/>";
