@@ -62,7 +62,7 @@ public class ExchangeCardFromHandWithStackedCardEffect extends AbstractSubAction
         _stackedOnFilter = Filters.and(stackedOnFilter);
         _stackedCardFilter = Filters.and(stackedCardFilter);
         _isRaceDestiny = isRaceDestiny;
-    }    
+    }
 
     @Override
     public boolean isPlayableInFull(SwccgGame game) {

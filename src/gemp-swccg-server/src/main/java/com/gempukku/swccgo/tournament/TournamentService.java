@@ -136,7 +136,7 @@ public class TournamentService {
 
             tournament = new DefaultTournament(_collectionsManager, this, _packagedProductStorage, draftPack,
                     tournamentId,  tournamentInfo.getTournamentName(), tournamentInfo.getTournamentFormat(),
-                    tournamentInfo.getCollectionType(), tournamentInfo.getTournamentRound(), tournamentInfo.getTournamentStage(), 
+                    tournamentInfo.getCollectionType(), tournamentInfo.getTournamentRound(), tournamentInfo.getTournamentStage(),
                     _pairingMechanismRegistry.getPairingMechanism(tournamentInfo.getPairingMechanism()),
                     _tournamentPrizeSchemeRegistry.getTournamentPrizes(tournamentInfo.getPrizesScheme()));
 
