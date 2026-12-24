@@ -95,7 +95,7 @@ public class Card211_026_BACK extends AbstractObjective {
                     new DeployCardFromReserveDeckEffect(action, Filters.or(invisibleHandSite, separatistDroid), true));
             actions.add(action);
         }
-        
+
         gameTextActionId = GameTextActionId.A_STUNNING_MOVE__CONTROL_PHASE_DAMAGE;
 
         if (GameConditions.isOnceDuringYourPhase(game, self, playerId, gameTextSourceCardId, gameTextActionId, Phase.CONTROL)) {

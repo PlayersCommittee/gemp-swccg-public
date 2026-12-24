@@ -75,7 +75,7 @@ public class Card225_002 extends AbstractUsedInterrupt {
     protected List<PlayInterruptAction> getGameTextOptionalAfterActions(String playerId, SwccgGame game, EffectResult effectResult, PhysicalCard self) {
         List<PlayInterruptAction> actions = new LinkedList<>();
         final String opponent = game.getOpponent(playerId);
-        
+
         // Check condition(s)
         if (TriggerConditions.wonBattle(game, effectResult, playerId)) {
 
@@ -98,7 +98,7 @@ public class Card225_002 extends AbstractUsedInterrupt {
 
         // Check condition(s)
         if ((TriggerConditions.justLookedAtCardsInCardPile(game, effectResult, opponent, Zone.USED_PILE)
-                || TriggerConditions.justLookedAtCardsInCardPile(game, effectResult, opponent, Zone.FORCE_PILE)) 
+                || TriggerConditions.justLookedAtCardsInCardPile(game, effectResult, opponent, Zone.FORCE_PILE))
                 && GameConditions.hasReserveDeck(game, playerId)) {
 
             PhysicalCard source = ((LookedAtCardsInCardPileResult)effectResult).getSource();
