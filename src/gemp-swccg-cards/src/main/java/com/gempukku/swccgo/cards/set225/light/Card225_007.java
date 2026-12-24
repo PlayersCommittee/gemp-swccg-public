@@ -51,14 +51,14 @@ public class Card225_007 extends AbstractUsedOrLostInterrupt {
     @Override
     protected List<PlayInterruptAction> getGameTextTopLevelActions(final String playerId, final SwccgGame game, final PhysicalCard self) {
         List<PlayInterruptAction> actions = new LinkedList<>();
-        
+
         Filter suspendFilter = Filters.or(Filters.Ominous_Rumors, Filters.There_Are_Many_Hunting_You_Now);
         TargetingReason suspendedTargetingReason = TargetingReason.TO_BE_SUSPENDED;
 
         // Check condition(s)
         if (GameConditions.canTarget(game, self, suspendedTargetingReason, suspendFilter)) {
             final PlayInterruptAction action = new PlayInterruptAction(game, self, CardSubtype.USED);
-            
+
             action.setText("Suspend card for remainder of turn");
             // Choose target(s)
             action.appendTargeting(
@@ -111,7 +111,7 @@ public class Card225_007 extends AbstractUsedOrLostInterrupt {
         // Check condition(s)
         if (GameConditions.isDuringBattle(game)
                 && GameConditions.canTarget(game, self, excludedTargetingReason, passengerFilter)) {
-           
+
             final PlayInterruptAction action = new PlayInterruptAction(game, self, CardSubtype.LOST);
             action.setText("Exclude passenger from battle");
             action.setActionMsg("Exclude opponent's passenger from battle");

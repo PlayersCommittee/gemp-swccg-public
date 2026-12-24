@@ -62,7 +62,7 @@ public class Card225_013 extends AbstractFirstOrder {
         modifiers.add(new ImmunityToAttritionChangeModifier(self, pilotingFOStarshipNotFulminatrix, 1));
         modifiers.add(new ImmuneToAttritionLessThanModifier(self, pilotingFulminatrix, 6));
         modifiers.add(new MayNotReactToLocationModifier(self, Filters.here(self), opponent));
-        modifiers.add(new MayNotReactFromLocationModifier(self, Filters.here(self), opponent));    
+        modifiers.add(new MayNotReactFromLocationModifier(self, Filters.here(self), opponent));
         return modifiers;
     }
 
