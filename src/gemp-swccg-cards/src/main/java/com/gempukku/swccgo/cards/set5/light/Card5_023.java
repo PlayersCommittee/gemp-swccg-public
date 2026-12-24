@@ -108,7 +108,7 @@ public class Card5_023 extends AbstractNormalEffect {
 
     @Override
     protected List<RequiredGameTextTriggerAction> getGameTextRequiredAfterTriggers(SwccgGame game, EffectResult effectResult, final PhysicalCard self, int gameTextSourceCardId) {
-        // Force-pile mode (VHD): FA sits Active at TOP of FROZEN_PILE (zoneOwner = Force pile owner).
+        // Force Pile mode: Frozen Assets sits Active at TOP of FROZEN_PILE (zoneOwner = Force pile owner).
         // Lost at end of opponent's next turn; unfreeze Frozen Pile when leaving table.
         // SSA relocates FA to Frozen Pile bottom: auto-thaw cards now above it.
         boolean onFrozenPile = self.getZone() == Zone.FROZEN_PILE || self.getZone() == Zone.TOP_OF_FROZEN_PILE;

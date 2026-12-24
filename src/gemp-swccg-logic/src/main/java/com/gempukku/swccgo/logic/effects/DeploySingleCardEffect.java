@@ -432,7 +432,7 @@ public class DeploySingleCardEffect extends AbstractSubActionEffect implements P
                                                             gameState.shufflePile(playedToZoneOwner, _playedToZone);
                                                             playCardText.append(GameUtils.getCardLink(_cardToPlay)).append(" from ").append(fromText).append(" into ").append(playedToZoneOwner).append("'s ").append(_playedToZone.getHumanReadable()).append(" and shuffles ").append(playedToZoneOwner).append("'s ").append(_playedToZone.getHumanReadable());
                                                         }
-                                                        // Frozen Assets (VHD): freeze Force into FROZEN_PILE; FA sits Active at TOP of
+                                                        // Frozen Assets: freeze Force into FROZEN_PILE; FA sits Active at TOP of
                                                         // FROZEN_PILE so it stays out of Force Pile shuffle/draw/use paths.
                                                         else if (_playedToZone == Zone.FORCE_PILE
                                                                 && Filters.Frozen_Assets.accepts(game, _cardToPlay)) {

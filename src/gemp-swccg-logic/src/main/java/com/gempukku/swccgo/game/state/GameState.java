@@ -2994,6 +2994,26 @@ public class GameState implements Snapshotable<GameState> {
         return null;
     }
 
+    /**
+     * Gets the card a player chooses to lose Force from Force Pile. Frozen Force is lost only when no other Force
+     * remains in Force Pile, and is chosen by choosing Frozen Assets, which lies face up on top of it.
+     */
+    public PhysicalCard getForcePileCardToChooseForLoss(String playerId) {
+        PhysicalCard topOfForcePile = getTopOfForcePile(playerId);
+        if (topOfForcePile != null)
+            return topOfForcePile;
+        return getTopFrozenForce(playerId) != null ? getTopOfFrozenPile(playerId) : null;
+    }
+
+    /**
+     * Gets the Force actually lost for the card chosen (the topmost frozen Force if Frozen Assets was chosen).
+     */
+    public PhysicalCard getForceLostForChosenCard(PhysicalCard chosenCard) {
+        if (chosenCard.getZone() == Zone.TOP_OF_FROZEN_PILE && isFrozenAssets(chosenCard))
+            return getTopFrozenForce(chosenCard.getZoneOwner());
+        return chosenCard;
+    }
+
     public PhysicalCard getBottomOfCardPile(String playerId, Zone zone) {
         List<? extends PhysicalCard> cards = getCardPile(playerId, zone);
         if (cards==null || cards.isEmpty())
