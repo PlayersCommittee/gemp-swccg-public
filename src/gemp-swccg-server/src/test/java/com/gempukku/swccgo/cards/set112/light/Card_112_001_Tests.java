@@ -34,7 +34,9 @@ public class Card_112_001_Tests {
 
         @Override
         public void Setup(VirtualTableScenario scn) {
-            for (int k=0;k<8;k++) { System.err.println("DBG " + scn.GetCurrentDecision().getText() + "|" + scn.GetDecidingPlayer()); var t=scn.GetCurrentDecision().getText(); if (t.contains("On which side")) scn.LSChoose("Left"); else if (t.contains("Verify")||t.contains("Yarna")) scn.PlayerPass(scn.GetDecidingPlayer()); else break; }
+            scn.LSChoose("Left"); //side of Audience Chamber for Hutt Trade Route
+            scn.LSPass(); //Verify Reserve Deck after unsuccessful attempt to choose Rep
+            scn.DSPass();
         }
     };
 
@@ -75,6 +77,7 @@ public class Card_112_001_Tests {
             add(CardType.OBJECTIVE);
         }});
         scn.BlueprintIconCheck(card, new ArrayList<>() {{
+            add(Icon.OBJECTIVE);
             add(Icon.PREMIUM);
         }});
     }
