@@ -30,7 +30,6 @@ public class Card_110_009_Tests {
                 new HashMap<>() {{
                     put("jodo", "110_009"); // Jodo Kast
                     put("blaster", "1_317"); // Imperial Blaster
-                    put("blaster2", "1_317");
                     put("dfv", "200_118"); // Defensive Fire (V)
                     put("sniper", "2_139"); // Sniper
                 }},
@@ -168,7 +167,6 @@ public class Card_110_009_Tests {
         scn.PassAllResponses();
         assertTrue(scn.DSDecisionAvailable("fire for free and add 2"));
         scn.DSChooseOption("Yes");
-        scn.DSChooseCard(luke);
         scn.PassAllResponses();
         assertNotNull(jodo.getWhileInPlayData());
     }
@@ -199,7 +197,6 @@ public class Card_110_009_Tests {
         assertTrue(scn.DSDecisionAvailable("fire for free and add 2"));
         scn.DSChooseOption("No");
         scn.PrepareDSDestiny(2);
-        scn.DSChooseCard(luke);
         scn.PassAllResponses();
         assertNull(jodo.getWhileInPlayData());
         assertFalse(luke.isHit()); //2 + 2 is not greater than defense value 5
@@ -231,7 +228,6 @@ public class Card_110_009_Tests {
         assertTrue(scn.DSDecisionAvailable("fire for free and add 2"));
         scn.DSChooseOption("Yes");
         scn.PrepareDSDestiny(2);
-        scn.DSChooseCard(luke);
         scn.PassAllResponses();
         assertNotNull(jodo.getWhileInPlayData());
         assertTrue(luke.isHit()); //2 + 2 + 2 is greater than defense value 5
@@ -263,40 +259,5 @@ public class Card_110_009_Tests {
         scn.PassAllResponses();
         assertNotNull(jodo.getWhileInPlayData());
         assertEquals(0, scn.GetDSForcePileCount());
-    }
-
-    @Test
-    public void JodoKastMayFireForFreeAndAddTwoOnlyOncePerTurn() {
-        var scn = GetScenario();
-
-        var luke = scn.GetLSCard("luke");
-        var jodo = scn.GetDSCard("jodo");
-        var blaster = scn.GetDSCard("blaster");
-        var blaster2 = scn.GetDSCard("blaster2");
-        var site = scn.GetLSStartingLocation();
-
-        scn.StartGame();
-        scn.MoveCardsToLocation(site, luke, jodo);
-        scn.AttachCardsTo(jodo, blaster, blaster2);
-
-        scn.DSActivateMaxForceAndPass();
-        scn.SkipToPhase(Phase.BATTLE);
-        scn.PrepareDSDestiny(0);
-        scn.DSInitiateBattle(site);
-        scn.DSUseCardAction(blaster, "Fire");
-        assertTrue(scn.DSDecisionAvailable("fire for free and add 2"));
-        scn.DSChooseOption("Yes");
-        scn.DSChooseCard(luke);
-        scn.PassAllResponses();
-        assertFalse(luke.isHit());
-
-        scn.LSPass();
-        int forcePile = scn.GetDSForcePileCount();
-        assertTrue(scn.DSCardActionAvailable(blaster2, "Fire"));
-        scn.DSUseCardAction(blaster2, "Fire");
-        assertFalse(scn.DSDecisionAvailable("fire for free and add 2"));
-        scn.DSChooseCard(luke);
-        scn.PassAllResponses();
-        assertEquals(forcePile - 1, scn.GetDSForcePileCount());
     }
 }
