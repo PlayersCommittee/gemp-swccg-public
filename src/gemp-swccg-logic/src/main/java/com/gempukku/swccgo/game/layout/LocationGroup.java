@@ -25,6 +25,8 @@ public class LocationGroup implements Snapshotable<LocationGroup> {
     // Cards deployed between consecutive stacks. Gap i sits between stack i and stack i+1. A gap after the last
     // stack sits between that stack and the next group's first stack (e.g. Docking Bay 327).
     private List<List<PhysicalCard>> _betweenGaps = new LinkedList<List<PhysicalCard>>();
+    // The sites of several groups were rearranged into this one: it takes over their locations and is always enabled
+    private boolean _merged;
 
     /**
      * Needed to generate snapshot.
@@ -39,6 +41,7 @@ public class LocationGroup implements Snapshotable<LocationGroup> {
         // Set each field
         snapshot._humanReadable = _humanReadable;
         snapshot._filters = _filters;
+        snapshot._merged = _merged;
         for (List<PhysicalCard> groupList : _cardsInGroup) {
             List<PhysicalCard> snapShotList = new LinkedList<PhysicalCard>();
             snapshot._cardsInGroup.add(snapShotList);
@@ -80,6 +83,16 @@ public class LocationGroup implements Snapshotable<LocationGroup> {
     public Filter getFilters()
     {
         return _filters;
+    }
+
+    /** Records that the sites of several groups were rearranged into this group. */
+    public void setMerged() {
+        _merged = true;
+    }
+
+    /** Determines if a location may deploy to this group now; the usual condition of a group no longer counts once groups are merged into it. */
+    public boolean isOpen(GameState gameState, ModifiersQuerying modifiersQuerying) {
+        return _merged || isGroupEnabled(gameState, modifiersQuerying);
     }
 
     /**
@@ -296,6 +309,38 @@ public class LocationGroup implements Snapshotable<LocationGroup> {
         _cardsInGroup.addAll(reordered);
         rebindGapsAfterReorder(oldTops, oldGaps);
         return true;
+    }
+
+    /**
+     * Replaces this group's stacks with the given stacks (which may come from other groups
+     * of the same layout), in the given left-to-right order. Between-sites cards from
+     * oldGaps are rebound as for reorderStacks.
+     * @param stacksInNewOrder the location stacks, left to right
+     * @param oldTops the previous left-to-right tops of all the stacks
+     * @param oldGaps the previous gaps between oldTops (gap i sits between oldTops i and i+1)
+     */
+    public void replaceStacks(List<List<PhysicalCard>> stacksInNewOrder, List<PhysicalCard> oldTops, List<List<PhysicalCard>> oldGaps) {
+        _cardsInGroup.clear();
+        _cardsInGroup.addAll(stacksInNewOrder);
+        rebindGapsAfterReorder(oldTops, oldGaps);
+    }
+
+    /**
+     * Replaces the filter for locations that belong to this group (used when groups are merged by a rearrange,
+     * so later deployments go to the group that now holds those sites).
+     * @param filters the new filter
+     */
+    void setFilters(Filter filters) {
+        _filters = filters;
+    }
+
+    /**
+     * Removes every location stack and gap from this group (used when its stacks are
+     * merged into another group).
+     */
+    public void clearLocations() {
+        _cardsInGroup.clear();
+        _betweenGaps.clear();
     }
 
     /**
