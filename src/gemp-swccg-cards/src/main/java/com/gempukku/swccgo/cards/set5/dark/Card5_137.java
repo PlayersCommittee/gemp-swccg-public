@@ -48,7 +48,7 @@ public class Card5_137 extends AbstractLostInterrupt {
     protected List<PlayInterruptAction> getGameTextTopLevelActions(final String playerId, final SwccgGame game, final PhysicalCard self) {
         List<PlayInterruptAction> actions = new LinkedList<PlayInterruptAction>();
 
-        // Check condition(s) — Han and your Lando at same site (inactive excluded via canSpot)
+        // Check condition(s) - Han and your Lando at same site (inactive excluded via canSpot)
         Filter yourLando = Filters.and(Filters.your(self), Filters.Lando);
         if (GameConditions.canSpot(game, self, Filters.and(Filters.Han, Filters.at(Filters.site), Filters.with(self, yourLando)))) {
             final String opponent = game.getOpponent(playerId);
@@ -86,7 +86,7 @@ public class Card5_137 extends AbstractLostInterrupt {
 
             final PlayInterruptAction action = new PlayInterruptAction(game, self);
             action.setText("Make " + GameUtils.getFullName(nabrun) + " lost and deploy to site");
-            // Allow response(s) — deployment choices happen after responses resolve (hidden intent)
+            // Allow response(s) - deployment choices happen after responses resolve (hidden intent)
             action.allowResponses("Make " + GameUtils.getCardLink(nabrun) + " lost and deploy cards to " + GameUtils.getCardLink(destinationSite),
                     new RespondablePlayCardEffect(action) {
                         @Override
