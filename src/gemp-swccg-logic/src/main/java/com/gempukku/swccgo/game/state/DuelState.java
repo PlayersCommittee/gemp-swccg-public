@@ -32,7 +32,7 @@ public class DuelState {
     private boolean _canceled;
     private String _winner;
     private String _loser;
-    
+
     public DuelState(SwccgGame game, String playerId, PhysicalCard cardToInitiateDuel, PhysicalCard location, PhysicalCard darkSideCharacter, PhysicalCard lightSideCharacter, DuelDirections duelDirections) {
         _game = game;
         _playerInitiatedDuel = playerId;

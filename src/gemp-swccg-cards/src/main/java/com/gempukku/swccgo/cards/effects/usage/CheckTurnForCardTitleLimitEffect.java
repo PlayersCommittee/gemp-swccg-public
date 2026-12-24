@@ -26,7 +26,7 @@ class CheckTurnForCardTitleLimitEffect extends AbstractUsageLimitEffect {
         _gameTextActionId = action.getGameTextActionId();
         _limit = limit;
     }
-    
+
     @Override
     public FullEffectResult playEffectReturningResult(SwccgGame game) {
         int incrementedBy = 1;
