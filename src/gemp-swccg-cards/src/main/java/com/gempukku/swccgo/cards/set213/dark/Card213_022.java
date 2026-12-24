@@ -57,7 +57,7 @@ public class Card213_022 extends AbstractNormalEffect {
     @Override
     protected List<Modifier> getGameTextWhileActiveInPlayModifiers(SwccgGame game, final PhysicalCard self) {
         Filter maulPresentWithOpponentsJedi = Filters.and(Filters.Maul, Filters.presentWith(self, Filters.and(Filters.opponents(self), Filters.Jedi)));
-        
+
         List<Modifier> modifiers = new LinkedList<>();
         modifiers.add(new DefenseValueModifier(self, maulPresentWithOpponentsJedi, 2));
         modifiers.add(new ImmuneToAttritionModifier(self, maulPresentWithOpponentsJedi));
@@ -132,7 +132,7 @@ public class Card213_022 extends AbstractNormalEffect {
                     new PlaceCardInUsedPileFromTableEffect(action, self));
             actions.add(action);
         }
-        
+
         return actions;
     }
 }

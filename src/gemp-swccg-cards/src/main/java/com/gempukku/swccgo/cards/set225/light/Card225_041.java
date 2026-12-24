@@ -60,7 +60,7 @@ public class Card225_041 extends AbstractSite {
 
     @Override
     protected List<TopLevelGameTextAction> getGameTextLightSideTopLevelActions(String playerOnLightSideOfLocation, SwccgGame game, final PhysicalCard self, int gameTextSourceCardId) {
-        GameTextActionId gameTextActionId = GameTextActionId.CLOUD_CITY_CARBONITE_CHAMBER_V__RETRIEVE_SMOKE_SCREEN; 
+        GameTextActionId gameTextActionId = GameTextActionId.CLOUD_CITY_CARBONITE_CHAMBER_V__RETRIEVE_SMOKE_SCREEN;
 
         // Check condition(s)
         if (GameConditions.isOncePerGame(game, self, gameTextActionId)
