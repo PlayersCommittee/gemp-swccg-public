@@ -74,7 +74,7 @@ public class Card_204_049_Tests {
 
         playAndPassResponses(scn, imi);
         playAndPassResponses(scn, freeze);
-        scn.PassBattleStartResponses();
+        scn.PassAllResponses();
 
         assertTrue(scn.AwaitingDSWeaponsSegmentActions());
         scn.DSPass();
@@ -91,7 +91,7 @@ public class Card_204_049_Tests {
         scn.LSPass();
         playAndPassResponses(scn, freeze);
         playAndPassResponses(scn, imi);
-        scn.PassBattleStartResponses();
+        scn.PassAllResponses();
 
         assertTrue(scn.AwaitingLSWeaponsSegmentActions());
         scn.LSPass();
@@ -107,7 +107,7 @@ public class Card_204_049_Tests {
 
         scn.LSPass();
         playAndPassResponses(scn, scn.GetDSCard("freeze"));
-        scn.PassBattleStartResponses();
+        scn.PassAllResponses();
 
         assertTrue(scn.AwaitingDSWeaponsSegmentActions());
         scn.DSPass();
@@ -120,7 +120,7 @@ public class Card_204_049_Tests {
         initiateBattle(scn, false);
 
         playAndPassResponses(scn, scn.GetDSCard("freeze"));
-        scn.PassBattleStartResponses();
+        scn.PassAllResponses();
 
         assertTrue(scn.AwaitingDSWeaponsSegmentActions());
         scn.DSPass();
@@ -133,7 +133,7 @@ public class Card_204_049_Tests {
         initiateBattle(scn, true);
 
         playAndPassResponses(scn, scn.GetLSCard("imi"));
-        scn.PassBattleStartResponses();
+        scn.PassAllResponses();
 
         assertTrue(scn.AwaitingLSWeaponsSegmentActions());
         scn.LSPass();
@@ -166,5 +166,6 @@ public class Card_204_049_Tests {
             scn.DSPlayCard(interrupt);
         }
         scn.PassCardPlayResponses();
+        scn.PassResponses("PUT_IN_CARD_PILE_FROM_OFF_TABLE");
     }
 }
