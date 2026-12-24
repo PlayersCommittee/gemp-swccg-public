@@ -77,7 +77,7 @@ public class Card5_138 extends AbstractUsedInterrupt {
                                                             // This needs to be done in case the target(s) were changed during the responses.
                                                             final PhysicalCard yourFinalTarget = targetingAction.getPrimaryTargetCard(targetGroupId1);
                                                             final PhysicalCard victimFinalTarget = targetingAction.getPrimaryTargetCard(targetGroupId2);
-                                                            
+
                                                             // Send Easter egg
                                                             action.appendCost(new SendMessageEffect(action, GameUtils.getFullName(yourFinalTarget) + ": E chu ta."));
                                                             action.appendCost(new SendMessageEffect(action, GameUtils.getFullName(victimFinalTarget) + ": How rude!"));
@@ -97,7 +97,7 @@ public class Card5_138 extends AbstractUsedInterrupt {
             );
             actions.add(action);
         }
-        
+
          // Check condition(s)
         if (GameConditions.isDuringYourPhase(game, self, Phase.BATTLE)) {
 

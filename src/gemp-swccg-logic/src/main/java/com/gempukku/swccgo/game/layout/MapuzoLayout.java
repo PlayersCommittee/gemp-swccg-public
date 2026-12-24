@@ -17,7 +17,7 @@ public class MapuzoLayout extends AbstractSystemLayout {
     //  4) Asteroids
     //  5) Big One
     //  6) Big One: Asteroid Cave
-    
+
     /**
      * Needed to generate snapshot.
      */
