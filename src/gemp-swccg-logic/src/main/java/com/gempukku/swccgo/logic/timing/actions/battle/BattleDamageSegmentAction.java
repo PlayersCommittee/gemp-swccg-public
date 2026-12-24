@@ -412,7 +412,7 @@ public class BattleDamageSegmentAction extends SystemQueueAction {
                                                     loseForceSubAction.appendEffect(
                                                             new LoseOneForceEffect(loseForceSubAction, card, 0, true, false, null, false));
                                                     subAction.stackSubAction(loseForceSubAction);
-                                                    
+
                                                     // Check other player next
                                                     subAction.appendEffect(
                                                             new CheckIfDamageSegmentFinishedEffect(_action, _prevPlayerFinished ? _playerId : game.getOpponent(_playerId), _prevPlayerFinished));
