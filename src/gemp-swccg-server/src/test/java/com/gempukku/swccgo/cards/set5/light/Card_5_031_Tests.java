@@ -16,6 +16,7 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -83,91 +84,58 @@ public class Card_5_031_Tests {
     }
 
     @Test
-    public void AmbushPlacesAttachedDeviceInUsedPile() {
+    public void AmbushPlacesDeviceOnCharacterInUsedPile() {
         var scn = GetScenario();
 
         var ambush = scn.GetLSCard("ambush");
-        var trooper1 = scn.GetLSFiller(1);
-        var trooper2 = scn.GetLSFiller(2);
-        var trooper3 = scn.GetLSFiller(3);
-
         var stormtrooper = scn.GetDSFiller(1);
         var comlink = scn.GetDSCard("comlink");
-
         var site = scn.GetLSStartingLocation();
 
         scn.StartGame();
 
         scn.MoveCardsToLSHand(ambush);
-        scn.MoveCardsToLocation(site, trooper1, trooper2, trooper3, stormtrooper);
-        scn.SkipToLSTurn(Phase.DEPLOY);
+        scn.MoveCardsToLocation(site, scn.GetLSFiller(1), scn.GetLSFiller(2), scn.GetLSFiller(3), stormtrooper);
         scn.AttachCardsTo(stormtrooper, comlink);
 
-        assertTrue(scn.LSCardPlayAvailable(ambush));
+        scn.SkipToLSTurn(Phase.DEPLOY);
         scn.LSPlayCard(ambush);
-        if (scn.LSDecisionAvailable("Choose site")) {
-            scn.LSChooseCard(site);
-        }
+        scn.LSChooseCard(site);
         scn.PassAllResponses();
 
-        assertTrue(scn.LSDecisionAvailable("place on Used Pile") || scn.DSDecisionAvailable("place on Used Pile"));
-        if (scn.LSDecisionAvailable("place on Used Pile")) {
-            assertTrue(scn.LSHasCardChoiceAvailable(stormtrooper));
-            assertTrue(scn.LSHasCardChoiceAvailable(comlink));
-            scn.LSChooseCard(comlink);
-        } else {
-            assertTrue(scn.DSHasCardChoiceAvailable(stormtrooper));
-            assertTrue(scn.DSHasCardChoiceAvailable(comlink));
-            scn.DSChooseCard(comlink);
-        }
+        assertTrue(scn.LSDecisionAvailable("place on Used Pile"));
+        assertTrue(scn.LSHasCardChoicesAvailable(stormtrooper, comlink));
+        scn.LSChooseCard(comlink);
         scn.PassAllResponses();
 
-        assertTrue(comlink.getZone() == Zone.USED_PILE || comlink.getZone() == Zone.TOP_OF_USED_PILE);
-        assertTrue(stormtrooper.getZone() == Zone.USED_PILE || stormtrooper.getZone() == Zone.TOP_OF_USED_PILE);
+        assertInZone(Zone.USED_PILE, stormtrooper, comlink);
     }
 
     @Test
-    public void AmbushPlacesAttachedEffectInUsedPileNotLostPile() {
+    public void AmbushPlacesEffectOnCharacterInUsedPile() {
         var scn = GetScenario();
 
         var ambush = scn.GetLSCard("ambush");
-        var trooper1 = scn.GetLSFiller(1);
-        var trooper2 = scn.GetLSFiller(2);
-        var trooper3 = scn.GetLSFiller(3);
-
         var stormtrooper = scn.GetDSFiller(1);
         var baniss = scn.GetDSCard("baniss");
-
         var site = scn.GetLSStartingLocation();
 
         scn.StartGame();
 
         scn.MoveCardsToLSHand(ambush);
-        scn.MoveCardsToLocation(site, trooper1, trooper2, trooper3, stormtrooper);
-        scn.SkipToLSTurn(Phase.DEPLOY);
+        scn.MoveCardsToLocation(site, scn.GetLSFiller(1), scn.GetLSFiller(2), scn.GetLSFiller(3), stormtrooper);
         scn.AttachCardsTo(stormtrooper, baniss);
 
-        assertTrue(scn.LSCardPlayAvailable(ambush));
+        scn.SkipToLSTurn(Phase.DEPLOY);
         scn.LSPlayCard(ambush);
-        if (scn.LSDecisionAvailable("Choose site")) {
-            scn.LSChooseCard(site);
-        }
+        scn.LSChooseCard(site);
         scn.PassAllResponses();
 
-        assertTrue(scn.LSDecisionAvailable("place on Used Pile") || scn.DSDecisionAvailable("place on Used Pile"));
-        if (scn.LSDecisionAvailable("place on Used Pile")) {
-            assertTrue(scn.LSHasCardChoiceAvailable(stormtrooper));
-            assertTrue(scn.LSHasCardChoiceAvailable(baniss));
-            scn.LSChooseCard(baniss);
-        } else {
-            assertTrue(scn.DSHasCardChoiceAvailable(stormtrooper));
-            assertTrue(scn.DSHasCardChoiceAvailable(baniss));
-            scn.DSChooseCard(baniss);
-        }
+        assertTrue(scn.LSDecisionAvailable("place on Used Pile"));
+        assertTrue(scn.LSHasCardChoicesAvailable(stormtrooper, baniss));
+        scn.LSChooseCard(baniss);
         scn.PassAllResponses();
 
-        assertTrue(baniss.getZone() == Zone.USED_PILE || baniss.getZone() == Zone.TOP_OF_USED_PILE);
-        assertFalse(baniss.getZone() == Zone.LOST_PILE || baniss.getZone() == Zone.TOP_OF_LOST_PILE);
-        assertTrue(stormtrooper.getZone() == Zone.USED_PILE || stormtrooper.getZone() == Zone.TOP_OF_USED_PILE);
+        assertInZone(Zone.USED_PILE, stormtrooper, baniss);
     }
 }
