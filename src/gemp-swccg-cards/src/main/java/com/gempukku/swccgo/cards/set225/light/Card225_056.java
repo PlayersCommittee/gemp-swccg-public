@@ -64,7 +64,7 @@ public class Card225_056 extends AbstractRebel {
         return null;
     }
 
-    @Override 
+    @Override
     protected List<Modifier> getGameTextWhileActiveInPlayModifiers(SwccgGame game, final PhysicalCard self) {
         Condition orrimaarkoOnEndor = new OnCondition(self, Title.Endor);
         Filter yourEndorEpicEvent = Filters.and(Filters.your(self), Filters.icon(Icon.ENDOR), Filters.Epic_Event);

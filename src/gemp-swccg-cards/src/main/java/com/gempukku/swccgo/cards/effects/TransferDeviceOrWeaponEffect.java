@@ -17,7 +17,7 @@ public class TransferDeviceOrWeaponEffect extends AbstractSubActionEffect {
     private PhysicalCard _transferTo;
     private boolean _forFree;
     private boolean _ignoreDeployRestrictions;
-    
+
     /**
      * Creates an effect that transfers a device or weapon.
      * @param action the action performing this effect
