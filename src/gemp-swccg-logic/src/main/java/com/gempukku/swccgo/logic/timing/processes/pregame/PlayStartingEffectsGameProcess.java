@@ -82,7 +82,7 @@ public class PlayStartingEffectsGameProcess implements GameProcess {
             action.appendEffect(
                     new StackActionEffect(action, lightSideStartingEffect.getBlueprint().getPlayCardAction(_lightPlayerId, game, lightSideStartingEffect, lightSideStartingEffect, false, 0, null, null, null, null, null, false, 0, Filters.none, null)));
         }
-        
+
         game.getActionsEnvironment().addActionToStack(action);
 
         _nextProcess = new PlayStartingLocationsAndObjectivesGameProcess(game);

@@ -64,7 +64,7 @@ public class Card225_053_BACK extends AbstractObjective {
 
         // Check condition(s)
         if (TriggerConditions.cardFlipped(game, effectResult, self)
-                && lukeCard != null) {            
+                && lukeCard != null) {
 
             final RequiredGameTextTriggerAction action = new RequiredGameTextTriggerAction(self, gameTextSourceCardId, gameTextActionId);
             action.setText("Return Luke and cards on him to hand");
@@ -99,7 +99,7 @@ public class Card225_053_BACK extends AbstractObjective {
         Condition unlessCaptiveOnTable = new UnlessCondition(new OnTableCondition(self, SpotOverride.INCLUDE_CAPTIVE, Filters.captive));
         Condition conditionsForReserveDeckForceLoss = new AndCondition(duringCCRebelForceDrainAtBattlegroundSite, unlessCaptiveOnTable);
         modifiers.add(new SpecialFlagModifier(self, conditionsForReserveDeckForceLoss, ModifierFlag.FORCE_DRAIN_LOST_FROM_RESERVE_DECK, game.getOpponent(self.getOwner())));
-        
+
         return modifiers;
     }
 
@@ -111,7 +111,7 @@ public class Card225_053_BACK extends AbstractObjective {
 
         if (GameConditions.canDeployCardFromReserveDeck(game, playerId, self, gameTextActionId)
                 && GameConditions.isOncePerTurn(game, self, playerId, gameTextSourceCardId, gameTextActionId)) {
-            
+
             final TopLevelGameTextAction action = new TopLevelGameTextAction(self, gameTextSourceCardId, gameTextActionId);
             action.setText("Deploy Bespin location from Reserve Deck");
             action.setActionMsg("Deploy Bespin system or a Cloud City site from Reserve Deck");
