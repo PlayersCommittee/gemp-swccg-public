@@ -2,7 +2,6 @@ package com.gempukku.swccgo.logic.effects.choose;
 
 import com.gempukku.swccgo.common.Filterable;
 import com.gempukku.swccgo.common.InactiveReason;
-import com.gempukku.swccgo.common.SpotOverride;
 import com.gempukku.swccgo.common.TargetingReason;
 import com.gempukku.swccgo.filters.Filters;
 import com.gempukku.swccgo.game.PhysicalCard;
@@ -160,14 +159,19 @@ public class ChooseCardsToLoseFromTableEffect extends AbstractSubActionEffect {
         protected void cardsSelected(Collection<PhysicalCard> selectedCards) {
             for (PhysicalCard selectedCard : selectedCards) {
 
+                // Captives that are also about to be lost are lost together with their escort, other captives are released
+                Collection<PhysicalCard> cardsToLose = new ArrayList<PhysicalCard>(selectedCards);
+                cardsToLose.addAll(Filters.filter(_remainingCards, _game, Filters.and(Filters.captive,
+                        Filters.not(Filters.in(selectedCards)), Filters.attachedToWithRecursiveChecking(selectedCard))));
+
                 // SubAction to carry out losing card from table
                 SubAction loseCardsSubAction = new SubAction(_subAction);
                 loseCardsSubAction.appendEffect(
-                        new LoseCardsFromTableSimultaneouslyEffect(loseCardsSubAction, selectedCards, false, _allCardsSituation, true));
+                        new LoseCardsFromTableSimultaneouslyEffect(loseCardsSubAction, cardsToLose, false, _allCardsSituation, true));
                 // Stack sub-action
                 _subAction.stackSubAction(loseCardsSubAction);
 
-                _remainingCards.remove(selectedCard);
+                _remainingCards.removeAll(cardsToLose);
                 if (!_remainingCards.isEmpty()) {
 
                     _subAction.appendEffect(
