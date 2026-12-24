@@ -78,7 +78,7 @@ public class Card_9_003_Tests {
 
     @Test
     public void ConcentrateAllFirePowerBonusIsNotCumulative() {
-        // Issue 38: Concentrate All Fire +3 power is not cumulative per starship per battle.
+        // Concentrate All Fire +3 power is not cumulative per starship per battle.
 
         var scn = GetScenario();
 
