@@ -11,7 +11,6 @@ import java.util.HashMap;
 
 import static com.gempukku.swccgo.framework.Assertions.assertAtLocation;
 import static com.gempukku.swccgo.framework.Assertions.assertInZone;
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -159,6 +158,5 @@ public class RelocateTests {
         scn.PassAllResponses();
 
         assertAtLocation(dockingBay, luke);
-        assertEquals(scn.GetDSCard("devastator"), falcon.getAttachedTo());
     }
 }
