@@ -1,5 +1,6 @@
 package com.gempukku.swccgo.game.state;
 
+import com.gempukku.swccgo.filters.Filter;
 import com.gempukku.swccgo.filters.Filters;
 import com.gempukku.swccgo.game.PhysicalCard;
 import com.gempukku.swccgo.game.SwccgGame;
@@ -280,28 +281,14 @@ public class BattleState implements Snapshotable<BattleState> {
             }
         }
 
-        // Cards that arrive mid-battle but cannot participate (e.g. already battled elsewhere this turn
-        // via a react) never enter currentParticipants, so the exclude modifier above never applied.
-        // Apply ExcludedFromBattleModifier so getCardState returns INACTIVE for the rest of the battle.
-        // Do not mark them inactive before they arrive — react itself must still be legal.
-        Collection<PhysicalCard> presentButIneligible;
-        if (_isLocalTrouble) {
-            presentButIneligible = Filters.filterActive(game, null, Filters.and(
-                    Filters.initiallyParticipatesInBattle(_location),
-                    Filters.in(_localTroubleParticipants),
-                    Filters.not(Filters.in(currentParticipants)),
-                    Filters.not(Filters.in(getAllCardsParticipating()))));
-        }
-        else {
-            presentButIneligible = Filters.filterActive(game, null, Filters.and(
-                    Filters.initiallyParticipatesInBattle(_location),
-                    Filters.not(Filters.in(currentParticipants)),
-                    Filters.not(Filters.in(getAllCardsParticipating()))));
-        }
-        for (PhysicalCard card : presentButIneligible) {
-            if (!modifiersQuerying.isExcludedFromBattle(gameState, card)) {
-                modifiersEnvironment.addUntilEndOfBattleModifier(new ExcludedFromBattleModifier(null, Filters.sameCardId(card)));
-            }
+        // Cards that arrive during the battle but cannot participate (e.g. a 'react' by a card that already battled this
+        // turn) are never current participants, so they need to be excluded (and thus inactive) for the rest of the battle
+        Filter ineligibleToBattle = Filters.and(Filters.initiallyParticipatesInBattle(_location), Filters.not(Filters.in(currentParticipants)));
+        if (_isLocalTrouble)
+            ineligibleToBattle = Filters.and(ineligibleToBattle, Filters.in(_localTroubleParticipants));
+
+        for (PhysicalCard ineligibleCard : Filters.filterActive(game, null, ineligibleToBattle)) {
+            modifiersEnvironment.addUntilEndOfBattleModifier(new ExcludedFromBattleModifier(null, Filters.sameCardId(ineligibleCard)));
         }
 
         for (PhysicalCard previousParticipant : previousParticipants) {
