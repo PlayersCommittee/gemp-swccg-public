@@ -48,8 +48,6 @@ public class Card_3_011_Tests {
 
         assertTrue(scn.LSDeployAvailable(falcon));
         scn.LSDeployCard(falcon);
-        assertTrue(scn.LSDecisionAvailable("Do you want to simultaneously deploy a pilot"));
-        scn.LSChooseYes();
         assertTrue(scn.LSHasCardChoiceAvailable(webb));
         scn.LSChooseCard(webb);
         assertTrue(scn.LSHasCardChoiceAvailable(deathStar));

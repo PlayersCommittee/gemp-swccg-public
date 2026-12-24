@@ -47,8 +47,6 @@ public class Card_8_079_Tests {
 
         assertTrue(scn.LSDeployAvailable(tydirium));
         scn.LSDeployCard(tydirium);
-        assertTrue(scn.LSDecisionAvailable("simultaneously deploy a pilot"));
-        scn.LSChooseNo();
         assertTrue(scn.LSHasCardChoiceAvailable(dockingBay));
         scn.LSChooseCard(dockingBay);
         scn.PassAllResponses();
@@ -71,8 +69,6 @@ public class Card_8_079_Tests {
 
         assertTrue(scn.LSDeployAvailable(tydirium));
         scn.LSDeployCard(tydirium);
-        assertTrue(scn.LSDecisionAvailable("Do you want to simultaneously deploy a pilot"));
-        scn.LSChooseYes();
         assertTrue(scn.LSHasCardChoiceAvailable(han));
         scn.LSChooseCard(han);
         assertTrue(scn.LSHasCardChoiceAvailable(deathStar));
@@ -100,8 +96,6 @@ public class Card_8_079_Tests {
 
         assertTrue(scn.LSDeployAvailable(tydirium));
         scn.LSDeployCard(tydirium);
-        assertTrue(scn.LSDecisionAvailable("simultaneously deploy a pilot"));
-        scn.LSChooseNo();
         assertTrue(scn.LSHasCardChoiceAvailable(dockingBay));
         assertFalse(scn.LSHasCardChoiceAvailable(deathStar));
     }
