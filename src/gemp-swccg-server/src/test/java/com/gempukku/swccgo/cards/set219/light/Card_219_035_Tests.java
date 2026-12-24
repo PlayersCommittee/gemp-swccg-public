@@ -110,7 +110,7 @@ public class Card_219_035_Tests {
         var fenn = scn.GetLSCard("fenn");
 
         WinBattleWithFennRau(scn, 2);
-        scn.MoveCardsToTopOfLSLostPile(scn.GetLSFiller(1));
+        scn.MoveCardsToTopOfLSLostPile(scn.GetTopOfLSUsedPile());
         int forcePile = scn.GetLSForcePileCount();
         int lostPile = scn.GetLSLostPileCount();
         ActivateWithFennRau(scn);
@@ -128,7 +128,7 @@ public class Card_219_035_Tests {
         var scn = GetScenario();
 
         WinBattleWithFennRau(scn, 2);
-        scn.MoveCardsToTopOfLSLostPile(scn.GetLSFiller(1));
+        scn.MoveCardsToTopOfLSLostPile(scn.GetTopOfLSUsedPile());
         int lostPile = scn.GetLSLostPileCount();
         ActivateWithFennRau(scn);
         scn.LSChooseNo();
