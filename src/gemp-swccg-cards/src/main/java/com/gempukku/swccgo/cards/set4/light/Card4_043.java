@@ -87,10 +87,8 @@ public class Card4_043 extends AbstractNormalEffect {
         Filter wherePresent = Filters.wherePresent(self);
 
         List<Modifier> modifiers = new LinkedList<Modifier>();
-        // Option 1 "You may initiate battles and attacks where present" supersedes only Dagobah Yoda's
-        // own initiation restriction (AR: Yoda's Gimer Stick). It does not grant a generic may-initiate
-        // that would ignore other cards such as Duel Of The Fates.
-        modifiers.add(new ModifyGameTextModifier(self, Filters.and(Filters.hasAttached(self), Filters.title("Yoda")),
+        // Supersedes only the text of Dagobah Yoda that prevents battles and attacks, not any other restriction
+        modifiers.add(new ModifyGameTextModifier(self, Filters.and(Icon.DAGOBAH, Filters.Yoda, Filters.hasAttached(self)),
                 playCardOptionId1, ModifyGameTextType.YODAS_GIMER_STICK__IGNORE_DAGOBAH_YODA_BATTLE_AND_ATTACK_RESTRICTIONS));
         modifiers.add(new MayNotInitiateBattleAtLocationModifier(self, wherePresent, new AndCondition(playCardOptionId2, unlessOpponentsCharacterOfAbilityMoreThanThreePresent)));
         modifiers.add(new MayNotInitiateAttacksAtLocationModifier(self, wherePresent, new AndCondition(playCardOptionId2, unlessOpponentsCharacterOfAbilityMoreThanThreePresent)));
