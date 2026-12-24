@@ -5,21 +5,20 @@ import com.gempukku.swccgo.common.CardSubtype;
 import com.gempukku.swccgo.common.CardType;
 import com.gempukku.swccgo.common.ExpansionSet;
 import com.gempukku.swccgo.common.Icon;
+import com.gempukku.swccgo.common.Keyword;
 import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Side;
 import com.gempukku.swccgo.common.Title;
 import com.gempukku.swccgo.common.Uniqueness;
-import com.gempukku.swccgo.filters.Filters;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
-import com.gempukku.swccgo.game.PhysicalCard;
-import com.gempukku.swccgo.logic.modifiers.ExcludedFromBattleModifier;
 import org.junit.Test;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertAtLocation;
+import static com.gempukku.swccgo.framework.Assertions.assertNotAtLocation;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -31,17 +30,18 @@ public class Card_102_008_Tests {
                     put("luke", "1_19");
                     put("han", "1_11");
                     put("falcon", "1_143");
+                    put("hyperEscape", "1_088");
                 }},
                 new HashMap<>() {{
                     put("shadow", "102_8");
                     put("tie", "1_304");
                     put("kessel", "1_288");
-                    put("tallon", "1_270");
+                    put("barrier", "1_249"); // Imperial Barrier
                 }},
                 10,
                 10,
-                StartingSetup.DefaultLSGroundLocation,
-                StartingSetup.DefaultDSGroundLocation,
+                StartingSetup.DefaultLSSpaceSystem,
+                StartingSetup.DefaultDSSpaceSystem,
                 StartingSetup.NoLSStartingInterrupts,
                 StartingSetup.NoDSStartingInterrupts,
                 StartingSetup.NoLSShields,
@@ -80,81 +80,87 @@ public class Card_102_008_Tests {
             add(Icon.PREMIUM);
             add(Icon.INTERRUPT);
         }});
+        scn.BlueprintKeywordCheck(card, new ArrayList<Keyword>());
         assertEquals(ExpansionSet.JEDI_PACK, card.getExpansionSet());
         assertEquals(Rarity.PM, card.getRarity());
     }
 
     @Test
-    public void GravityShadowIgnoresExcludedHighestAbilityPilotWhenChoosingTarget() {
+    public void GravityShadowTargetsHighestAbilityPilotNotExcludedFromBattle() {
         var scn = GetScenario();
-
-        var luke = scn.GetLSCard("luke");
         var han = scn.GetLSCard("han");
         var falcon = scn.GetLSCard("falcon");
-        var kessel = scn.GetDSCard("kessel");
-        var shadow = scn.GetDSCard("shadow");
-        var tie = scn.GetDSCard("tie");
 
-        scn.StartGame();
-        scn.MoveLocationToTable(kessel);
-        scn.MoveCardsToLocation(kessel, falcon, tie);
-        scn.BoardAsPilot(falcon, luke, han);
-        scn.game().getModifiersEnvironment().addUntilEndOfGameModifier(
-                new ExcludedFromBattleModifier(shadow, luke));
+        HyperEscapeFromBattle(scn, true);
+        scn.PrepareDSDestiny(4);
+        scn.DSPlayCard(scn.GetDSCard("shadow"));
+        assertTrue(scn.DSHasCardChoiceAvailable(han));
+        assertFalse(scn.DSHasCardChoiceAvailable(scn.GetLSCard("luke")));
+        scn.DSChooseCard(han);
+        scn.PassAllResponses();
 
-        scn.SkipToDSTurn(Phase.BATTLE);
-        scn.DSInitiateBattle(kessel);
-        scn.PassBattleStartResponses();
-        assertTrue(scn.gameState().isDuringBattle());
-
-        Collection<PhysicalCard> spottedPilots = Filters.filterActive(scn.game(), shadow, Filters.piloting(falcon));
-        assertFalse(spottedPilots.contains(luke));
-        assertTrue(spottedPilots.contains(han));
-
-        float spottedHighest = 0;
-        for (PhysicalCard pilot : spottedPilots) {
-            spottedHighest = Math.max(spottedHighest, scn.game().getModifiersQuerying().getAbility(scn.gameState(), pilot));
-        }
-        assertEquals(scn.game().getModifiersQuerying().getAbility(scn.gameState(), han), spottedHighest, scn.epsilon);
-        assertTrue(scn.game().getModifiersQuerying().getAbility(scn.gameState(), luke)
-                > scn.game().getModifiersQuerying().getAbility(scn.gameState(), han));
+        // Destiny 4 > Han's ability 3: Falcon may not move
+        assertAtLocation(scn.GetDSCard("kessel"), falcon);
     }
 
     @Test
-    public void GravityShadowHighestAbilityPilotingSkipsExcludedPilot() {
-        // AR, Inactive: an inactive (excluded) card is not on table, so its ability is not the highest piloting.
+    public void GravityShadowTargetsHighestAbilityPilotWhenNoneExcluded() {
         var scn = GetScenario();
-
         var luke = scn.GetLSCard("luke");
-        var han = scn.GetLSCard("han");
+
+        HyperEscapeFromBattle(scn, false);
+        scn.PrepareDSDestiny(4);
+        scn.DSPlayCard(scn.GetDSCard("shadow"));
+        assertTrue(scn.DSHasCardChoiceAvailable(luke));
+        assertFalse(scn.DSHasCardChoiceAvailable(scn.GetLSCard("han")));
+        scn.DSChooseCard(luke);
+        scn.PassAllResponses();
+
+        // Destiny 4 = Luke's ability 4: Falcon is lost with everyone aboard
+        assertTrue(scn.LSDecisionAvailable("Choose card to put on Lost Pile"));
+        assertNotAtLocation(scn.GetDSCard("kessel"), scn.GetLSCard("falcon"));
+    }
+
+    /**
+     * Luke deploys aboard Falcon (Han already piloting), Dark may play Imperial Barrier on him, Light battles and plays
+     * Hyper Escape. Ends with Dark responding to Falcon moving away.
+     */
+    private void HyperEscapeFromBattle(VirtualTableScenario scn, boolean lukeExcluded) {
+        var luke = scn.GetLSCard("luke");
         var falcon = scn.GetLSCard("falcon");
+        var hyperEscape = scn.GetLSCard("hyperEscape");
         var kessel = scn.GetDSCard("kessel");
-        var shadow = scn.GetDSCard("shadow");
-        var tallon = scn.GetDSCard("tallon");
-        var tie = scn.GetDSCard("tie");
+        var barrier = scn.GetDSCard("barrier");
 
         scn.StartGame();
         scn.MoveLocationToTable(kessel);
-        scn.MoveCardsToLocation(kessel, falcon, tie);
-        scn.BoardAsPilot(falcon, luke, han);
-        scn.MoveCardsToDSHand(shadow, tallon);
-        scn.game().getModifiersEnvironment().addUntilEndOfGameModifier(
-                new ExcludedFromBattleModifier(shadow, luke));
+        scn.MoveCardsToLocation(kessel, falcon, scn.GetDSCard("tie"));
+        scn.BoardAsPilot(falcon, scn.GetLSCard("han"));
+        scn.MoveCardsToLSHand(luke, hyperEscape);
+        scn.MoveCardsToDSHand(scn.GetDSCard("shadow"), barrier);
+        scn.LSActivateForceCheat(12);
+        scn.DSActivateForceCheat(5);
 
-        scn.SkipToDSTurn(Phase.BATTLE);
-        scn.DSInitiateBattle(kessel);
-        scn.PassBattleStartResponses();
-        assertTrue(scn.gameState().isDuringBattle());
+        scn.SkipToLSTurn(Phase.DEPLOY);
+        scn.LSDeployCard(luke);
+        scn.LSChooseCard(falcon);
+        scn.LSChoose("Pilot");
+        scn.PassForceUseResponses();
+        if (lukeExcluded) {
+            scn.DSPlayCard(barrier);
+        }
+        scn.PassAllResponses();
 
-        var query = scn.game().getModifiersQuerying();
-        float hanAbility = query.getAbility(scn.gameState(), han);
-        float lukeAbility = query.getAbility(scn.gameState(), luke);
-        assertTrue(lukeAbility > hanAbility);
-
-        // Cards asking (Gravity Shadow, Tallon Roll) only see Han.
-        assertEquals(hanAbility, query.getHighestAbilityPiloting(scn.gameState(), shadow, falcon, false, false), scn.epsilon);
-        assertEquals(hanAbility, query.getHighestAbilityPiloting(scn.gameState(), tallon, falcon, false, false), scn.epsilon);
-        // A rule check (no card asking) still counts every pilot aboard.
-        assertEquals(lukeAbility, query.getHighestAbilityPiloting(scn.gameState(), null, falcon, false, false), scn.epsilon);
+        scn.SkipToPhase(Phase.BATTLE);
+        scn.LSUseCardAction(kessel, "Initiate battle");
+        scn.PassForceUseResponses();
+        scn.PassResponses("ABOUT_TO_BE_EXCLUDED_FROM_BATTLE");
+        scn.PassResponses("EXCLUDED_FROM_BATTLE");
+        scn.DSPass();
+        scn.LSPlayCard(hyperEscape);
+        scn.PassCardPlayResponses();
+        scn.LSChooseCard(scn.GetLSStartingLocation());
+        scn.PassForceUseResponses();
+        assertTrue(scn.DSCardPlayAvailable(scn.GetDSCard("shadow")));
     }
 }
