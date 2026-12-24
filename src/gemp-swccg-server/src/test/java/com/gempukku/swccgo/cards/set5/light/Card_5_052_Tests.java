@@ -17,16 +17,12 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertAtLocation;
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Tests for 5_52 Impressive, Most Impressive.
- * Doc scenarios + Mouse-style edges (threshold, CF window, hide, release, non-window).
- * Luke Skywalker (1_19) ability = 4.
- * Uses shared HideUntilEndOfTurnEffect (AboutToHide family; Nice Of You Guys can cancel).
- */
 public class Card_5_052_Tests {
 
 	protected VirtualTableScenario GetScenario() {
@@ -35,17 +31,15 @@ public class Card_5_052_Tests {
 					put("impressive", "5_52");
 					put("nice", "3_46");
 					put("luke", "1_19");
-					put("obi", "1_11");
-					put("chamberLS", "5_78");
+					put("han", "1_11");
 				}},
 				new HashMap<>() {{
 					put("carbonFreezing", "5_114");
 					put("chamber", "5_166");
-					put("trooper", "1_194");
 					put("boba", "5_91");
-					put("ate", "5_112");
-					put("saber", "1_302");
+					put("allTooEasy", "5_112");
 					put("vader", "1_168");
+					put("lightsaber", "1_324");
 				}},
 				20,
 				20,
@@ -57,85 +51,6 @@ public class Card_5_052_Tests {
 				StartingSetup.NoDSShields,
 				VirtualTableScenario.Open
 		);
-	}
-
-	private void SafePassOptionalResponses(VirtualTableScenario scn) {
-		for (int i = 0; i < 25; i++) {
-			var decision = scn.GetCurrentDecision();
-			if (decision == null) {
-				return;
-			}
-			String text = decision.getText();
-			if (text == null) {
-				return;
-			}
-			String lower = text.toLowerCase();
-			if (lower.contains("optional")) {
-				scn.PassResponses("optional");
-			} else if (lower.contains("required")) {
-				scn.PassResponses("required");
-			} else {
-				return;
-			}
-		}
-	}
-
-	private boolean ImpressivePlayAvailable(VirtualTableScenario scn) {
-		var impressive = scn.GetLSCard("impressive");
-		if (scn.LSGetDecision() == null) {
-			return false;
-		}
-		try {
-			return scn.LSCardPlayAvailable(impressive);
-		} catch (NullPointerException | IndexOutOfBoundsException ex) {
-			return false;
-		}
-	}
-
-	private boolean WaitForImpressiveResponse(VirtualTableScenario scn) {
-		for (int i = 0; i < 30; i++) {
-			if (ImpressivePlayAvailable(scn)) {
-				return true;
-			}
-			var decision = scn.GetCurrentDecision();
-			if (decision == null) {
-				return false;
-			}
-			String text = decision.getText() != null ? decision.getText().toLowerCase() : "";
-			if (text.contains("optional")) {
-				scn.PassResponses("optional");
-			} else if (text.contains("required")) {
-				scn.PassResponses("required");
-			} else {
-				return ImpressivePlayAvailable(scn);
-			}
-		}
-		return ImpressivePlayAvailable(scn);
-	}
-
-	private void StartCarbonFreezingOnLuke(VirtualTableScenario scn) {
-		var luke = scn.GetLSCard("luke");
-		var carbonFreezing = scn.GetDSCard("carbonFreezing");
-		try {
-			scn.DSUseCardAction(carbonFreezing, "Perform Carbon-Freezing");
-		} catch (RuntimeException ex) {
-			scn.DSUseCardAction(carbonFreezing);
-		}
-		if (scn.DSHasCardChoiceAvailable(luke)) {
-			scn.DSChooseCard(luke);
-		}
-	}
-
-	private void FinishImpressivePlay(VirtualTableScenario scn) {
-		scn.PassCardPlayResponses();
-		scn.PassDestinyDrawResponses();
-		SafePassOptionalResponses(scn);
-		scn.PassAllResponses();
-		if (scn.LSReleaseDecisionAvailable()) {
-			scn.LSChooseRally();
-			scn.PassAllResponses();
-			SafePassOptionalResponses(scn);
-		}
 	}
 
 	@Test
@@ -158,235 +73,201 @@ public class Card_5_052_Tests {
 		assertEquals(Rarity.R, card.getRarity());
 	}
 
+	/** Dark Side targets the captive Luke with Carbon-Freezing and Light Side may respond. */
+	private void AttemptCarbonFreezing(VirtualTableScenario scn) {
+		var luke = scn.GetLSCard("luke");
+		var boba = scn.GetDSCard("boba");
+		var chamber = scn.GetDSCard("chamber");
+		var carbonFreezing = scn.GetDSCard("carbonFreezing");
+
+		scn.StartGame();
+		scn.MoveCardsToLSHand(scn.GetLSCard("impressive"), scn.GetLSCard("nice"));
+		scn.MoveLocationToTable(chamber);
+		scn.MoveCardsToLocation(chamber, boba, luke, scn.GetLSCard("han"));
+		scn.CaptureCardWith(boba, luke);
+		scn.AttachCardsTo(chamber, carbonFreezing);
+		scn.SkipToDSTurn(Phase.CONTROL);
+		scn.DSUseCardAction(carbonFreezing, "Perform Carbon-Freezing");
+		scn.DSChooseCard(luke);
+	}
+
+	/** Dark Side fires a lightsaber at Luke in battle and responds to the coming hit with All Too Easy. */
+	private void AttemptAllTooEasy(VirtualTableScenario scn) {
+		var luke = scn.GetLSCard("luke");
+		var vader = scn.GetDSCard("vader");
+		var lightsaber = scn.GetDSCard("lightsaber");
+		var allTooEasy = scn.GetDSCard("allTooEasy");
+		var chamber = scn.GetDSCard("chamber");
+
+		scn.StartGame();
+		scn.MoveCardsToLSHand(scn.GetLSCard("impressive"));
+		scn.MoveCardsToDSHand(allTooEasy);
+		scn.MoveLocationToTable(chamber);
+		scn.MoveCardsToLocation(chamber, vader, luke, scn.GetLSCard("han"));
+		scn.AttachCardsTo(vader, lightsaber);
+		scn.SkipToDSTurn(Phase.BATTLE);
+		scn.DSInitiateBattle(chamber);
+		scn.PassBattleStartResponses();
+		scn.PrepareDSDestiny(7);
+		scn.PrepareDSDestiny(7);
+		scn.DSUseCardAction(lightsaber);
+		scn.DSChooseCard(luke);
+		scn.PassDestinyDrawResponses();
+		for (int i = 0; i < 40 && !(scn.DSAnyDecisionsAvailable() && scn.DSCardPlayAvailable(allTooEasy)); i++) {
+			scn.PlayerPass(scn.GetDecidingPlayer());
+		}
+		scn.DSPlayCard(allTooEasy);
+		scn.DSChooseCard(luke);
+	}
+
 	@Test
 	public void ImpressiveMostImpressiveNotPlayableWithoutFreezeAttempt() {
 		var scn = GetScenario();
 		var impressive = scn.GetLSCard("impressive");
-		var luke = scn.GetLSCard("luke");
-		var site = scn.GetLSStartingLocation();
 
 		scn.StartGame();
 		scn.MoveCardsToLSHand(impressive);
-		scn.MoveCardsToLocation(site, luke);
-
+		scn.MoveLocationToTable(scn.GetDSCard("chamber"));
+		scn.MoveCardsToLocation(scn.GetDSCard("chamber"), scn.GetLSCard("luke"));
 		scn.SkipToLSTurn(Phase.CONTROL);
-		assertFalse("Impressive should not be playable without freeze attempt", ImpressivePlayAvailable(scn));
-	}
-
-	/**
-	 * Carbon-Freezing attempt: destiny+ability > 7 cancels, releases captive, hides rest of turn.
-	 * Luke ability 4 + destiny 4 = 8 > 7.
-	 */
-	@Test
-	public void ImpressiveMostImpressiveCancelsCarbonFreezingOnSuccessReleasesAndHides() {
-		var scn = GetScenario();
-		var impressive = scn.GetLSCard("impressive");
-		var luke = scn.GetLSCard("luke");
-		var carbonFreezing = scn.GetDSCard("carbonFreezing");
-		var chamber = scn.GetDSCard("chamber");
-		var boba = scn.GetDSCard("boba");
-
-		scn.StartGame();
-		scn.MoveCardsToLSHand(impressive);
-		scn.MoveLocationToTable(chamber);
-		scn.MoveCardsToLocation(chamber, boba, luke);
-		scn.CaptureCardWith(boba, luke);
-		assertTrue(luke.isCaptive());
-
-		scn.AttachCardsTo(chamber, carbonFreezing);
-
-		scn.SkipToDSTurn(Phase.CONTROL);
-		boolean cfAction = false;
-		try {
-			cfAction = scn.DSCardActionAvailable(carbonFreezing, "Perform Carbon-Freezing")
-					|| scn.DSCardActionAvailable(carbonFreezing);
-		} catch (NullPointerException | IndexOutOfBoundsException ex) {
-			cfAction = false;
-		}
-		assertTrue("Carbon-Freezing perform action should be available", cfAction);
-
-		StartCarbonFreezingOnLuke(scn);
-
-		assertTrue("Impressive should be offered in response to Carbon-Freezing attempt",
-				WaitForImpressiveResponse(scn));
-
-		scn.PrepareLSDestiny(4); // + Luke ability 4 = 8 > 7
-		scn.LSPlayCard(impressive);
-		FinishImpressivePlay(scn);
-
-		assertTrue("Impressive is Lost Interrupt",
-				impressive.getZone() == Zone.TOP_OF_LOST_PILE || impressive.getZone() == Zone.LOST_PILE);
-		assertFalse("Luke should be released", luke.isCaptive());
-		assertTrue("Luke should remain in play after rally", luke.getZone().isInPlay());
-		assertTrue("Luke should be hidden (may not participate in battle) for remainder of turn",
-				scn.game().getModifiersQuerying().isProhibitedFromParticipatingInBattle(
-						scn.gameState(), luke, scn.DS));
-		// "effect canceled" is the freeze attempt. Carbon-Freezing is an on-table Effect
-		// (immune to Alter) that stays on the Chamber and can freeze again later.
-		assertTrue(carbonFreezing.getZone().isInPlay());
-		assertEquals(chamber, carbonFreezing.getAttachedTo());
+		assertFalse(scn.LSCardPlayAvailable(impressive));
 	}
 
 	@Test
-	public void ImpressiveMostImpressiveFailsWhenTotalNotGreaterThanSeven() {
+	public void ImpressiveMostImpressiveReleasesAndHidesCaptiveFromCarbonFreezing() {
 		var scn = GetScenario();
 		var impressive = scn.GetLSCard("impressive");
 		var luke = scn.GetLSCard("luke");
-		var carbonFreezing = scn.GetDSCard("carbonFreezing");
+		var han = scn.GetLSCard("han");
 		var chamber = scn.GetDSCard("chamber");
-		var boba = scn.GetDSCard("boba");
 
-		scn.StartGame();
-		scn.MoveCardsToLSHand(impressive);
-		scn.MoveLocationToTable(chamber);
-		scn.MoveCardsToLocation(chamber, boba, luke);
-		scn.CaptureCardWith(boba, luke);
-
-		scn.AttachCardsTo(chamber, carbonFreezing);
-
-		scn.SkipToDSTurn(Phase.CONTROL);
-		StartCarbonFreezingOnLuke(scn);
-
-		assertTrue("Impressive should be offered", WaitForImpressiveResponse(scn));
-
-		scn.PrepareLSDestiny(3); // + ability 4 = 7 not > 7
-		scn.PrepareDSDestiny(7); // CF no-result band after Impressive fails
-		scn.LSPlayCard(impressive);
-		scn.PassCardPlayResponses();
-		scn.PassDestinyDrawResponses();
-		SafePassOptionalResponses(scn);
-		scn.PassAllResponses();
-		scn.PassDestinyDrawResponses();
-		SafePassOptionalResponses(scn);
-
-		assertTrue("Luke should remain captive when Impressive fails", luke.isCaptive());
-	}
-
-	/**
-	 * Hide-until-EOT clears after turn ends (duration = remainder of turn).
-	 */
-	@Test
-	public void ImpressiveMostImpressiveHideClearsAfterTurnEnds() {
-		var scn = GetScenario();
-		var impressive = scn.GetLSCard("impressive");
-		var luke = scn.GetLSCard("luke");
-		var carbonFreezing = scn.GetDSCard("carbonFreezing");
-		var chamber = scn.GetDSCard("chamber");
-		var boba = scn.GetDSCard("boba");
-
-		scn.StartGame();
-		scn.MoveCardsToLSHand(impressive);
-		scn.MoveLocationToTable(chamber);
-		scn.MoveCardsToLocation(chamber, boba, luke);
-		scn.CaptureCardWith(boba, luke);
-		scn.AttachCardsTo(chamber, carbonFreezing);
-
-		scn.SkipToDSTurn(Phase.CONTROL);
-		StartCarbonFreezingOnLuke(scn);
-		assertTrue("Impressive should be offered", WaitForImpressiveResponse(scn));
-
+		AttemptCarbonFreezing(scn);
+		//ability 4 + destiny 4 > 7
 		scn.PrepareLSDestiny(4);
 		scn.LSPlayCard(impressive);
-		FinishImpressivePlay(scn);
+		scn.PassAllResponses();
+		scn.LSChooseRally();
+		scn.PassAllResponses();
 
-		assertTrue("Luke hidden for remainder of turn",
-				scn.game().getModifiersQuerying().isProhibitedFromParticipatingInBattle(
-						scn.gameState(), luke, scn.DS));
+		//test1: released at the site; the attempt draws no destiny for Dark Side
+		assertFalse(luke.isCaptive());
+		assertFalse(luke.isFrozen());
+		assertAtLocation(chamber, luke);
+		assertInZone(Zone.LOST_PILE, impressive);
 
-		scn.SkipToLSTurn(Phase.CONTROL);
-		assertFalse("Hide-until-EOT should clear after the turn ends",
-				scn.game().getModifiersQuerying().isProhibitedFromParticipatingInBattle(
-						scn.gameState(), luke, scn.DS));
+		//test2: he is not in a battle there this turn
+		scn.SkipToPhase(Phase.BATTLE);
+		scn.DSInitiateBattle(chamber);
+		assertTrue(scn.IsParticipatingInBattle(han));
+		assertFalse(scn.IsParticipatingInBattle(luke));
 	}
 
-	/**
-	 * Nice Of You Guys To Drop By cancels Impressive's AboutToHide hide-until-EOT.
-	 */
 	@Test
-	public void ImpressiveMostImpressiveHideCanceledByNiceOfYouGuysToDropBy() {
+	public void ImpressiveMostImpressiveHidesCharacterOnlyForRemainderOfTurn() {
+		var scn = GetScenario();
+		var luke = scn.GetLSCard("luke");
+		var chamber = scn.GetDSCard("chamber");
+
+		AttemptCarbonFreezing(scn);
+		scn.PrepareLSDestiny(4);
+		scn.LSPlayCard(scn.GetLSCard("impressive"));
+		scn.PassAllResponses();
+		scn.LSChooseRally();
+		scn.PassAllResponses();
+
+		scn.SkipToLSTurn(Phase.BATTLE);
+		scn.LSInitiateBattle(chamber);
+		assertTrue(scn.IsParticipatingInBattle(luke));
+	}
+
+	@Test
+	public void ImpressiveMostImpressiveHasNoEffectWhenTotalIsSeven() {
+		var scn = GetScenario();
+		var impressive = scn.GetLSCard("impressive");
+		var luke = scn.GetLSCard("luke");
+
+		AttemptCarbonFreezing(scn);
+		//ability 4 + destiny 3 = 7; then Dark Side draws a destiny that neither freezes nor loses the captive
+		scn.PrepareLSDestiny(3);
+		scn.PrepareDSDestiny(7);
+		scn.LSPlayCard(impressive);
+		scn.PassAllResponses();
+
+		assertInZone(Zone.LOST_PILE, impressive);
+		assertTrue(luke.isCaptive());
+		assertFalse(luke.isFrozen());
+	}
+
+	@Test
+	public void ImpressiveMostImpressiveNotPlayingItLetsTheFreezeAttemptContinue() {
+		var scn = GetScenario();
+		var luke = scn.GetLSCard("luke");
+
+		AttemptCarbonFreezing(scn);
+		scn.PrepareDSDestiny(1);
+		scn.PassAllResponses();
+		assertInZone(Zone.LOST_PILE, luke);
+	}
+
+	@Test
+	public void ImpressiveMostImpressiveCancelsAllTooEasySoThatTheHitStands() {
+		var scn = GetScenario();
+		var impressive = scn.GetLSCard("impressive");
+		var luke = scn.GetLSCard("luke");
+		var allTooEasy = scn.GetDSCard("allTooEasy");
+
+		AttemptAllTooEasy(scn);
+		scn.PrepareLSDestiny(4);
+		scn.LSPlayCard(impressive);
+		scn.PassAllResponses();
+
+		assertInZone(Zone.LOST_PILE, allTooEasy);
+		assertInZone(Zone.LOST_PILE, impressive);
+		assertFalse(luke.isCaptive());
+		//the lightsaber's hit was no longer replaced by capture, and he is out of the battle
+		assertInZone(Zone.LOST_PILE, luke);
+		assertTrue(scn.IsActiveBattle());
+	}
+
+	@Test
+	public void ImpressiveMostImpressiveFailingAgainstAllTooEasyLeavesCharacterFrozen() {
+		var scn = GetScenario();
+		var impressive = scn.GetLSCard("impressive");
+		var luke = scn.GetLSCard("luke");
+		var allTooEasy = scn.GetDSCard("allTooEasy");
+
+		AttemptAllTooEasy(scn);
+		scn.PrepareLSDestiny(3);
+		scn.LSPlayCard(impressive);
+		scn.PassAllResponses();
+
+		assertTrue(luke.isCaptive());
+		assertTrue(luke.isFrozen());
+		assertTrue(scn.IsAttachedTo(luke, allTooEasy));
+	}
+
+	@Test
+	public void ImpressiveMostImpressiveHidingMayBeCanceled() {
 		var scn = GetScenario();
 		var impressive = scn.GetLSCard("impressive");
 		var nice = scn.GetLSCard("nice");
 		var luke = scn.GetLSCard("luke");
-		var carbonFreezing = scn.GetDSCard("carbonFreezing");
 		var chamber = scn.GetDSCard("chamber");
-		var boba = scn.GetDSCard("boba");
 
-		scn.StartGame();
-		scn.MoveCardsToLSHand(impressive, nice);
-		scn.MoveLocationToTable(chamber);
-		scn.MoveCardsToLocation(chamber, boba, luke);
-		scn.CaptureCardWith(boba, luke);
-		scn.AttachCardsTo(chamber, carbonFreezing);
-
-		scn.SkipToDSTurn(Phase.CONTROL);
-		StartCarbonFreezingOnLuke(scn);
-		assertTrue("Impressive should be offered", WaitForImpressiveResponse(scn));
-
+		AttemptCarbonFreezing(scn);
 		scn.PrepareLSDestiny(4);
 		scn.LSPlayCard(impressive);
-		scn.PassCardPlayResponses();
-		scn.PassDestinyDrawResponses();
-
-		boolean niceOffered = false;
-		for (int i = 0; i < 50; i++) {
-			if (scn.LSReleaseDecisionAvailable()) {
-				scn.LSChooseRally();
-				continue;
-			}
-
-			var lsDec = scn.LSGetDecision();
-			var dsDec = scn.DSGetDecision();
-			var lsActions = scn.GetLSAvailableActions();
-
-			boolean niceInActions = false;
-			if (lsActions != null) {
-				for (String a : lsActions) {
-					if (a == null) continue;
-					String lower = a.toLowerCase();
-					if (lower.contains("nice") || lower.contains("hide")) {
-						niceInActions = true;
-						break;
-					}
-				}
-			}
-			// Only query LS card actions when LS actually has a decision (avoids framework NPE)
-			if (lsDec != null && (niceInActions || scn.LSCardActionAvailable(nice) || scn.LSActionAvailable("hide"))) {
-				niceOffered = true;
-				break;
-			}
-
-			if (dsDec != null) {
-				String dsText = dsDec.getText() != null ? dsDec.getText().toLowerCase() : "";
-				if (dsText.contains("about_to_hide") || dsText.contains("optional") || dsText.contains("required")) {
-					scn.DSPass();
-					continue;
-				}
-			}
-			if (lsDec != null) {
-				String lsText = lsDec.getText() != null ? lsDec.getText().toLowerCase() : "";
-				if (lsText.contains("about_to_hide")) {
-					// LS has AboutToHide but Nice not listed — fail later
-					break;
-				}
-				if (lsText.contains("optional") || lsText.contains("required")) {
-					scn.LSPass();
-					continue;
-				}
-			}
-			break;
+		scn.PassAllResponses();
+		scn.LSChooseRally();
+		for (int i = 0; i < 20 && !(scn.LSAnyDecisionsAvailable() && scn.LSCardPlayAvailable(nice)); i++) {
+			scn.PlayerPass(scn.GetDecidingPlayer());
 		}
-
-		assertTrue("Nice Of You Guys should be offered to cancel AboutToHide", niceOffered);
-		scn.LSUseCardAction(nice);
-		scn.PassCardPlayResponses();
-		scn.PassAllResponses();
-		SafePassOptionalResponses(scn);
+		scn.LSPlayCard(nice);
 		scn.PassAllResponses();
 
-		assertFalse("Luke should be released", luke.isCaptive());
-		assertFalse("Nice Of You Guys should cancel hide-until-EOT",
-				scn.game().getModifiersQuerying().isProhibitedFromParticipatingInBattle(
-						scn.gameState(), luke, scn.DS));
+		assertFalse(luke.isCaptive());
+		scn.SkipToPhase(Phase.BATTLE);
+		scn.DSInitiateBattle(chamber);
+		assertTrue(scn.IsParticipatingInBattle(luke));
 	}
 }
