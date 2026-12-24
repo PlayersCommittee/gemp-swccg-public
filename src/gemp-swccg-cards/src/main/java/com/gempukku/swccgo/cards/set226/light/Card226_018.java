@@ -45,7 +45,7 @@ public class Card226_018 extends AbstractJediMasterRepublic {
         addIcons(Icon.EPISODE_I, Icon.PILOT, Icon.VIRTUAL_SET_26);
         addIcon(Icon.WARRIOR, 2);
     }
-    
+
     @Override
     protected List<Modifier> getGameTextWhileActiveInPlayModifiers(SwccgGame game, final PhysicalCard self) {
         List<Modifier> modifiers = new LinkedList<Modifier>();

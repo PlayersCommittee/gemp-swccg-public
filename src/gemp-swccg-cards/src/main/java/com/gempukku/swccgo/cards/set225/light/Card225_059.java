@@ -69,7 +69,7 @@ public class Card225_059 extends AbstractLostOrStartingInterrupt {
         gameTextActionId = GameTextActionId.YOU_WILL_GO_TO_THE_DAGOBAH_SYSTEM__RETRIEVE_ANAKINS_LIGHTSABER;
         // Check condition(s)
         if (GameConditions.canSearchLostPile(game, playerId, self, gameTextActionId)) {
-            
+
             final PlayInterruptAction action = new PlayInterruptAction(game, self, gameTextActionId, CardSubtype.LOST);
             action.setText("Retrieve Anakin's Lightsaber into hand");
             // Allow response(s)
@@ -97,7 +97,7 @@ public class Card225_059 extends AbstractLostOrStartingInterrupt {
             final PlayInterruptAction action = new PlayInterruptAction(game, self, CardSubtype.STARTING);
             final Filter effectFilter = Filters.and(Filters.Effect, Filters.not(Filters.Wokling), Filters.deploysForFree, Filters.always_immune_to_Alter);
             action.setText("Deploy two Effects (except Wokling) that deploy for free and are always immune to Alter");
-    
+
             action.allowResponses(
                     new RespondablePlayCardEffect(action) {
                         @Override
