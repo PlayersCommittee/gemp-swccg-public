@@ -18,18 +18,8 @@ import java.util.HashMap;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
-/**
- * Tests for Mercenary Pilot (112_013).
- * Cloud-sector destiny is an optional once-per-turn popup. Driving a transport still adds destiny automatically.
- * See the Testing Rig helpers in VirtualTableScenario for battle and optional-action control.
- */
 public class Card_112_013_Tests {
-    /**
-     * Dark Side Mercenary Pilot, TIE Fighters, and Cloud City locations.
-     * Light Side only supplies opponents to battle and one related exterior site.
-     */
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(
                 new HashMap<>() {{
@@ -99,10 +89,6 @@ public class Card_112_013_Tests {
         assertEquals(ExpansionSet.JPSD, card.getExpansionSet());
     }
 
-    /**
-     * Mercenary Pilot piloting at a cloud sector is offered an optional add-one-battle-destiny
-     * during battle at a related exterior site. Accepting it adds one destiny.
-     */
     @Test
     public void MercenaryPilotPilotingAtCloudSectorIsOfferedOptionalBattleDestinyAtRelatedExteriorSite() {
         var scn = GetScenario();
@@ -111,7 +97,7 @@ public class Card_112_013_Tests {
         scn.SkipToDSTurn(Phase.BATTLE);
         InitiateBattleKeepingStartResponses(scn, board.eastPlatform);
 
-        assertTrue(scn.DSAnyDecisionsAvailable() && scn.DSCardActionAvailable(board.pilot1, "Add one battle destiny"));
+        assertTrue(scn.DSCardActionAvailable(board.pilot1, "Add one battle destiny"));
         scn.DSUseCardAction(board.pilot1, "Add one battle destiny");
 
         scn.SkipToPowerSegment();
@@ -119,10 +105,20 @@ public class Card_112_013_Tests {
         assertTrue(scn.DSDecisionAvailable("Do you want to draw 1 battle destiny?"));
     }
 
-    /**
-     * The same Mercenary Pilot cannot offer the cloud-sector destiny more than once per turn.
-     * After it is used in one battle, a later battle this turn at another related exterior site has no option.
-     */
+    @Test
+    public void MercenaryPilotMayDeclineToAddCloudSectorBattleDestiny() {
+        var scn = GetScenario();
+        var board = PlaceCloudSectorPilotAndRelatedExteriorBattle(scn, false);
+
+        scn.SkipToDSTurn(Phase.BATTLE);
+        InitiateBattleKeepingStartResponses(scn, board.eastPlatform);
+        assertTrue(scn.DSCardActionAvailable(board.pilot1, "Add one battle destiny"));
+        scn.DSPass();
+
+        scn.SkipToPowerSegment();
+        assertEquals(0, scn.GetDSBattleDestinyCount());
+    }
+
     @Test
     public void MercenaryPilotCannotAddCloudSectorBattleDestinyMoreThanOncePerTurn() {
         var scn = GetScenario();
@@ -130,27 +126,21 @@ public class Card_112_013_Tests {
 
         scn.SkipToDSTurn(Phase.BATTLE);
         InitiateBattleKeepingStartResponses(scn, board.eastPlatform);
-        assertTrue(scn.DSAnyDecisionsAvailable() && scn.DSCardActionAvailable(board.pilot1, "Add one battle destiny"));
+        assertTrue(scn.DSCardActionAvailable(board.pilot1, "Add one battle destiny"));
         scn.DSUseCardAction(board.pilot1, "Add one battle destiny");
         EndCurrentBattle(scn);
 
         assertTrue(scn.DSCanInitiateBattle(board.platform327));
         InitiateBattleKeepingStartResponses(scn, board.platform327);
-        String oncePerTurnDebug = "decision=" + (scn.DSGetDecision() == null ? "none" : scn.DSGetDecision().getText())
-                + " actions=" + scn.GetDSAvailableActions();
-        assertFalse(oncePerTurnDebug, scn.DSAnyDecisionsAvailable() && scn.DSCardActionAvailable(board.pilot1, "Add one battle destiny"));
+        assertFalse(scn.DSAnyDecisionsAvailable() && scn.DSCardActionAvailable(board.pilot1, "Add one battle destiny"));
 
         scn.SkipToPowerSegment();
         assertEquals(0, scn.GetDSBattleDestinyCount());
         assertFalse(scn.DSDecisionAvailable("Do you want to draw 1 battle destiny?"));
     }
 
-    /**
-     * A different Mercenary Pilot still has its own once-per-turn, even if the first copy already used the option.
-     * Second battle at another related exterior site: the unused copy is offered.
-     */
     @Test
-    public void DifferentMercenaryPilotCanAddCloudSectorBattleDestinyAfterFirstCopyUsedItsOncePerTurn() {
+    public void MercenaryPilotOncePerTurnLimitIsPerCopy() {
         var scn = GetScenario();
         var board = PlaceCloudSectorPilotAndRelatedExteriorBattle(scn, true);
 
@@ -159,19 +149,14 @@ public class Card_112_013_Tests {
 
         scn.SkipToDSTurn(Phase.BATTLE);
         InitiateBattleKeepingStartResponses(scn, board.eastPlatform);
-        assertTrue(scn.DSAnyDecisionsAvailable() && scn.DSCardActionAvailable(board.pilot1, "Add one battle destiny"));
-        assertTrue(scn.DSAnyDecisionsAvailable() && scn.DSCardActionAvailable(board.pilot2, "Add one battle destiny"));
+        assertTrue(scn.DSCardActionAvailable(board.pilot1, "Add one battle destiny"));
+        assertTrue(scn.DSCardActionAvailable(board.pilot2, "Add one battle destiny"));
         scn.DSUseCardAction(board.pilot1, "Add one battle destiny");
-        if (scn.DSAnyDecisionsAvailable() && scn.DSCardActionAvailable(board.pilot2, "Add one battle destiny")) {
-            scn.DSDecline();
-        }
         EndCurrentBattle(scn);
 
         InitiateBattleKeepingStartResponses(scn, board.platform327);
-        String twoCopyDebug = "decision=" + (scn.DSGetDecision() == null ? "none" : scn.DSGetDecision().getText())
-                + " actions=" + scn.GetDSAvailableActions();
-        assertFalse(twoCopyDebug, scn.DSAnyDecisionsAvailable() && scn.DSCardActionAvailable(board.pilot1, "Add one battle destiny"));
-        assertTrue(twoCopyDebug, scn.DSAnyDecisionsAvailable() && scn.DSCardActionAvailable(board.pilot2, "Add one battle destiny"));
+        assertFalse(scn.DSAnyDecisionsAvailable() && scn.DSCardActionAvailable(board.pilot1, "Add one battle destiny"));
+        assertTrue(scn.DSCardActionAvailable(board.pilot2, "Add one battle destiny"));
         scn.DSUseCardAction(board.pilot2, "Add one battle destiny");
 
         scn.SkipToPowerSegment();
@@ -179,9 +164,6 @@ public class Card_112_013_Tests {
         assertTrue(scn.DSDecisionAvailable("Do you want to draw 1 battle destiny?"));
     }
 
-    /**
-     * Driving a transport still automatically adds one battle destiny. There is no optional popup for that text.
-     */
     @Test
     public void MercenaryPilotDrivingTransportAutomaticallyAddsBattleDestinyWithoutPopup() {
         var scn = GetScenario();
@@ -206,10 +188,6 @@ public class Card_112_013_Tests {
         assertTrue(scn.DSDecisionAvailable("Do you want to draw 1 battle destiny?"));
     }
 
-    /**
-     * Puts Mercenary Pilot in a TIE at Bespin: Cloud City, with Dark Side and Light Side presence at related exterior sites.
-     * @param includeSecondSite true if a second related exterior site should also be ready for battle this turn
-     */
     private CloudBoard PlaceCloudSectorPilotAndRelatedExteriorBattle(VirtualTableScenario scn, boolean includeSecondSite) {
         var board = new CloudBoard();
         board.pilot1 = scn.GetDSCard("pilot1");
@@ -233,69 +211,28 @@ public class Card_112_013_Tests {
 
         scn.MoveCardsToLocation(board.cloudCity, board.tie1);
         scn.BoardAsPilot(board.tie1, board.pilot1);
-        scn.MoveCardsToLocation(board.eastPlatform, board.trooper1, board.luke);
+        scn.MoveCardsToLocation(board.eastPlatform, board.trooper1, board.luke, scn.GetLSFiller(1));
         if (includeSecondSite) {
             scn.MoveCardsToLocation(board.platform327, board.trooper2, board.leia);
         }
         return board;
     }
 
-    /**
-     * Starts a Dark Side battle but leaves the battle-initiated optional window open so Mercenary Pilot can be clicked.
-     */
     private void InitiateBattleKeepingStartResponses(VirtualTableScenario scn, PhysicalCardImpl location) {
         assertTrue(scn.DSCanInitiateBattle(location));
         scn.DSUseCardAction(location, "Initiate battle");
         scn.PassForceUseResponses();
-        // Opponent is asked first; pass Light Side so Dark Side sees Mercenary Pilot's optional.
-        if (scn.LSDecisionAvailable("BATTLE_INITIATED")) {
-            scn.LSPass();
-        }
+        scn.LSPass(); //BATTLE_INITIATED - Optional responses
     }
 
-    /**
-     * Ends the current battle without drawing destiny so another battle can start this turn.
-     * Leftover battle damage is paid from Reserve Deck.
-     */
     private void EndCurrentBattle(VirtualTableScenario scn) {
-        if (!scn.IsReachedPowerSegment()) {
-            scn.SkipToPowerSegment();
-        }
-        scn.SkipBattleDestinyDraws(false);
-        scn.PassResponses("INITIAL_ATTRITION_CALCULATED");
-        for (int i = 0; i < 25; i++) {
-            if (scn.AwaitingDSBattlePhaseActions()) {
-                return;
-            }
-            if (scn.AwaitingDSBattleDamagePayment()) {
-                scn.DSPayRemainingBattleDamageFromReserveDeck();
-                continue;
-            }
-            if (scn.AwaitingLSBattleDamagePayment()) {
-                scn.LSPayRemainingBattleDamageFromReserveDeck();
-                continue;
-            }
-            if (scn.DSDecisionAvailable("battle destiny?")) {
-                scn.DSChooseNo();
-                scn.PassDestinyDrawResponses();
-                continue;
-            }
-            if (scn.LSDecisionAvailable("battle destiny?")) {
-                scn.LSChooseNo();
-                scn.PassDestinyDrawResponses();
-                continue;
-            }
-            if (scn.LSAnyDecisionsAvailable() && !scn.DSAnyDecisionsAvailable()) {
-                scn.LSPass();
-                continue;
-            }
-            if (scn.DSAnyDecisionsAvailable()) {
-                scn.DSPass();
-                continue;
-            }
-            return;
-        }
-        fail("Could not finish battle. decision=" + (scn.GetCurrentDecision() == null ? "none" : scn.GetCurrentDecision().getText()));
+        scn.PassAllResponses();
+        scn.SkipToDamageSegment(false);
+        assertTrue(scn.AwaitingDSBattleDamagePayment());
+        scn.DSPayRemainingBattleDamageFromReserveDeck();
+        scn.PassAllResponses();
+        scn.LSPass();
+        assertTrue(scn.AwaitingDSBattlePhaseActions());
     }
 
     private static class CloudBoard {
