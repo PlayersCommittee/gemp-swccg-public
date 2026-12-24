@@ -81,7 +81,7 @@ public class Card216_002 extends AbstractAlien {
 
         if (rep != null) {
             final Species repSpecies = rep.getBlueprint().getSpecies();
-        
+
             gameTextActionId = GameTextActionId.OTHER_CARD_ACTION_2;
             if (GameConditions.isOncePerTurn(game, self, playerId, gameTextSourceCardId, gameTextActionId)
                     && game.getModifiersQuerying().isSpecies(game.getGameState(), self, repSpecies)

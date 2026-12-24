@@ -970,7 +970,7 @@ public abstract class AbstractDeployable extends AbstractNonLocationPlaysToTable
                 return null;
         } else if(!checkRegularMoveRequirements(playerId, game, self, asAdditionalMove)) {
             return null;
-        } 
+        }
 
         if (!asReact && !skipPhaseCheck
                 && !GameConditions.isPhaseForPlayer(game, Phase.MOVE, game.getModifiersQuerying().isDeploysAndMovesLikeUndercoverSpy(game.getGameState(), self) ? game.getOpponent(self.getOwner()) : self.getOwner())) {
@@ -1812,10 +1812,6 @@ public abstract class AbstractDeployable extends AbstractNonLocationPlaysToTable
             return false;
         }
 
-        if (self.getBlueprint().isMovesLikeCharacter()) {
-            return true;
-        }
-
         if (Filters.canSpotFromTopLocationsOnTable(game,
                 Filters.and(Filters.siteOfStarshipOrVehicle(otherShip),
                 Filters.starshipSiteToShuttleTransferLandAndTakeOffAtForFreeInsteadOfRelatedStarship(self.getOwner()),
@@ -1823,7 +1819,7 @@ public abstract class AbstractDeployable extends AbstractNonLocationPlaysToTable
             return true;
         }
 
-        if (self.getBlueprint().getCardCategory() == CardCategory.CHARACTER) {
+        if (self.getBlueprint().getCardCategory() == CardCategory.CHARACTER || self.getBlueprint().isMovesLikeCharacter()) {
             return Filters.or(Filters.hasAvailablePilotCapacity(self), Filters.hasAvailablePassengerCapacity(self)).accepts(game, otherShip);
         }
         else {
