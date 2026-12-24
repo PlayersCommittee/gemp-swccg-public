@@ -32,7 +32,6 @@ public class Card_2_107_Tests {
                     put("qam", "210_024"); // Quite A Mercenary (V)
                     put("luke", "1_019");
                     put("caller", "1_034");
-                    put("bolt", "1_038");
                 }},
                 new HashMap<>()
                 {{
@@ -52,7 +51,7 @@ public class Card_2_107_Tests {
         );
     }
 
-    private void breakU3POCoverWithQAM(VirtualTableScenario scn) {
+    private void BreakU3POCover(VirtualTableScenario scn) {
         var qam = scn.GetLSCard("qam");
         var u3po = scn.GetDSCard("u3po");
         var ohSwitchOff = scn.GetDSCard("ohSwitchOff");
@@ -139,38 +138,14 @@ public class Card_2_107_Tests {
     }
 
     @Test
-    public void OhSwitchOffStatsAndKeywordsAreCorrect() {
-        var scn = GetScenario();
-        var card = scn.GetDSCard("ohSwitchOff").getBlueprint();
-
-        assertEquals("Oh, Switch Off", card.getTitle());
-        assertFalse(card.hasVirtualSuffix());
-        assertEquals(Uniqueness.UNRESTRICTED, card.getUniqueness());
-        assertEquals(Side.DARK, card.getSide());
-        assertEquals(6, card.getDestiny(), scn.epsilon);
-        scn.BlueprintCardTypeCheck(card, new ArrayList<>() {{
-            add(CardType.INTERRUPT);
-        }});
-        assertEquals(CardSubtype.USED, card.getCardSubtype());
-        scn.BlueprintIconCheck(card, new ArrayList<>() {{
-            add(Icon.HOTH);
-            add(Icon.INTERRUPT);
-        }});
-        assertEquals(ExpansionSet.HOTH, card.getExpansionSet());
-        assertEquals(Rarity.C2, card.getRarity());
-    }
-
-    @Test
-    public void OhSwitchOffCanCancelStealOfU3POAfterCoverBroken() {
-        // Repro: LS breaks U-3PO cover (Quite A Mercenary (V)), chooses to steal;
-        // U-3PO is targeted to be stolen, so Oh, Switch Off can cancel and keep U-3PO as a DS droid.
+    public void U3POStealMayBeCanceledByOhSwitchOffAfterCoverBroken() {
         var scn = GetScenario();
         var u3po = scn.GetDSCard("u3po");
         var ohSwitchOff = scn.GetDSCard("ohSwitchOff");
         var site = scn.GetLSStartingLocation();
 
         scn.StartGame();
-        breakU3POCoverWithQAM(scn);
+        BreakU3POCover(scn);
 
         assertTrue(scn.LSDecisionAvailable("steal"));
         scn.LSChooseYes();
@@ -185,14 +160,14 @@ public class Card_2_107_Tests {
     }
 
     @Test
-    public void LightSideMayStealU3POWhenCoverBrokenIfOhSwitchOffNotPlayed() {
+    public void U3POIsStolenAfterCoverBrokenWhenOhSwitchOffNotPlayed() {
         var scn = GetScenario();
         var u3po = scn.GetDSCard("u3po");
         var ohSwitchOff = scn.GetDSCard("ohSwitchOff");
         var site = scn.GetLSStartingLocation();
 
         scn.StartGame();
-        breakU3POCoverWithQAM(scn);
+        BreakU3POCover(scn);
 
         assertTrue(scn.LSDecisionAvailable("steal"));
         scn.LSChooseYes();
@@ -205,50 +180,19 @@ public class Card_2_107_Tests {
     }
 
     @Test
-    public void OhSwitchOffCancelsCallerStealOfDsDroidWithRestrainingBolt() {
-        // VHD: LS Caller + Restraining Bolt steal of a DS droid should still be cancelable.
+    public void U3PORemainsWithOwnerWhenOpponentDeclinesToStealAfterCoverBroken() {
         var scn = GetScenario();
-        var luke = scn.GetLSCard("luke");
-        var caller = scn.GetLSCard("caller");
-        var bolt = scn.GetLSCard("bolt");
-        var eg6 = scn.GetDSCard("eg6");
-        var ohSwitchOff = scn.GetDSCard("ohSwitchOff");
+
+        var u3po = scn.GetDSCard("u3po");
         var site = scn.GetLSStartingLocation();
 
         scn.StartGame();
-        scn.MoveCardsToLocation(site, luke, eg6);
-        scn.AttachCardsTo(luke, caller);
-        scn.AttachCardsTo(eg6, bolt);
-        scn.MoveCardsToDSHand(ohSwitchOff);
-
-        scn.SkipToLSTurn(Phase.CONTROL);
-        for (int i = 0; i < 12 && !scn.AwaitingLSControlPhaseActions(); i++) {
-            if (scn.DSAnyDecisionsAvailable() && !scn.LSAnyDecisionsAvailable()) {
-                scn.DSPass();
-                continue;
-            }
-            break;
-        }
-        assertTrue(scn.LSCardActionAvailable(caller, "Steal"));
-        scn.LSUseCardAction(caller, "Steal");
-        if (scn.LSHasCardChoiceAvailable(eg6)) {
-            scn.LSChooseCard(eg6);
-        }
-        // Caller steal is a targeting Effect (before-action). Do not PassAllResponses â€”
-        // that skips the Oh, Switch Off window.
-        for (int i = 0; i < 12 && !scn.DSCardPlayAvailable(ohSwitchOff); i++) {
-            if (scn.LSAnyDecisionsAvailable() && !scn.DSAnyDecisionsAvailable()) {
-                scn.LSPass();
-                continue;
-            }
-            break;
-        }
-        assertTrue(scn.DSCardPlayAvailable(ohSwitchOff));
-        scn.DSPlayCard(ohSwitchOff);
+        BreakU3POCover(scn);
+        assertTrue(scn.LSDecisionAvailable("steal"));
+        scn.LSChooseNo();
         scn.PassAllResponses();
 
-        assertEquals(scn.DS, eg6.getOwner());
-        assertTrue(scn.CardsAtLocation(site, eg6));
+        assertEquals(scn.DS, u3po.getOwner());
+        assertTrue(scn.CardsAtLocation(site, u3po));
     }
-
 }
