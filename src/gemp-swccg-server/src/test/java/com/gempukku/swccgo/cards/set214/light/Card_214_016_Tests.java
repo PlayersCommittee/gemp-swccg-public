@@ -28,8 +28,8 @@ public class Card_214_016_Tests {
                 }},
                 new HashMap<>() {{
                     put("alert", "208_038"); // Alert My Star Destroyer! (V)
-                    put("khurgee", "2_083"); // Captain Khurgee
-                    put("thunderflare", "219_022");
+                    put("praji", "1_167"); // Commander Praji: matching pilot for Devastator
+                    put("devastator", "1_301");
                 }},
                 20,
                 20,
@@ -93,8 +93,8 @@ public class Card_214_016_Tests {
         scn.StartGame();
         scn.MoveCardsToLocation(scn.GetLSStartingLocation(), scn.GetLSCard("beaumont"));
 
-        // Thunderflare 7 - 1, Captain Khurgee 3
-        assertEquals(9, ForceUsedToDeployThunderflareAndKhurgee(scn));
+        // Devastator 8 - 1, Commander Praji 2
+        assertEquals(9, ForceUsedToDeployDevastatorAndPraji(scn));
     }
 
     @Test
@@ -104,34 +104,34 @@ public class Card_214_016_Tests {
         scn.MoveLocationToTable(scn.GetLSCard("yavin"));
         scn.MoveCardsToLocation(scn.GetLSCard("yavin"), scn.GetLSCard("beaumont"));
 
-        // Thunderflare 7 - 1, Captain Khurgee 3 - 1
-        assertEquals(8, ForceUsedToDeployThunderflareAndKhurgee(scn));
+        // Devastator 8 - 1, Commander Praji 2 - 1
+        assertEquals(8, ForceUsedToDeployDevastatorAndPraji(scn));
     }
 
     /** Uses Alert My Star Destroyer! (V) to deploy both cards simultaneously (each -1) to Tatooine. */
-    private int ForceUsedToDeployThunderflareAndKhurgee(VirtualTableScenario scn) {
+    private int ForceUsedToDeployDevastatorAndPraji(VirtualTableScenario scn) {
         var alert = scn.GetDSCard("alert");
-        var khurgee = scn.GetDSCard("khurgee");
-        var thunderflare = scn.GetDSCard("thunderflare");
+        var praji = scn.GetDSCard("praji");
+        var devastator = scn.GetDSCard("devastator");
         var tatooine = scn.GetDSStartingLocation();
 
         scn.MoveCardsToDSSideOfTable(alert);
-        scn.MoveCardsToDSHand(khurgee);
+        scn.MoveCardsToDSHand(praji);
         scn.DSActivateForceCheat(12);
         scn.SkipToDSTurn(Phase.DEPLOY);
-        scn.MoveCardsToTopOfDSReserveDeck(thunderflare);
+        scn.MoveCardsToTopOfDSReserveDeck(devastator);
         int forcePile = scn.GetDSForcePileCount();
 
         scn.DSUseCardAction(alert, "Reveal pilot or Star Destroyer from hand");
-        scn.DSChooseCard(khurgee);
+        scn.DSChooseCard(praji);
         scn.PassAllResponses();
         scn.LSDismissRevealedCards();
-        scn.DSChooseCard(thunderflare);
+        scn.DSChooseCard(devastator);
         scn.DSChooseCard(tatooine);
         scn.PassAllResponses();
 
-        assertAtLocation(tatooine, thunderflare);
-        assertTrue(scn.IsAboardAsPilot(thunderflare, khurgee));
+        assertAtLocation(tatooine, devastator);
+        assertTrue(scn.IsAboardAsPilot(devastator, praji));
         return forcePile - scn.GetDSForcePileCount();
     }
 }
