@@ -56,7 +56,6 @@ public class RepeatedlyFireTests {
 
         scn.DSActivateForceCheat(10);
         scn.PrepareDSDestiny(7);
-        scn.PrepareDSDestiny(7);
         scn.SkipToDSTurn(Phase.BATTLE);
         scn.DSInitiateBattle(generatorCore);
         scn.PassAllResponses();
@@ -69,6 +68,7 @@ public class RepeatedlyFireTests {
 
         assertEquals(Zone.TOP_OF_USED_PILE, trooper1.getZone());
         assertTrue(scn.DSDecisionAvailable("repeatedly fire"));
+        scn.PrepareDSDestiny(7);
         scn.DSChooseYes(); //only trooper2 is left to target
         scn.PassWeaponFireWithDestinyDraw();
         scn.PassAllResponses();
