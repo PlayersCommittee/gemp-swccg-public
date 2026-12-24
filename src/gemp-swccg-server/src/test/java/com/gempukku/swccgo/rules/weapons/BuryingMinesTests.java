@@ -7,6 +7,10 @@ import com.gempukku.swccgo.framework.VirtualTableScenario;
 import com.gempukku.swccgo.game.PhysicalCardImpl;
 import org.junit.Test;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import com.gempukku.swccgo.game.PhysicalCard;
 import java.util.HashMap;
 
 import static org.junit.Assert.assertEquals;
@@ -37,6 +41,8 @@ public class BuryingMinesTests {
                     put("dud", "1_249");
                     put("seeker", "1_321");
                     put("dsTrooper", "1_194");
+                    put("lars", "1_294"); // Tatooine: Lars' Moisture Farm
+                    put("jundland", "1_293"); // Tatooine: Jundland Wastes
                 }},
                 10,
                 10,
@@ -189,8 +195,7 @@ public class BuryingMinesTests {
         scn.PassCardPlayResponses();
 
         // Ordinary destiny (not weapon destiny): firing state must be off while destiny is pending/resolving
-        assertFalse("Timer buried explode must not use weapon-firing path; decision=[" + decisionText(scn) + "]",
-                scn.gameState().isDuringWeaponFiring());
+        assertFalse(scn.gameState().isDuringWeaponFiring());
 
         // Advance through destiny draw windows if still pending
         if (scn.DSDecisionAvailable("COST_TO_DRAW_DESTINY_CARD") || scn.LSDecisionAvailable("COST_TO_DRAW_DESTINY_CARD")
@@ -242,8 +247,7 @@ public class BuryingMinesTests {
         boolean sawWeaponFiring = scn.gameState().isDuringWeaponFiring();
         if (scn.DSDecisionAvailable("COST_TO_DRAW_DESTINY_CARD") || scn.LSDecisionAvailable("COST_TO_DRAW_DESTINY_CARD")
                 || decisionText(scn).toLowerCase().contains("destiny")) {
-            assertTrue("Infantry Mine buried explode must use weapon-firing path; decision=[" + decisionText(scn) + "]",
-                    scn.gameState().isDuringWeaponFiring());
+            assertTrue(scn.gameState().isDuringWeaponFiring());
             sawWeaponFiring = true;
             scn.PassDestinyDrawResponses();
         }
@@ -253,8 +257,7 @@ public class BuryingMinesTests {
 
         assertTrue(mine.getZone() == Zone.LOST_PILE || mine.getZone() == Zone.TOP_OF_LOST_PILE);
         assertTrue(trooper.getZone() == Zone.LOST_PILE || trooper.getZone() == Zone.TOP_OF_LOST_PILE);
-        assertTrue("Expected weapon-firing path or completed explode; decision=[" + decisionText(scn) + "] sawWeapon=" + sawWeaponFiring,
-                sawWeaponFiring || (mine.getZone() == Zone.LOST_PILE || mine.getZone() == Zone.TOP_OF_LOST_PILE));
+        assertTrue(sawWeaponFiring || (mine.getZone() == Zone.LOST_PILE || mine.getZone() == Zone.TOP_OF_LOST_PILE));
     }
     @Test
     public void BuryingMinesVehicleMineExplodesViaWeaponDestinyPath() {
@@ -279,8 +282,7 @@ public class BuryingMinesTests {
         boolean sawWeaponFiring = scn.gameState().isDuringWeaponFiring();
         if (scn.DSDecisionAvailable("COST_TO_DRAW_DESTINY_CARD") || scn.LSDecisionAvailable("COST_TO_DRAW_DESTINY_CARD")
                 || decisionText(scn).toLowerCase().contains("destiny")) {
-            assertTrue("Vehicle Mine buried explode must use weapon-firing path; decision=[" + decisionText(scn) + "]",
-                    scn.gameState().isDuringWeaponFiring());
+            assertTrue(scn.gameState().isDuringWeaponFiring());
             sawWeaponFiring = true;
             scn.PassDestinyDrawResponses();
         }
@@ -290,7 +292,7 @@ public class BuryingMinesTests {
 
         assertTrue(mine.getZone() == Zone.LOST_PILE || mine.getZone() == Zone.TOP_OF_LOST_PILE);
         assertTrue(speeder.getZone() == Zone.LOST_PILE || speeder.getZone() == Zone.TOP_OF_LOST_PILE);
-        assertTrue("Expected weapon-firing path or completed explode; sawWeapon=" + sawWeaponFiring, sawWeaponFiring
+        assertTrue(sawWeaponFiring
                 || (mine.getZone() == Zone.LOST_PILE || mine.getZone() == Zone.TOP_OF_LOST_PILE));
     }
     @Test
@@ -389,7 +391,7 @@ public class BuryingMinesTests {
 
         scn.StartGame();
         scn.MoveCardsToLocation(site, linLS);
-        // Keyword.MINE but Bill lock: buried Orbital = dud (reveal -> lost, no explode)
+        // Keyword.MINE but buried Orbital = dud (reveal -> lost, no explode)
         stackAsBuriedMine(scn, site, orbital);
         assertTrue(orbital.isBuriedMine());
         assertEquals(Zone.STACKED_FACE_DOWN, orbital.getZone());
@@ -436,5 +438,90 @@ public class BuryingMinesTests {
         assertFalse(seeker.isBuriedMine());
         assertEquals(Zone.TOP_OF_LOST_PILE, seeker.getZone());
         assertTrue(scn.CardsAtLocation(site, trooper, lin));
+    }
+
+    /**
+     * Three Tatooine exterior sites in a row; returns them left to right.
+     */
+    private List<PhysicalCard> threeExteriorSites(VirtualTableScenario scn) {
+        scn.MoveLocationToTable(scn.GetDSCard("lars"));
+        scn.MoveLocationToTable(scn.GetDSCard("jundland"));
+        List<PhysicalCard> sites = new ArrayList<>(scn.gameState().getLocationsInOrder());
+        sites.retainAll(Arrays.asList(scn.GetDSStartingLocation(), scn.GetDSCard("lars"), scn.GetDSCard("jundland")));
+        assertEquals(3, sites.size());
+        return sites;
+    }
+
+    @Test
+    public void BuryingMinesTrippedByCharacterMovingToTheSite() {
+        var scn = GetScenario();
+        var mine = scn.GetDSCard("infantryMine");
+        var trooper = scn.GetLSCard("trooper");
+
+        scn.StartGame();
+        var sites = threeExteriorSites(scn);
+        scn.MoveCardsToLocation((PhysicalCardImpl) sites.get(0), trooper);
+        stackAsBuriedMine(scn, (PhysicalCardImpl) sites.get(1), mine);
+
+        scn.SkipToLSTurn(Phase.MOVE);
+        scn.PrepareDSDestiny(7);
+        scn.LSMoveCard(trooper, (PhysicalCardImpl) sites.get(1));
+        scn.PassAllResponses();
+
+        assertTrue(scn.GetLSLostPile().contains(trooper));
+        assertTrue(scn.GetDSLostPile().contains(mine));
+    }
+
+    @Test
+    public void BuryingMinesTrippedByVehicleMovingAcrossTheSite() {
+        var scn = GetScenario();
+        var mine = scn.GetDSCard("vehicleMine");
+        var speeder = scn.GetLSCard("speeder");
+        var driver = scn.GetLSCard("trooper");
+
+        scn.StartGame();
+        var sites = threeExteriorSites(scn);
+        scn.MoveCardsToLocation((PhysicalCardImpl) sites.get(0), speeder);
+        scn.BoardAsPilot(speeder, driver);
+        scn.LSActivateForceCheat(3);
+        stackAsBuriedMine(scn, (PhysicalCardImpl) sites.get(1), mine);
+
+        scn.SkipToLSTurn(Phase.MOVE);
+        scn.PrepareDSDestiny(7);
+        scn.LSMoveCard(speeder, (PhysicalCardImpl) sites.get(2));
+        scn.PassAllResponses();
+        scn.LSChooseCard(driver);
+        scn.PassAllResponses();
+
+        //test1: the mine goes off as the speeder crosses the middle site
+        assertTrue(scn.GetDSLostPile().contains(mine));
+        assertTrue(scn.GetLSLostPile().contains(speeder));
+        //test2: the speeder never reaches the far site
+        assertFalse(scn.CardsAtLocation((PhysicalCardImpl) sites.get(2), driver)); //test2
+    }
+
+    @Test
+    public void BuryingMinesCannotDefuseWithoutForce() {
+        var scn = GetScenario();
+        var site = scn.GetDSStartingLocation();
+        var mine = scn.GetDSCard("infantryMine");
+        var dsTrooper = scn.GetDSCard("dsTrooper");
+
+        scn.StartGame();
+        scn.MoveCardsToLocation(site, scn.GetDSCard("lin"));
+        stackAsBuriedMine(scn, site, mine);
+        scn.MoveCardsToDSHand(dsTrooper);
+
+        scn.SkipToPhase(Phase.DEPLOY);
+        scn.DSUseForceCheat(scn.GetDSForcePileCount() - 1);
+        scn.PrepareDSDestiny(7);
+        scn.DSDeployCard(dsTrooper);
+        scn.DSChooseCard(site);
+        scn.PassAllResponses();
+
+        assertEquals(0, scn.GetDSForcePileCount());
+        assertFalse(scn.DSDecisionAvailable("Defuse buried mines"));
+        assertTrue(scn.GetDSLostPile().contains(mine));
+        assertTrue(scn.GetDSLostPile().contains(dsTrooper));
     }
 }

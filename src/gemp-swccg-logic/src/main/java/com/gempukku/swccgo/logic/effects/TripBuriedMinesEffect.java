@@ -89,6 +89,10 @@ public class TripBuriedMinesEffect extends AbstractSubActionEffect {
         if (stillBuried.isEmpty()) {
             return;
         }
+        if (game.getModifiersQuerying().getForceAvailableToUse(game.getGameState(), mineOwner) < 1) {
+            explodeOrLoseAll(game, subAction, stillBuried);
+            return;
+        }
         List<String> options = new ArrayList<String>();
         options.add("Do not defuse");
         for (PhysicalCard card : stillBuried) {
@@ -164,7 +168,7 @@ public class TripBuriedMinesEffect extends AbstractSubActionEffect {
                         boolean timer = "Timer Mine".equals(title);
                         boolean orbital = Title.Orbital_Mine.equals(title);
 
-                        // Bill lock: Orbital Mine buried = dud (reveal → lost, no explode)
+                        // Orbital Mine buried = dud (reveal → lost, no explode)
                         if (orbital) {
                             buried.setBuriedMine(false);
                             game.getGameState().sendMessage(GameUtils.getCardLink(buried) + " is a dud (Orbital Mine cannot be buried as a valid mine) and is lost");
@@ -172,7 +176,7 @@ public class TripBuriedMinesEffect extends AbstractSubActionEffect {
                             return;
                         }
 
-                        // Bill lock: Timer Mine buried explode
+                        // Timer Mine buried explode
                         if (timer) {
                             explodeBuriedTimerMine(game, subAction, buried);
                             return;
@@ -217,7 +221,7 @@ public class TripBuriedMinesEffect extends AbstractSubActionEffect {
         final String mineOwner = mine.getOwner();
         final String tripperOwner = _tripper.getOwner();
 
-        // Bill/AR: If YOU trip your own buried Timer Mine → simply discarded
+        // If YOU trip your own buried Timer Mine → simply discarded
         if (mineOwner.equals(tripperOwner)) {
             mine.setBuriedMine(false);
             game.getGameState().sendMessage(GameUtils.getCardLink(mine) + " is discarded (owner tripped own buried Timer Mine)");

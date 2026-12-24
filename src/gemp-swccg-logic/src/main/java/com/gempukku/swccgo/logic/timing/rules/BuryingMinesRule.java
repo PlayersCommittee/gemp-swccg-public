@@ -18,10 +18,8 @@ import com.gempukku.swccgo.common.Zone;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Appendix C Mining Droid Rules — Burying Mines:
@@ -55,10 +53,11 @@ public class BuryingMinesRule implements Rule {
                             }
                         }
 
-                        // Move to / across site
+                        // Move to or across site
                         if (effectResult instanceof MovedResult) {
                             MovedResult movedResult = (MovedResult) effectResult;
-                            if (!movedResult.isMoveComplete()) {
+                            // Movement by landspeed emits a result for each site along the way, so a site moved across trips too
+                            if (!movedResult.isMoveComplete() && !(effectResult instanceof MovedUsingLandspeedResult)) {
                                 return actions;
                             }
                             Collection<PhysicalCard> movedCards = Filters.filter(movedResult.getMovedCards(), game, tripperFilter);
@@ -66,31 +65,9 @@ public class BuryingMinesRule implements Rule {
                                 return actions;
                             }
 
-                            Set<PhysicalCard> sitesToTrip = new HashSet<PhysicalCard>();
                             PhysicalCard to = movedResult.getMovedTo();
                             if (to != null && Filters.site.accepts(game, to)) {
-                                sitesToTrip.add(to);
-                            }
-                            // Across: landspeed path sites (excluding origin)
-                            if (effectResult instanceof MovedUsingLandspeedResult) {
-                                Collection<PhysicalCard> path = ((MovedUsingLandspeedResult) effectResult).getLocationsAlongPath();
-                                if (path != null) {
-                                    for (PhysicalCard loc : path) {
-                                        if (loc != null && Filters.site.accepts(game, loc) && (to == null || loc.getCardId() != to.getCardId())) {
-                                            // path typically includes from; skip from
-                                            PhysicalCard from = movedResult.getMovedFrom();
-                                            if (from == null || loc.getCardId() != from.getCardId()) {
-                                                sitesToTrip.add(loc);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            for (PhysicalCard site : sitesToTrip) {
-                                // One tripper for targeting: prefer first moved card present at site after move
-                                PhysicalCard tripper = movedCards.iterator().next();
-                                addTripAction(game, actions, site, tripper);
+                                addTripAction(game, actions, to, movedCards.iterator().next());
                             }
                         }
 
