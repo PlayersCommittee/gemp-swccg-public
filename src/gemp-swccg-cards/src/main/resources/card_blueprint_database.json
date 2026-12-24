@@ -116038,7 +116038,7 @@
     "slug": "im4-099-eyeemmfour",
     "slugWithSetName": "im4-099-eyeemmfour-special-edition",
     "side": "DARK",
-    "uniqueness": "UNIQUE",
+    "uniqueness": "UNRESTRICTED",
     "expansionSet": "SPECIAL_EDITION",
     "rarity": "F",
     "cardCategory": "CHARACTER",
@@ -116046,7 +116046,7 @@
       "DROID"
     ],
     "lore": "Imperial Mark IV Patrol Droid. Identifies criminal activity and transmits information to local authorities. Monitors random comm signals for illegal activity.",
-    "gameText": "Whenever opponent Force drains at same or adjacent site, may deploy up to four troopers there as a 'react'. When IM4 is present with your trooper, Rebels are deploy +2 to same site and opponent may not 'react' to or from same site.",
+    "gameText": "Whenever opponent Force drains at same or adjacent site, may deploy up to four troopers there as a 'react.' When IM4 is present with your trooper, Rebels are deploy +2 to same site and opponent may not 'react' to or from same site.",
     "deployCost": 1,
     "destiny": 4,
     "power": 0,
