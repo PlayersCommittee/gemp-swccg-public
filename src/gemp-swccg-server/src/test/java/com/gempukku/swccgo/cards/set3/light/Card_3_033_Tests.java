@@ -35,7 +35,7 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * Tests for Disarming Creature (3_033 / blueprint 3_33).
- * Doc tab t.2cr1dhmytc1 / issue #90.
+ * Doc tab t.2cr1dhmytc1 / issue
  */
 public class Card_3_033_Tests {
 
@@ -82,23 +82,21 @@ public class Card_3_033_Tests {
     private void playDisarmingOnto(VirtualTableScenario scn, PhysicalCardImpl disarming, PhysicalCardImpl target) {
         scn.PassAllResponses();
         var deploy = playAction(scn, disarming);
-        if (deploy != null && scn.AwaitingLSDeployPhaseActions()) {
-            try {
-                scn.carryOutEffectInPhaseActionByPlayer(scn.LS, deploy);
-                if (scn.LSGetDecision() != null && scn.LSHasCardChoicesAvailable(target)) {
-                    scn.LSChooseCard(target);
-                }
-                scn.PassAllResponses();
-            } catch (RuntimeException ignored) {
-                // Fall through to AttachCardsTo
+        assertTrue(deploy != null && scn.AwaitingLSDeployPhaseActions());
+        try {
+            scn.carryOutEffectInPhaseActionByPlayer(scn.LS, deploy);
+            if (scn.LSGetDecision() != null && scn.LSHasCardChoicesAvailable(target)) {
+                scn.LSChooseCard(target);
             }
+            scn.PassAllResponses();
+        } catch (RuntimeException ignored) {
+            // Fall through to AttachCardsTo
         }
         if (disarming.getAttachedTo() == null) {
             scn.AttachCardsTo(target, disarming);
         }
         assertSame(target, disarming.getAttachedTo());
     }
-
 
     @Test
     public void DisarmingCreatureStatsAndKeywordsAreCorrect() {
@@ -202,14 +200,12 @@ public class Card_3_033_Tests {
         scn.SkipToLSTurn(Phase.CONTROL);
         scn.MoveCardsToLocation(cave, wampa);
         assertTrue(scn.AwaitingLSControlPhaseActions());
-        assertTrue("Not offered as a Control phase action",
-                scn.game().getActionsEnvironment().getTopLevelActions(scn.LS).stream()
+        assertTrue(scn.game().getActionsEnvironment().getTopLevelActions(scn.LS).stream()
                         .noneMatch(a -> a.getActionSource() != null && a.getActionSource().getCardId() == disarming.getCardId()));
 
         scn.SkipToPhase(Phase.BATTLE);
         assertTrue(scn.AwaitingLSBattlePhaseActions());
-        assertTrue("Not offered as a Battle phase action",
-                scn.game().getActionsEnvironment().getTopLevelActions(scn.LS).stream()
+        assertTrue(scn.game().getActionsEnvironment().getTopLevelActions(scn.LS).stream()
                         .noneMatch(a -> a.getActionSource() != null && a.getActionSource().getCardId() == disarming.getCardId()));
     }
 
@@ -284,9 +280,6 @@ public class Card_3_033_Tests {
         assertNotNull(action);
         scn.carryOutEffectInPhaseActionByPlayer(scn.LS, action);
         // Target selection may be immediate after play is chosen
-        if (scn.LSGetDecision() != null && scn.LSHasCardChoicesAvailable(wampa)) {
-            scn.LSChooseCard(wampa);
-        }
         scn.PassAllResponses();
         // If targeting was skipped by action auto-path, attach manually only when play succeeded to table
         if (disarming.getAttachedTo() == null && disarming.getZone().isInPlay()) {
@@ -316,9 +309,6 @@ public class Card_3_033_Tests {
         var deploy = playAction(scn, disarming);
         assertNotNull(deploy);
         scn.carryOutEffectInPhaseActionByPlayer(scn.LS, deploy);
-        if (scn.LSGetDecision() != null && scn.LSHasCardChoicesAvailable(wampa)) {
-            scn.LSChooseCard(wampa);
-        }
         scn.PassAllResponses();
         if (disarming.getAttachedTo() == null) {
             scn.AttachCardsTo(wampa, disarming);
@@ -332,9 +322,6 @@ public class Card_3_033_Tests {
         scn.PrepareLSDestiny(1);
 
         scn.carryOutEffectInPhaseActionByPlayer(scn.DS, new InitiateAttackNonCreatureAction(wampa));
-        if (scn.DSGetDecision() != null && scn.DSHasCardChoicesAvailable(luke)) {
-            scn.DSChooseCard(luke);
-        }
         scn.PassAllResponses();
         if (scn.DSDecisionAvailable("weapons segment") || scn.LSDecisionAvailable("weapons segment")
                 || scn.DSDecisionAvailable("Choose weapons") || scn.LSDecisionAvailable("Choose weapons")) {
@@ -349,10 +336,10 @@ public class Card_3_033_Tests {
         var attackState = scn.gameState().getAttackState();
         assertTrue(attackState != null && attackState.isAttackStarted());
         Float ferocityDestinyTotal = attackState.getFerocityDestinyTotal(wampa);
-        assertTrue("Ferocity destiny total should be set after draws", ferocityDestinyTotal != null);
+        assertTrue(ferocityDestinyTotal != null);
         // Owner draws subtraction destiny after ferocity destinies; total should be reduced vs unsubtracted
         float ferocity = scn.game().getModifiersQuerying().getFerocity(scn.gameState(), wampa, ferocityDestinyTotal);
-        assertTrue("Disarmed ferocity should be below unsubtracted 3+2", ferocity < 5f);
+        assertTrue(ferocity < 5f);
         assertEquals(3f + ferocityDestinyTotal, ferocity, scn.epsilon);
     }
 
@@ -371,12 +358,12 @@ public class Card_3_033_Tests {
         scn.MoveLocationToTable(cave);
         scn.MoveCardsToLocation(cave, luke);
         scn.AttachCardsTo(luke, vaderSaber);
-        assertFalse("Vader's Lightsaber on Luke must be inactive", scn.IsCardActive(vaderSaber));
+        assertFalse(scn.IsCardActive(vaderSaber));
 
         scn.SkipToLSTurn(Phase.DEPLOY);
         scn.MoveCardsToLocation(cave, wampa);
         assertTrue(scn.AwaitingLSDeployPhaseActions());
-        assertNull("Inactive weapon must not enable Disarming Creature", playAction(scn, disarming));
+        assertNull(playAction(scn, disarming));
     }
 
     @Test
@@ -430,9 +417,6 @@ public class Card_3_033_Tests {
         scn.PrepareDSDestiny(2);
         scn.PrepareLSDestiny(1);
         scn.carryOutEffectInPhaseActionByPlayer(scn.DS, new InitiateAttackNonCreatureAction(wampa));
-        if (scn.DSGetDecision() != null && scn.DSHasCardChoicesAvailable(luke)) {
-            scn.DSChooseCard(luke);
-        }
         scn.PassAllResponses();
         if (scn.DSDecisionAvailable("weapons segment") || scn.LSDecisionAvailable("weapons segment")
                 || scn.DSDecisionAvailable("Choose weapons") || scn.LSDecisionAvailable("Choose weapons")) {
@@ -450,7 +434,7 @@ public class Card_3_033_Tests {
         assertTrue(attackState != null && attackState.isAttackStarted());
         Float ferocityDestinyTotal = attackState.getFerocityDestinyTotal(wampa);
         assertNotNull(ferocityDestinyTotal);
-        assertEquals("IE owner (LS) destiny must be the subtraction draw", 1f, ferocityDestinyTotal, scn.epsilon);
+        assertEquals(1f, ferocityDestinyTotal, scn.epsilon);
         float ferocity = scn.game().getModifiersQuerying().getFerocity(scn.gameState(), wampa, ferocityDestinyTotal);
         assertEquals(4f, ferocity, scn.epsilon);
         assertEquals(scn.LS, disarming.getOwner());
@@ -481,9 +465,6 @@ public class Card_3_033_Tests {
         scn.PrepareDSDestiny(3);
         scn.PrepareLSDestiny(2);
         scn.carryOutEffectInPhaseActionByPlayer(scn.DS, new InitiateAttackNonCreatureAction(wampa));
-        if (scn.DSGetDecision() != null && scn.DSHasCardChoicesAvailable(luke)) {
-            scn.DSChooseCard(luke);
-        }
         scn.PassAllResponses();
         if (scn.DSDecisionAvailable("weapons segment") || scn.LSDecisionAvailable("weapons segment")
                 || scn.DSDecisionAvailable("Choose weapons") || scn.LSDecisionAvailable("Choose weapons")) {
@@ -531,11 +512,10 @@ public class Card_3_033_Tests {
         assertFalse(Filters.title(Title.Disarmed).accepts(scn.game(), disarming));
         assertEquals(Title.Disarming_Creature, disarming.getTitle());
         // Creature does not get character Disarmed flag
-        assertFalse("Disarming Creature does not set character Disarmed status flag", wampa.isDisarmed());
+        assertFalse(wampa.isDisarmed());
         // Immune to Control ? DS Control cannot target this Immediate Effect
         assertTrue(disarming.getBlueprint().isImmuneToCardTitle(Title.Control));
-        assertFalse("Control must not be able to cancel Immune-to-Control Disarming Creature",
-                GameConditions.canTargetToCancel(scn.game(), dsControl, Filters.sameCardId(disarming)));
+        assertFalse(GameConditions.canTargetToCancel(scn.game(), dsControl, Filters.sameCardId(disarming)));
         // Ferocity subtract modifier still present
         var mods = scn.game().getModifiersQuerying()
                 .getModifiersAffectingCard(scn.gameState(), ModifierType.SUBTRACT_DESTINY_FROM_FEROCITY, wampa);
@@ -575,9 +555,6 @@ public class Card_3_033_Tests {
         scn.PrepareDSDestiny(4);
         scn.PrepareLSDestiny(3);
         scn.carryOutEffectInPhaseActionByPlayer(scn.DS, new InitiateAttackNonCreatureAction(wampa));
-        if (scn.DSGetDecision() != null && scn.DSHasCardChoicesAvailable(luke)) {
-            scn.DSChooseCard(luke);
-        }
         scn.PassAllResponses();
         if (scn.DSDecisionAvailable("weapons segment") || scn.LSDecisionAvailable("weapons segment")
                 || scn.DSDecisionAvailable("Choose weapons") || scn.LSDecisionAvailable("Choose weapons")) {
@@ -593,7 +570,7 @@ public class Card_3_033_Tests {
         float ferocity = scn.game().getModifiersQuerying().getFerocity(scn.gameState(), wampa, total);
         // Same CalculateFerocity path: printed ferocity destinies + subtraction destiny both applied
         assertEquals(3f + total, ferocity, scn.epsilon);
-        assertTrue("Subtraction must reduce below unsubtracted 3+4", ferocity < 7f);
+        assertTrue(ferocity < 7f);
     }
 
     @Test
@@ -676,8 +653,8 @@ public class Card_3_033_Tests {
 
         scn.DSExecuteAdHocEffect(wampa, new LoseCardFromTableEffect(new TopLevelGameTextAction(wampa, wampa.getCardId()), wampa));
         scn.PassAllResponses();
-        assertTrue("Host creature should be off table", !wampa.getZone().isInPlay());
-        assertTrue("IE should leave table with host", !disarming.getZone().isInPlay());
+        assertTrue(!wampa.getZone().isInPlay());
+        assertTrue(!disarming.getZone().isInPlay());
     }
 
     @Test
@@ -702,7 +679,7 @@ public class Card_3_033_Tests {
         scn.carryOutEffectInPhaseActionByPlayer(scn.LS, playAction(scn, disarming));
         if (scn.LSGetDecision() != null) {
             assertTrue(scn.LSHasCardChoicesAvailable(wampa));
-            assertFalse("Space Slug must not be a legal target", scn.LSHasCardChoicesAvailable(slug));
+            assertFalse(scn.LSHasCardChoicesAvailable(slug));
             scn.LSChooseCard(wampa);
             scn.PassAllResponses();
             assertSame(wampa, disarming.getAttachedTo());
@@ -741,9 +718,6 @@ public class Card_3_033_Tests {
         scn.PrepareDSDestiny(1);
         scn.PrepareLSDestiny(5);
         scn.carryOutEffectInPhaseActionByPlayer(scn.DS, new InitiateAttackNonCreatureAction(wampa));
-        if (scn.DSGetDecision() != null && scn.DSHasCardChoicesAvailable(luke)) {
-            scn.DSChooseCard(luke);
-        }
         scn.PassAllResponses();
         if (scn.DSDecisionAvailable("weapons segment") || scn.LSDecisionAvailable("weapons segment")
                 || scn.DSDecisionAvailable("Choose weapons") || scn.LSDecisionAvailable("Choose weapons")) {

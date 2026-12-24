@@ -30,7 +30,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Tests for Yaggle Gakkle (3_142). Issue #97.
+ * Tests for Yaggle Gakkle (3_142). Issue
  * Uses shared CalculateFerocityEffect (destinies + Disarming subtract + modifiers).
  * Ferocity bonus is card-local cumulative FerocityModifier; no attack-react path.
  */
@@ -71,7 +71,6 @@ public class Card_3_142_Tests {
                 VirtualTableScenario.Open
         );
     }
-
 
     protected VirtualTableScenario GetEopieScenario() {
         return new VirtualTableScenario(
@@ -200,7 +199,7 @@ public class Card_3_142_Tests {
         scn.MoveCardsToLocation(ridge, tauntaun);
         scn.MoveCardsToLocation(cave, wampa);
         goToDSControl(scn);
-        assertFalse("Separated vehicle/creature must not allow play", scn.DSCardPlayAvailable(yaggle));
+        assertFalse(scn.DSCardPlayAvailable(yaggle));
         // Positive same-site eligibility covered by eat/cumulative tests.
     }
 
@@ -220,8 +219,8 @@ public class Card_3_142_Tests {
         goToDSControl(scn);
         assertTrue(scn.DSCardPlayAvailable(yaggle));
         scn.DSPlayCard(yaggle);
-        assertTrue("LS creature vehicle targetable", scn.DSHasCardChoiceAvailable(tauntaun));
-        assertTrue("DS creature vehicle targetable", scn.DSHasCardChoiceAvailable(bantha));
+        assertTrue(scn.DSHasCardChoiceAvailable(tauntaun));
+        assertTrue(scn.DSHasCardChoiceAvailable(bantha));
         scn.DSChooseCard(bantha);
         scn.DSChooseCard(wampa);
         scn.PassAllResponses();
@@ -397,15 +396,11 @@ public class Card_3_142_Tests {
         scn.PassDestinyDrawResponses();
 
         // EatenResult optional window first (no actions); then About-to-be-lost Jump off
-        if (scn.LSDecisionAvailable("EATEN") || scn.DSDecisionAvailable("EATEN")) {
-            scn.PassResponses("EATEN");
-        }
+        assertTrue(scn.LSDecisionAvailable("EATEN") || scn.DSDecisionAvailable("EATEN"));
+        scn.PassResponses("EATEN");
         assertTrue(scn.LSDecisionAvailable("Optional") || scn.LSDecisionAvailable("Jump") || scn.LSDecisionAvailable("ABOUT_TO"));
         scn.LSChooseAction("Jump off");
         scn.PassAllResponses();
-        if (scn.LSDecisionAvailable("Lost Pile") || scn.DSDecisionAvailable("Lost Pile")) {
-            scn.PassResponses("Lost Pile");
-        }
         scn.PassAllResponses();
 
         assertEquals(Zone.TOP_OF_LOST_PILE, tauntaun.getZone());
@@ -473,13 +468,10 @@ public class Card_3_142_Tests {
         assertTrue(scn.DSCardPlayAvailable(skull));
         scn.DSPlayCard(skull, "Take card into hand from Reserve Deck");
         scn.PassAllResponses();
-        if (scn.DSHasCardChoiceAvailable(yaggle)) {
-            scn.DSChooseCard(yaggle);
-            scn.PassAllResponses();
-        }
+        scn.DSChooseCard(yaggle);
+        scn.PassAllResponses();
         assertEquals(Zone.HAND, yaggle.getZone());
     }
-
 
     private PlayCardAction playAction(VirtualTableScenario scn, PhysicalCardImpl card) {
         return card.getBlueprint().getPlayCardAction(
@@ -489,15 +481,11 @@ public class Card_3_142_Tests {
     private void playDisarmingOnto(VirtualTableScenario scn, PhysicalCardImpl disarming, PhysicalCardImpl target) {
         scn.PassAllResponses();
         var deploy = playAction(scn, disarming);
-        if (deploy != null && scn.AwaitingLSDeployPhaseActions()) {
-            try {
-                scn.carryOutEffectInPhaseActionByPlayer(scn.LS, deploy);
-                if (scn.LSGetDecision() != null && scn.LSHasCardChoicesAvailable(target)) {
-                    scn.LSChooseCard(target);
-                }
-                scn.PassAllResponses();
-            } catch (RuntimeException ignored) {
-            }
+        assertTrue(deploy != null && scn.AwaitingLSDeployPhaseActions());
+        try {
+            scn.carryOutEffectInPhaseActionByPlayer(scn.LS, deploy);
+            scn.PassAllResponses();
+        } catch (RuntimeException ignored) {
         }
         if (disarming.getAttachedTo() == null) {
             scn.AttachCardsTo(target, disarming);
@@ -522,15 +510,14 @@ public class Card_3_142_Tests {
         scn.MoveCardsToLocation(cave, tauntaun, tauntaun2, wampa);
         goToDSControl(scn);
 
-        assertTrue("Both copies available same control phase", scn.DSCardPlayAvailable(yaggle));
-        assertTrue("Both copies available same control phase", scn.DSCardPlayAvailable(yaggle2));
+        assertTrue(scn.DSCardPlayAvailable(yaggle));
+        assertTrue(scn.DSCardPlayAvailable(yaggle2));
 
         scn.PrepareDSDestiny(2);
         playYaggle(scn, yaggle, tauntaun, wampa);
         scn.PassDestinyDrawResponses();
-        if (scn.LSDecisionAvailable("EATEN") || scn.DSDecisionAvailable("EATEN")) {
-            scn.PassResponses("EATEN");
-        }
+        assertTrue(scn.LSDecisionAvailable("EATEN") || scn.DSDecisionAvailable("EATEN"));
+        scn.PassResponses("EATEN");
         // Drain response windows without skipping the rest of the control phase
         for (int i = 0; i < 30 && !scn.AwaitingDSControlPhaseActions(); i++) {
             if (scn.LSGetDecision() != null) {
@@ -746,17 +733,9 @@ public class Card_3_142_Tests {
 
         // Sense as cancel response while interrupt is being played
         assertTrue(scn.LSCardPlayAvailable(sense) || scn.LSDecisionAvailable("Optional") || scn.LSGetDecision() != null);
-        if (scn.LSCardPlayAvailable(sense)) {
-            scn.LSPlayCard(sense);
-        } else {
-            scn.LSChooseAction("cancel");
-            if (scn.LSHasCardChoicesAvailable(sense)) {
-                scn.LSChooseCard(sense);
-            }
-        }
-        if (scn.LSHasCardChoicesAvailable(luke)) {
-            scn.LSChooseCard(luke);
-        }
+        assertTrue(scn.LSCardPlayAvailable(sense));
+        scn.LSPlayCard(sense);
+        scn.LSChooseCard(luke);
         scn.PrepareLSDestiny(1);
         scn.PassAllResponses();
         scn.PassDestinyDrawResponses();
@@ -819,9 +798,8 @@ public class Card_3_142_Tests {
         scn.PrepareDSDestiny(2);
         playYaggle(scn, yaggle, tauntaun, wampa);
         scn.PassDestinyDrawResponses();
-        if (scn.LSDecisionAvailable("EATEN") || scn.DSDecisionAvailable("EATEN")) {
-            scn.PassResponses("EATEN");
-        }
+        assertTrue(scn.LSDecisionAvailable("EATEN") || scn.DSDecisionAvailable("EATEN"));
+        scn.PassResponses("EATEN");
         for (int i = 0; i < 30 && !scn.AwaitingDSControlPhaseActions(); i++) {
             if (scn.LSGetDecision() != null) {
                 scn.LSPass();
@@ -840,9 +818,6 @@ public class Card_3_142_Tests {
         scn.DSActivateForceCheat(3);
         scn.PrepareDSDestiny(1);
         scn.carryOutEffectInPhaseActionByPlayer(scn.DS, new InitiateAttackNonCreatureAction(wampa));
-        if (scn.DSGetDecision() != null && scn.DSHasCardChoicesAvailable(luke)) {
-            scn.DSChooseCard(luke);
-        }
         scn.PassAllResponses();
         if (scn.DSDecisionAvailable("weapons segment") || scn.LSDecisionAvailable("weapons segment")
                 || scn.DSDecisionAvailable("Choose weapons") || scn.LSDecisionAvailable("Choose weapons")) {
@@ -878,9 +853,8 @@ public class Card_3_142_Tests {
         scn.PrepareDSDestiny(2);
         playYaggle(scn, yaggle, tauntaun, wampa);
         scn.PassDestinyDrawResponses();
-        if (scn.LSDecisionAvailable("EATEN") || scn.DSDecisionAvailable("EATEN")) {
-            scn.PassResponses("EATEN");
-        }
+        assertTrue(scn.LSDecisionAvailable("EATEN") || scn.DSDecisionAvailable("EATEN"));
+        scn.PassResponses("EATEN");
         scn.PassAllResponses();
 
         assertEquals(Zone.TOP_OF_LOST_PILE, tauntaun.getZone());
@@ -910,7 +884,7 @@ public class Card_3_142_Tests {
         playYaggle(scn, yaggle, eopie, bubo);
         scn.PassAllResponses();
 
-        assertEquals("No ferocity destiny cards drawn for fixed-ferocity Bubo", dsReserveBefore, scn.GetDSReserveDeck().size());
+        assertEquals(dsReserveBefore, scn.GetDSReserveDeck().size());
         assertEquals(Zone.AT_LOCATION, eopie.getZone());
         assertEquals(4f, scn.game().getModifiersQuerying().getFerocity(scn.gameState(), bubo, null), scn.epsilon);
     }
@@ -939,7 +913,7 @@ public class Card_3_142_Tests {
         scn.PassDestinyDrawResponses();
         scn.PassAllResponses();
 
-        assertEquals("Krayt draws two ferocity destinies on shared CalculateFerocity path", dsReserveBefore - 2, scn.GetDSReserveDeck().size());
+        assertEquals(dsReserveBefore - 2, scn.GetDSReserveDeck().size());
         // 6 + 1 + 2 = 9 > Eopie threshold 4
         assertEquals(Zone.TOP_OF_LOST_PILE, eopie.getZone());
         // After eat: base 6 + cumulative +2 (destiny total not retained on query with 0f)
@@ -978,9 +952,6 @@ public class Card_3_142_Tests {
         playYaggle(scn, yaggle, eopie, krayt);
         scn.PassDestinyDrawResponses();
         scn.PassDestinyDrawResponses();
-        if (scn.LSDecisionAvailable("EATEN") || scn.DSDecisionAvailable("EATEN")) {
-            scn.PassResponses("EATEN");
-        }
         for (int i = 0; i < 30 && !scn.AwaitingDSControlPhaseActions(); i++) {
             if (scn.LSGetDecision() != null) {
                 scn.LSPass();
@@ -1010,8 +981,8 @@ public class Card_3_142_Tests {
         scn.PassDestinyDrawResponses();
         scn.PassAllResponses();
 
-        assertEquals("Two positive ferocity destiny draws", dsReserveBefore - 2, scn.GetDSReserveDeck().size());
-        assertEquals("One negative Disarming destiny draw", lsReserveBefore - 1, scn.GetLSReserveDeck().size());
+        assertEquals(dsReserveBefore - 2, scn.GetDSReserveDeck().size());
+        assertEquals(lsReserveBefore - 1, scn.GetLSReserveDeck().size());
         assertEquals(Zone.TOP_OF_LOST_PILE, eopie2.getZone());
         assertEquals(10f, scn.game().getModifiersQuerying().getFerocity(scn.gameState(), krayt, 0f), scn.epsilon);
         assertFalse(scn.game().getModifiersQuerying()
