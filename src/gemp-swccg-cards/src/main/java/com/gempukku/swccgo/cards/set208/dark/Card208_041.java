@@ -45,7 +45,7 @@ public class Card208_041 extends AbstractNormalEffect {
         addIcons(Icon.SPECIAL_EDITION, Icon.VIRTUAL_SET_8);
         addKeywords(Keyword.BOUNTY, Keyword.DEPLOYS_ON_CHARACTERS);
     }
-    
+
     @Override
     protected Filter getGameTextValidDeployTargetFilter(SwccgGame game, PhysicalCard self, PlayCardOptionId playCardOptionId, boolean asReact) {
         return Filters.Imperial_leader;
