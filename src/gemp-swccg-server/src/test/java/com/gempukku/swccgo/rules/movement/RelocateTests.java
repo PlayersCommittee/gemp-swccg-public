@@ -154,6 +154,8 @@ public class RelocateTests {
 
         assertTrue(scn.LSCardPlayAvailable(alternatives, "Relocate characters to docking bay"));
         scn.LSPlayCard(alternatives, "Relocate characters to docking bay");
+        scn.LSChooseCard(falcon);
+        scn.LSChooseCard(dockingBay);
         scn.PassAllResponses();
 
         assertAtLocation(dockingBay, luke);
