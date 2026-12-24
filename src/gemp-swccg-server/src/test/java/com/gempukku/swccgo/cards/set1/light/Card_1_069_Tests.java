@@ -408,7 +408,7 @@ public class Card_1_069_Tests {
 
 	@Test
 	public void YerkaMigCanShuttleToCapitalWithPassengerCapacity() {
-		// #1013: move-like-a-character cards should get shuttle actions when destination has passenger capacity
+		// move-like-a-character cards should get shuttle actions when destination has passenger capacity
 		// (even if that capacity is currently occupied)
 		var scn = GetScenario();
 
@@ -455,7 +455,7 @@ public class Card_1_069_Tests {
 
 	@Test
 	public void AllMyUrchinsCanShuttleToCapitalWithPassengerCapacity() {
-		// #1013 coverage for non-Utinni move-like-a-character card
+		// for non-Utinni move-like-a-character card
 		var scn = GetScenario();
 
 		var urchins = scn.GetLSCard("urchins");
@@ -493,7 +493,7 @@ public class Card_1_069_Tests {
 
 	@Test
 	public void YerkaMigCanTransferBetweenDockedStarshipsAsPassenger() {
-		// #1013: real ship-dock transfer path for moves-like-a-character (passenger capacity may be occupied)
+		// real ship-dock transfer path for moves-like-a-character (passenger capacity may be occupied)
 		var scn = GetScenario();
 
 		var yerka = scn.GetLSCard("yerka");
