@@ -28,10 +28,6 @@ import java.util.List;
 import static com.gempukku.swccgo.framework.Assertions.assertInHand;
 import static org.junit.Assert.*;
 
-/**
- * Tests for Heart Of The Chasm (5_143).
- * Relies on RearrangeSites helper from #1017.
- */
 public class Card_5_143_Tests {
 
     private static final String REARRANGE_TEXT = "Rearrange interior Cloud City sites";
@@ -39,26 +35,25 @@ public class Card_5_143_Tests {
 
     private HashMap<String, String> lsCards() {
         return new HashMap<>() {{
-            put("off-the-edge", "5_59"); // Off The Edge
-            put("skywalkers", "1_110"); // Skywalkers
-            put("sense", "12_68"); // Sense (Light Lost)
-            put("platform-327", "5_83"); // Cloud City: Platform 327 (Docking Bay)
+            put("off-the-edge", "5_59");
+                    put("luke", "1_19");
+            put("platform-327", "5_83");
         }};
     }
 
     private HashMap<String, String> dsCards() {
         return new HashMap<>() {{
-            put("heart", "5_143"); // Heart Of The Chasm
-            put("chamber", "5_166"); // Cloud City: Carbonite Chamber
-            put("dining", "5_168"); // Cloud City: Dining Room
-            put("corridor", "5_171"); // Cloud City: Lower Corridor
-            put("plaza", "5_173"); // Cloud City: Upper Plaza Corridor
-            put("east-platform", "5_169"); // Cloud City: East Platform (Docking Bay)
-            put("bespin", "5_164"); // Bespin system
-            put("weather-vane", "5_127"); // Weather Vane
-            put("bewil", "5_92"); // Captain Bewil
-            put("ds-corridor", "1_284"); // Death Star: Detention Block Corridor
-            put("expand", "1_215"); // Expand The Empire (BETWEEN_SITES dummy)
+            put("heart", "5_143");
+            put("chamber", "5_166");
+            put("dining", "5_168");
+            put("corridor", "5_171");
+            put("plaza", "5_173");
+            put("east-platform", "5_169");
+            put("bespin", "5_164");
+            put("weather-vane", "5_127");
+            put("bewil", "5_92");
+            put("ds-corridor", "1_284");
+            put("expand", "1_215");
         }};
     }
 
@@ -302,23 +297,31 @@ public class Card_5_143_Tests {
     }
 
     @Test
-    public void HeartOfTheChasmCancelOffTheEdgeWiringIsAsserted() {
-        // Interactive Off The Edge / Sense / Skywalkers response windows are brittle in VTS;
-        // assert cancel filter wiring (known gap: full interactive cancel).
+    public void HeartOfTheChasmCancelsOffTheEdgeBeingPlayed() {
         var scn = GetScenario();
         var heart = scn.GetDSCard("heart");
         var offTheEdge = scn.GetLSCard("off-the-edge");
-        var skywalkers = scn.GetLSCard("skywalkers");
-        var sense = scn.GetLSCard("sense");
+        var luke = scn.GetLSCard("luke");
+        var dining = scn.GetDSCard("dining");
 
         scn.StartGame();
+        scn.MoveLocationToTable(dining);
+        scn.MoveCardsToLocation(dining, luke);
+        scn.MoveCardsToDSHand(heart);
+        scn.MoveCardsToLSHand(offTheEdge);
+        scn.SkipToLSTurn(Phase.CONTROL);
 
-        assertEquals("Off The Edge", offTheEdge.getBlueprint().getTitle());
-        assertEquals("Skywalkers", skywalkers.getBlueprint().getTitle());
-        assertEquals("Sense", sense.getBlueprint().getTitle());
-        assertTrue(Filters.Heart_Of_The_Chasm.accepts(scn.game(), heart));
-        assertTrue(Filters.Off_The_Edge.accepts(scn.game(), offTheEdge));
-        assertEquals(CardSubtype.LOST, heart.getBlueprint().getCardSubtype());
+        int lifeForce = scn.GetLSLifeForceRemaining();
+        scn.LSPlayCard(offTheEdge);
+        scn.LSChooseCard(luke);
+        assertTrue(scn.DSCardPlayAvailable(heart));
+        scn.DSPlayCard(heart);
+        scn.PassAllResponses();
+
+        assertInLostPile(offTheEdge);
+        assertInLostPile(heart);
+        assertEquals(lifeForce, scn.GetLSLifeForceRemaining());
+        assertTrue(scn.CardsAtLocation(dining, luke));
     }
 
     @Test
@@ -344,18 +347,23 @@ public class Card_5_143_Tests {
     }
 
     @Test
-    public void HeartOfTheChasmMatchesCaptainBewilUploadFilter() {
-        // Doc: Captain Bewil can pull Heart Of The Chasm. Filter wiring; full upload interactive is known gap.
+    public void HeartOfTheChasmMayBeTakenIntoHandByCaptainBewil() {
         var scn = GetScenario();
         var heart = scn.GetDSCard("heart");
         var bewil = scn.GetDSCard("bewil");
+        var dining = scn.GetDSCard("dining");
 
         scn.StartGame();
-
-        assertEquals("Captain Bewil", bewil.getBlueprint().getTitle());
-        assertTrue(Filters.Heart_Of_The_Chasm.accepts(scn.game(), heart));
-        assertTrue(Filters.or(Filters.Laser_Gate, Filters.Heart_Of_The_Chasm, Filters.Rite_Of_Passage)
-                .accepts(scn.game(), heart));
+        scn.MoveLocationToTable(dining);
+        scn.MoveCardsToLocation(dining, bewil);
+        scn.SkipToDSTurn(Phase.CONTROL);
+        scn.MoveCardsToTopOfDSReserveDeck(heart);
+        scn.DSUseCardAction(bewil, "Take card into hand from Reserve Deck");
+        scn.PassAllResponses();
+        assertTrue(scn.DSHasCardChoicesAvailable(heart));
+        scn.DSChooseCard(heart);
+        scn.PassAllResponses();
+        assertInHand(heart);
     }
 
     @Test
