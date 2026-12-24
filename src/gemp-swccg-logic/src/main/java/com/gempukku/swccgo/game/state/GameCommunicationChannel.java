@@ -61,9 +61,8 @@ public class GameCommunicationChannel implements GameStateListener, LongPollable
         }
     }
 
-
-    private boolean alwaysShowCardFront(PhysicalCard card, GameState gameState) {
-        return GameUtils.canExamineFaceDownStackedCard(gameState, _self, card);
+    private boolean alwaysShowCardFront(PhysicalCard card) {
+        return GameUtils.canExamineFaceDownStackedCard(_self, card);
     }
 
     private int[] getCardIds(Collection<PhysicalCard> cards) {
@@ -84,13 +83,13 @@ public class GameCommunicationChannel implements GameStateListener, LongPollable
     @Override
     public void cardCreated(PhysicalCard card, GameState gameState, boolean restoreSnapshot) {
         if (!card.isNotShownOnUserInterface() && (card.getZone().isPublic() || (card.getZone().isVisibleByOwner() && card.getOwner().equals(_self))))
-            appendEvent(new GameEvent(restoreSnapshot ? PCIPAR : PCIP).card(card, gameState, alwaysShowCardFront(card, gameState)));
+            appendEvent(new GameEvent(restoreSnapshot ? PCIPAR : PCIP).card(card, gameState, alwaysShowCardFront(card)));
     }
 
     @Override
     public void cardReplaced(PhysicalCard card, GameState gameState) {
         if (!card.isNotShownOnUserInterface() && (card.getZone().isPublic() || (card.getZone().isVisibleByOwner() && card.getOwner().equals(_self))))
-            appendEvent(new GameEvent(RCIP).card(card, gameState, alwaysShowCardFront(card, gameState)));
+            appendEvent(new GameEvent(RCIP).card(card, gameState, alwaysShowCardFront(card)));
     }
 
     @Override
@@ -100,22 +99,22 @@ public class GameCommunicationChannel implements GameStateListener, LongPollable
 
     @Override
     public void cardMoved(PhysicalCard card, GameState gameState) {
-        appendEvent(new GameEvent(MCIP).card(card, gameState, alwaysShowCardFront(card, gameState)));
+        appendEvent(new GameEvent(MCIP).card(card, gameState, alwaysShowCardFront(card)));
     }
 
     @Override
     public void cardRotated(PhysicalCard card, GameState gameState) {
-        appendEvent(new GameEvent(ROCIP).card(card, gameState, alwaysShowCardFront(card, gameState)));
+        appendEvent(new GameEvent(ROCIP).card(card, gameState, alwaysShowCardFront(card)));
     }
 
     @Override
     public void cardFlipped(PhysicalCard card, GameState gameState) {
-        appendEvent(new GameEvent(FCIP).card(card, gameState, alwaysShowCardFront(card, gameState)));
+        appendEvent(new GameEvent(FCIP).card(card, gameState, alwaysShowCardFront(card)));
     }
 
     @Override
     public void cardTurnedOver(PhysicalCard card, GameState gameState) {
-        appendEvent(new GameEvent(TCO).card(card, gameState, alwaysShowCardFront(card, gameState)));
+        appendEvent(new GameEvent(TCO).card(card, gameState, alwaysShowCardFront(card)));
     }
 
     @Override
@@ -137,12 +136,12 @@ public class GameCommunicationChannel implements GameStateListener, LongPollable
 
     @Override
     public void addToBattle(PhysicalCard card, GameState gameState) {
-        appendEvent(new GameEvent(ATB).card(card, gameState, alwaysShowCardFront(card, gameState)));
+        appendEvent(new GameEvent(ATB).card(card, gameState, alwaysShowCardFront(card)));
     }
 
     @Override
     public void removeFromBattle(PhysicalCard card, GameState gameState) {
-        appendEvent(new GameEvent(RFB).card(card, gameState, alwaysShowCardFront(card, gameState)));
+        appendEvent(new GameEvent(RFB).card(card, gameState, alwaysShowCardFront(card)));
     }
 
     @Override
@@ -226,12 +225,12 @@ public class GameCommunicationChannel implements GameStateListener, LongPollable
 
     @Override
     public void destinyDrawn(PhysicalCard card, GameState gameState, String destinyText) {
-        appendEvent(new GameEvent(DD).card(card, gameState, alwaysShowCardFront(card, gameState)).destinyText(destinyText));
+        appendEvent(new GameEvent(DD).card(card, gameState, alwaysShowCardFront(card)).destinyText(destinyText));
     }
 
     @Override
     public void cardActivated(String playerPerforming, PhysicalCard card, GameState gameState) {
-        appendEvent(new GameEvent(CA).card(card, gameState, alwaysShowCardFront(card, gameState)).participantId(playerPerforming));
+        appendEvent(new GameEvent(CA).card(card, gameState, alwaysShowCardFront(card)).participantId(playerPerforming));
     }
 
     @Override

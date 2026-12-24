@@ -334,12 +334,11 @@ public class GameUtils {
      * Hatred cards: AR special exception — owners may examine their face-down Hatred cards at any time.
      * Not a game action; does not reveal identity to opponent/spectators.
      *
-     * @param gameState the game state (reserved for future prohibition checks; may be null)
      * @param viewerId the player who would examine the card
      * @param card the stacked card
      * @return true if viewerId may examine the face-down stacked card
      */
-    public static boolean canExamineFaceDownStackedCard(GameState gameState, String viewerId, PhysicalCard card) {
+    public static boolean canExamineFaceDownStackedCard(String viewerId, PhysicalCard card) {
         if (viewerId == null || card == null) {
             return false;
         }
@@ -392,10 +391,6 @@ public class GameUtils {
      * (or other horizontal card) from an Effect by the right-click preview.
      * Uses the blueprint id that will actually be sent: a generic back is always vertical.
      */
-    public static boolean serializeAsHorizontal(PhysicalCard card, boolean alwaysShowCardFront) {
-        return serializeAsHorizontal(card, null, alwaysShowCardFront);
-    }
-
     public static boolean serializeAsHorizontal(PhysicalCard card, GameState gameState, boolean alwaysShowCardFront) {
         if (card == null || card.getBlueprint() == null) {
             return false;

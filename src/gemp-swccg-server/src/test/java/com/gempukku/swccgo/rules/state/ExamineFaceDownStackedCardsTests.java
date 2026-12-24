@@ -54,11 +54,11 @@ public class ExamineFaceDownStackedCardsTests {
 
         scn.StartGame();
         scn.MoveCardsToLocation(site, trooper);
-        scn.StackCardsFaceDownOn(trooper, vader);
+        scn.StackCardsOn(trooper, true, vader);
 
         assertEquals(Zone.STACKED_FACE_DOWN, vader.getZone());
-        assertTrue(GameUtils.canExamineFaceDownStackedCard(scn.gameState(), scn.DS, vader));
-        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.gameState(), scn.LS, vader));
+        assertTrue(GameUtils.canExamineFaceDownStackedCard(scn.DS, vader));
+        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.LS, vader));
     }
 
     @Test
@@ -68,11 +68,11 @@ public class ExamineFaceDownStackedCardsTests {
         var site = scn.GetDSStartingLocation();
 
         scn.StartGame();
-        scn.StackCardsFaceDownOn(site, vader);
+        scn.StackCardsOn(site, true, vader);
 
         assertEquals(Zone.STACKED_FACE_DOWN, vader.getZone());
-        assertTrue(GameUtils.canExamineFaceDownStackedCard(scn.gameState(), scn.DS, vader));
-        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.gameState(), scn.LS, vader));
+        assertTrue(GameUtils.canExamineFaceDownStackedCard(scn.DS, vader));
+        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.LS, vader));
     }
 
     @Test
@@ -83,15 +83,14 @@ public class ExamineFaceDownStackedCardsTests {
 
         scn.StartGame();
         scn.MoveCardsToDSSideOfTable(rebellion);
-        scn.StackCardsFaceDownOn(rebellion, luke);
+        scn.StackCardsOn(rebellion, true, luke);
 
         assertEquals(Zone.STACKED_FACE_DOWN, luke.getZone());
         // LS owns luke but IR is not LS's Effect / not a location — AR prohibits
-        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.gameState(), scn.LS, luke));
+        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.LS, luke));
         // DS does not own luke
-        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.gameState(), scn.DS, luke));
+        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.DS, luke));
     }
-
 
     @Test
     public void OwnerMayNotExamineCardsUnderIFeelTheConflict() {
@@ -101,11 +100,11 @@ public class ExamineFaceDownStackedCardsTests {
 
         scn.StartGame();
         scn.MoveCardsToLSSideOfTable(conflict);
-        scn.StackCardsFaceDownOn(conflict, vader);
+        scn.StackCardsOn(conflict, true, vader);
 
         assertEquals(Zone.STACKED_FACE_DOWN, vader.getZone());
-        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.gameState(), scn.DS, vader));
-        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.gameState(), scn.LS, vader));
+        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.DS, vader));
+        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.LS, vader));
     }
 
     @Test
@@ -118,13 +117,13 @@ public class ExamineFaceDownStackedCardsTests {
         scn.StartGame();
         // Stack DS hatred card on LS character (not own card, not location) — Hatred exception still allows DS
         scn.MoveCardsToLocation(site, luke);
-        scn.StackCardsFaceDownOn(luke, vader);
+        scn.StackCardsOn(luke, true, vader);
         vader.setHatredCard(true);
 
         assertEquals(Zone.STACKED_FACE_DOWN, vader.getZone());
         assertTrue(vader.isHatredCard());
-        assertTrue(GameUtils.canExamineFaceDownStackedCard(scn.gameState(), scn.DS, vader));
-        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.gameState(), scn.LS, vader));
+        assertTrue(GameUtils.canExamineFaceDownStackedCard(scn.DS, vader));
+        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.LS, vader));
     }
 
     @Test
@@ -139,7 +138,7 @@ public class ExamineFaceDownStackedCardsTests {
         scn.StackCardsOn(trooper, vader);
 
         assertEquals(Zone.STACKED, vader.getZone());
-        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.gameState(), scn.DS, vader));
+        assertFalse(GameUtils.canExamineFaceDownStackedCard(scn.DS, vader));
     }
 
     @Test
@@ -149,7 +148,7 @@ public class ExamineFaceDownStackedCardsTests {
         var site = scn.GetDSStartingLocation();
 
         scn.StartGame();
-        scn.StackCardsFaceDownOn(site, vader);
+        scn.StackCardsOn(site, true, vader);
 
         String front = vader.getBlueprintId(true);
         String hiddenFromOpponent = vader.getBlueprintId(scn.gameState(), false);
@@ -176,12 +175,12 @@ public class ExamineFaceDownStackedCardsTests {
 
         scn.StartGame();
         scn.MoveCardsToLocation(site, vader);
-        scn.StackCardsFaceDownOn(vader, desert);
+        scn.StackCardsOn(vader, true, desert);
 
         assertEquals(Zone.STACKED_FACE_DOWN, desert.getZone());
         assertTrue(desert.getBlueprint().isHorizontal());
-        assertFalse(GameUtils.serializeAsHorizontal(desert, false));
-        assertTrue(GameUtils.serializeAsHorizontal(desert, true));
+        assertFalse(GameUtils.serializeAsHorizontal(desert, scn.gameState(), false));
+        assertTrue(GameUtils.serializeAsHorizontal(desert, scn.gameState(), true));
 
         var hidden = new GameEvent(GameEvent.Type.PCIP).card(desert, scn.gameState(), false);
         assertFalse(hidden.getHorizontal());
@@ -196,12 +195,12 @@ public class ExamineFaceDownStackedCardsTests {
         var site = scn.GetDSStartingLocation();
 
         scn.StartGame();
-        scn.StackCardsFaceDownOn(site, vader);
+        scn.StackCardsOn(site, true, vader);
 
         assertEquals(Zone.STACKED_FACE_DOWN, vader.getZone());
         assertFalse(vader.getBlueprint().isHorizontal());
-        assertFalse(GameUtils.serializeAsHorizontal(vader, false));
-        assertFalse(GameUtils.serializeAsHorizontal(vader, true));
+        assertFalse(GameUtils.serializeAsHorizontal(vader, scn.gameState(), false));
+        assertFalse(GameUtils.serializeAsHorizontal(vader, scn.gameState(), true));
     }
 
     @Test
@@ -211,7 +210,7 @@ public class ExamineFaceDownStackedCardsTests {
         var site = scn.GetDSStartingLocation();
 
         assertTrue(site.getBlueprint().isHorizontal());
-        assertTrue(GameUtils.serializeAsHorizontal(site, false));
+        assertTrue(GameUtils.serializeAsHorizontal(site, scn.gameState(), false));
         var event = new GameEvent(GameEvent.Type.PCIP).card(site, scn.gameState(), false);
         assertTrue(event.getHorizontal());
     }
@@ -225,7 +224,7 @@ public class ExamineFaceDownStackedCardsTests {
 
         scn.StartGame();
         scn.MoveCardsToLocation(site, vader);
-        scn.StackCardsFaceDownOn(vader, desert);
+        scn.StackCardsOn(vader, true, desert);
 
         String frontId = desert.getBlueprintId(true);
         var hidden = new GameEvent(GameEvent.Type.PCIP).card(desert, scn.gameState(), false);
@@ -253,7 +252,7 @@ public class ExamineFaceDownStackedCardsTests {
         var site = scn.GetDSStartingLocation();
 
         scn.StartGame();
-        scn.StackCardsFaceDownOn(site, vader);
+        scn.StackCardsOn(site, true, vader);
 
         String frontId = vader.getBlueprintId(true);
         var hidden = new GameEvent(GameEvent.Type.PCIP).card(vader, scn.gameState(), false);
@@ -279,7 +278,7 @@ public class ExamineFaceDownStackedCardsTests {
 
         scn.StartGame();
         scn.MoveCardsToLocation(site, vader);
-        scn.StackCardsFaceDownOn(vader, desert);
+        scn.StackCardsOn(vader, true, desert);
 
         var shown = new GameEvent(GameEvent.Type.PCIP).card(desert, scn.gameState(), true);
         assertEquals(desert.getBlueprintId(true), shown.getBlueprintId());
