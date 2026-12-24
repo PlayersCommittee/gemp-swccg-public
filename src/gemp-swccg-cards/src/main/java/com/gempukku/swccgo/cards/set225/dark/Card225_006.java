@@ -69,11 +69,11 @@ public class Card225_006 extends AbstractNormalEffect {
     @Override
     protected List<Modifier> getGameTextWhileActiveInPlayModifiers(SwccgGame game, final PhysicalCard self) {
         List<Modifier> modifiers = new LinkedList<Modifier>();
-        
+
         final String playerId = self.getOwner();
         final String opponent = game.getOpponent(playerId);
         final String bothPlayers = null; //null represents "both players" for the MayNotCancelBattleDestinyModifier
-        
+
         Filter characterFilter = Filters.hasAttached(self);
         Filter hereFilter = Filters.here(self);
         Condition onLukeOrLeia = new AttachedCondition(self, Filters.or(Filters.Luke, Filters.Leia));
