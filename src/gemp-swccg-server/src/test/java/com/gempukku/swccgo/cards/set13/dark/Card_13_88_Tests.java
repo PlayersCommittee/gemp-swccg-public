@@ -307,9 +307,10 @@ public class Card_13_88_Tests {
 		scn.MoveCardsToLocation(scn.GetDSStartingLocation(), maul, scn.GetLSCard("obi"));
 		scn.MoveCardsToDSHand(scn.GetDSCard("ebb"));
 		scn.SkipToPhase(Phase.CONTROL);
+		// two destiny-1 cards: a filler trooper under the prepared one (there is only one destiny card of each value)
+		scn.MoveCardsToTopOfDSReserveDeck(scn.GetDSFiller(1));
 		scn.PrepareDSDestiny(1);
-		scn.PrepareDSDestiny(1);
-		scn.PrepareLSDestiny(1);
+		scn.MoveCardsToTopOfLSReserveDeck(scn.GetLSFiller(1));
 		scn.PrepareLSDestiny(1);
 		scn.DSUseCardAction(maul, "Duel");
 		scn.DSChooseCard(scn.GetLSCard("obi"));
