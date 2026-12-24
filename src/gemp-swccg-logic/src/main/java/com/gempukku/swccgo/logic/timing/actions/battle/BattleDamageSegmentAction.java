@@ -286,7 +286,7 @@ public class BattleDamageSegmentAction extends SystemQueueAction {
                                     PhysicalCard topOfReserveDeck = gameState.getTopOfReserveDeck(_playerId);
                                     if (topOfReserveDeck != null)
                                         selectableCards.add(topOfReserveDeck);
-                                    PhysicalCard topOfForcePile = gameState.getTopOfForcePile(_playerId);
+                                    PhysicalCard topOfForcePile = gameState.getForcePileCardToChooseForLoss(_playerId);
                                     if (topOfForcePile != null)
                                         selectableCards.add(topOfForcePile);
                                     PhysicalCard topOfUsedPile = gameState.getTopOfUsedPile(_playerId);
@@ -395,7 +395,7 @@ public class BattleDamageSegmentAction extends SystemQueueAction {
                                 }
                                 return;
                             }
-                            final PhysicalCard card = cards.get(0);
+                            final PhysicalCard card = game.getGameState().getForceLostForChosenCard(cards.get(0));
 
                             // Check if selected card was from hand or Life Force to satisfy only battle damage
                             if (card.getZone() == Zone.HAND || card.getZone().isLifeForce()) {
