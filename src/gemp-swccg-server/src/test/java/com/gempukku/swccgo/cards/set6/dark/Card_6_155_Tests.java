@@ -24,7 +24,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Hutt Smooch (#1066 / VHD): capture undercover spy, bounce spy with no presence/icons,
+ * Hutt Smooch: capture undercover spy, bounce spy with no presence/icons,
  * same title blocked, other persona blocked by engine-wide persona recording.
  */
 public class Card_6_155_Tests {
@@ -67,8 +67,7 @@ public class Card_6_155_Tests {
                 break;
             }
         }
-        assertTrue("Expected LS deploy phase; decision=" + (scn.GetCurrentDecision() == null ? "null" : scn.GetCurrentDecision().getText()),
-                scn.AwaitingLSDeployPhaseActions());
+        assertTrue(scn.AwaitingLSDeployPhaseActions());
     }
 
     private void playHuttSmoochBounceAfterSpyDeploy(VirtualTableScenario scn, PhysicalCardImpl spy,
@@ -91,9 +90,7 @@ public class Card_6_155_Tests {
                 break;
             }
         }
-        assertTrue("Hutt Smooch bounce unavailable; decision=" + (scn.GetCurrentDecision() == null ? "null" : scn.GetCurrentDecision().getText())
-                        + " DS actions=" + scn.GetDSAvailableActions(),
-                scn.DSCardActionAvailable(smooch) || scn.DSActionAvailable("Return"));
+        assertTrue(scn.DSCardActionAvailable(smooch) || scn.DSActionAvailable("Return"));
         if (scn.DSCardActionAvailable(smooch)) {
             scn.DSUseCardAction(smooch);
         } else {
@@ -164,17 +161,13 @@ public class Card_6_155_Tests {
         scn.SkipToDSTurn(Phase.DEPLOY);
 
         assertTrue(boushh.isUndercover());
-        assertTrue("Hutt Smooch capture unavailable; decision="
-                        + (scn.GetCurrentDecision() == null ? "null" : scn.GetCurrentDecision().getText()),
-                scn.DSCardPlayAvailable(smooch) || scn.DSCardActionAvailable(smooch, "Capture"));
+        assertTrue(scn.DSCardPlayAvailable(smooch) || scn.DSCardActionAvailable(smooch, "Capture"));
         if (scn.DSCardPlayAvailable(smooch)) {
             scn.DSPlayCard(smooch);
         } else {
             scn.DSUseCardAction(smooch, "Capture");
         }
-        assertTrue("Boushh not offered as capture target; decision="
-                        + (scn.GetCurrentDecision() == null ? "null" : scn.GetCurrentDecision().getText()),
-                scn.DSHasCardChoiceAvailable(boushh));
+        assertTrue(scn.DSHasCardChoiceAvailable(boushh));
         scn.DSChooseCard(boushh);
         scn.PassAllResponses();
         if (scn.DSDecisionAvailable("Choose option for capturing")) {
@@ -182,9 +175,7 @@ public class Card_6_155_Tests {
         }
         scn.PassAllResponses();
 
-        assertTrue("expected captive; zone=" + boushh.getZone() + " undercover=" + boushh.isUndercover()
-                        + " decision=" + (scn.GetCurrentDecision() == null ? "null" : scn.GetCurrentDecision().getText()),
-                boushh.isCaptive());
+        assertTrue(boushh.isCaptive());
         assertFalse(boushh.isUndercover());
     }
 

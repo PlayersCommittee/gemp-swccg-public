@@ -54,8 +54,7 @@ public class PersonaTests {
                 break;
             }
         }
-        assertTrue("Expected LS deploy phase; decision=" + scn.GetCurrentDecision().getText(),
-                scn.AwaitingLSDeployPhaseActions());
+        assertTrue(scn.AwaitingLSDeployPhaseActions());
     }
 
     private void deployAndPass(VirtualTableScenario scn, PhysicalCardImpl card, PhysicalCardImpl location) {
@@ -87,8 +86,7 @@ public class PersonaTests {
         deployAndPass(scn, tamtel, site);
 
         assertTrue(scn.game().getModifiersQuerying().isPersonaPlayedThisTurn(Persona.LANDO));
-        assertTrue("DS Lando is blocked after LS Tamtel this turn",
-                scn.game().getModifiersQuerying().isPlayingCardTitleTurnLimitReached(scn.gameState(), dsLando));
+        assertTrue(scn.game().getModifiersQuerying().isPlayingCardTitleTurnLimitReached(scn.gameState(), dsLando));
     }
 
     @Test

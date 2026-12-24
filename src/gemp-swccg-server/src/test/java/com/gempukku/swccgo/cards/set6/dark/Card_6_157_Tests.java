@@ -23,7 +23,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * VHD coverage for None Shall Pass (#262) and persona turn-play limits.
+ * None Shall Pass and persona turn-play limits.
  */
 public class Card_6_157_Tests {
     protected VirtualTableScenario GetScenario() {
@@ -70,8 +70,7 @@ public class Card_6_157_Tests {
                 break;
             }
         }
-        assertTrue("Expected LS deploy phase; decision=" + scn.GetCurrentDecision().getText(),
-                scn.AwaitingLSDeployPhaseActions());
+        assertTrue(scn.AwaitingLSDeployPhaseActions());
     }
 
     private void playNoneShallPassAfterDeploy(VirtualTableScenario scn, PhysicalCardImpl rebel,
@@ -93,9 +92,7 @@ public class Card_6_157_Tests {
                 break;
             }
         }
-        assertTrue("NSP response unavailable; decision=" + scn.GetCurrentDecision().getText()
-                + " DS actions=" + scn.GetDSAvailableActions(),
-                scn.DSCardActionAvailable(nsp) || scn.DSActionAvailable("Return"));
+        assertTrue(scn.DSCardActionAvailable(nsp) || scn.DSActionAvailable("Return"));
         if (scn.DSCardActionAvailable(nsp)) {
             scn.DSUseCardAction(nsp);
         } else {
@@ -110,10 +107,7 @@ public class Card_6_157_Tests {
 
     private void deployAndPass(VirtualTableScenario scn, PhysicalCardImpl card, PhysicalCardImpl location) {
         recoverToLSDeploy(scn);
-        assertTrue("Deploy unavailable for " + card.getBlueprint().getTitle()
-                + "; actions=" + scn.GetLSAvailableActions()
-                + " force=" + scn.GetLSForcePileCount(),
-                scn.LSDeployAvailable(card));
+        assertTrue(scn.LSDeployAvailable(card));
         scn.LSDeployCard(card);
         assertTrue(scn.LSDecisionAvailable("Choose where to deploy")
                 || scn.LSDecisionAvailable("Choose location where to deploy"));
@@ -269,8 +263,7 @@ public class Card_6_157_Tests {
         scn.SkipToLSTurn(Phase.DEPLOY);
         scn.LSActivateForceCheat(10);
         recoverToLSDeploy(scn);
-        assertTrue("Tamtel still blocked after turn clear; actions=" + scn.GetLSAvailableActions(),
-                scn.LSActionAvailable("Persona replace") || scn.LSDeployAvailable(tamtel));
+        assertTrue(scn.LSActionAvailable("Persona replace") || scn.LSDeployAvailable(tamtel));
         assertTrue(dsLando != null);
         assertTrue(dsSite != null);
     }
@@ -290,9 +283,8 @@ public class Card_6_157_Tests {
         scn.SkipToLSTurn(Phase.DEPLOY);
 
         deployAndPass(scn, luke, site);
-        assertFalse("Second Luke must not be deployable this turn", scn.LSDeployAvailable(lukeJedi));
-        assertTrue("Persona replace of the just-deployed Luke must still be offered; actions=" + scn.GetLSAvailableActions(),
-                scn.LSActionAvailable("Persona replace") || scn.LSCardPlayAvailable(lukeJedi));
+        assertFalse(scn.LSDeployAvailable(lukeJedi));
+        assertTrue(scn.LSActionAvailable("Persona replace") || scn.LSCardPlayAvailable(lukeJedi));
     }
 
     @Test
@@ -313,14 +305,14 @@ public class Card_6_157_Tests {
         scn.SkipToLSTurn(Phase.DEPLOY);
 
         deployAndPass(scn, leia, site);
-        assertFalse("Leia Organa must not redeploy this turn", scn.LSDeployAvailable(leia));
-        assertFalse("Boushh must not deploy this turn while Leia is on table", scn.LSDeployAvailable(boushh));
+        assertFalse(scn.LSDeployAvailable(leia));
+        assertFalse(scn.LSDeployAvailable(boushh));
 
         scn.MoveCardsToLSHand(leia);
         recoverToLSDeploy(scn);
 
         assertEquals(Zone.HAND, leia.getZone());
-        assertFalse("Leia Organa must still not redeploy this turn after returning to hand", scn.LSDeployAvailable(leia));
-        assertFalse("Boushh must not deploy this turn after Leia persona was already deployed", scn.LSDeployAvailable(boushh));
+        assertFalse(scn.LSDeployAvailable(leia));
+        assertFalse(scn.LSDeployAvailable(boushh));
     }
 }
