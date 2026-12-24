@@ -95,7 +95,7 @@ public class Card225_009 extends AbstractUsedOrLostInterrupt {
         GameTextActionId gameTextActionId = GameTextActionId.OTHER_CARD_ACTION_1;
         // Check condition(s)
         if ((TriggerConditions.isDestinyJustDrawnFor(game, effectResult, Filters.Force_Lightning)
-                || TriggerConditions.isDestinyDrawType(game, effectResult, DestinyType.CHOKE_DESTINY)) 
+                || TriggerConditions.isDestinyDrawType(game, effectResult, DestinyType.CHOKE_DESTINY))
                 && TriggerConditions.isDestinyJustDrawnTargeting(game, effectResult, Filters.any, Filters.not(Filters.undercover_spy))) {
 
             final PlayInterruptAction action = new PlayInterruptAction(game, self, gameTextActionId, CardSubtype.USED);
@@ -111,7 +111,7 @@ public class Card225_009 extends AbstractUsedOrLostInterrupt {
                         }
                     }
             );
-            actions.add(action);                    
+            actions.add(action);
         }
         return actions;
     }

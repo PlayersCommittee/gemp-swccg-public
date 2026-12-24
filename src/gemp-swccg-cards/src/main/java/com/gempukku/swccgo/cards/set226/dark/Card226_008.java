@@ -53,7 +53,7 @@ public class Card226_008 extends AbstractAlienImperial {
     @Override
     protected List<Modifier> getGameTextWhileActiveInPlayModifiers(SwccgGame game, PhysicalCard self) {
         List<Modifier> modifiers = new LinkedList<>();
-        
+
         Condition lukeOnTable = new OnTableCondition(self, Filters.Luke);
         Condition selfInBattle = new InBattleCondition(self);
 

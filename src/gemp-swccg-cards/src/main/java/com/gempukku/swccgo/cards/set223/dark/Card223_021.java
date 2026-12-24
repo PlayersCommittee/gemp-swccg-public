@@ -78,7 +78,7 @@ public class Card223_021 extends AbstractUsedInterrupt {
                     }
                 }
             );
-            
+
             return Collections.singletonList(action);
         }
         return null;
