@@ -18,8 +18,7 @@ public class PassCostModifier extends AbstractModifier {
     }
 
     public PassCostModifier(PhysicalCard source, Filterable affectFilter, Condition condition, int amount) {
-        // Marked cumulative so every copy stays visible to getModifiersAffectingCard.
-        // MovementCosts then applies the same title once along a given path.
+        // Cumulative so that a copy elsewhere never hides the copy being passed. MovementCosts counts each title once.
         super(source, "Pass cost", Filters.and(Filters.in_play, affectFilter), condition, ModifierType.PASS_COST, true);
         _amount = amount;
     }
