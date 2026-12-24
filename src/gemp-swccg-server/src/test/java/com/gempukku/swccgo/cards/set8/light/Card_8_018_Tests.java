@@ -10,6 +10,7 @@ import com.gempukku.swccgo.common.Side;
 import com.gempukku.swccgo.common.Uniqueness;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
+import com.gempukku.swccgo.game.PhysicalCardImpl;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -30,13 +31,13 @@ public class Card_8_018_Tests {
                     put("greeve", "8_18");
                     put("a280", "8_84");
                     put("blaster", "1_153");
-                    put("ls_cantina", "1_128");
+                    put("janse", "8_6");
+                    put("cantina", "1_128");
                 }},
                 new HashMap<>() {{
                     put("trooper", "1_194");
                     put("tarkin", "1_179");
                     put("speeder", "1_309");
-                    put("ds_cantina", "1_290");
                 }},
                 10,
                 10,
@@ -79,200 +80,164 @@ public class Card_8_018_Tests {
         assertEquals(Rarity.R, card.getRarity());
     }
 
-    @Test
-    public void LieutenantGreeveCharacterWeaponDestinyDrawsAreEachPlusOne() {
-        var scn = GetScenario();
+    /**
+     * Light Side battles at Tatooine: Cantina with Greeve holding the given weapon (Lieutenant Greeve is alone).
+     */
+    private void BattleWithWeapon(VirtualTableScenario scn, PhysicalCardImpl weapon, PhysicalCardImpl... darkSide) {
+        var cantina = scn.GetLSCard("cantina");
         var greeve = scn.GetLSCard("greeve");
-        var a280 = scn.GetLSCard("a280");
-        var cantina = scn.GetLSCard("ls_cantina");
-        var trooper = scn.GetDSCard("trooper");
-
         scn.StartGame();
         scn.MoveLocationToTable(cantina);
-        scn.MoveCardsToLocation(cantina, greeve, trooper);
-        scn.AttachCardsTo(greeve, a280);
-
-        scn.LSActivateForceCheat(5);
+        scn.MoveCardsToLocation(cantina, greeve);
+        scn.MoveCardsToLocation(cantina, darkSide);
+        scn.AttachCardsTo(greeve, weapon);
+        scn.LSActivateForceCheat(6);
         scn.SkipToLSTurn(Phase.BATTLE);
-        // A280: draw destiny; Greeve +1; target hit if total > DV. Trooper DV ~1; destiny 1 +1 = 2 hits.
-        scn.PrepareLSDestiny(1);
         scn.LSInitiateBattle(cantina);
+    }
 
-        assertTrue(scn.LSCardActionAvailable(a280, "Fire"));
-        scn.LSUseCardAction(a280, "Fire");
-        scn.LSChooseCard(trooper);
+    private void FireAt(VirtualTableScenario scn, PhysicalCardImpl weapon, PhysicalCardImpl target, int destiny) {
+        scn.PrepareLSDestiny(destiny);
+        scn.LSUseCardAction(weapon, "Fire");
+        scn.LSChooseCard(target);
         scn.PassAllResponses();
+    }
 
-        assertTrue(trooper.isHit());
+    @Test
+    public void LieutenantGreeveAddsOneToWeaponDestinyDraw() {
+        var scn = GetScenario();
+        var a280 = scn.GetLSCard("a280");
+        var tarkin = scn.GetDSCard("tarkin");
+        BattleWithWeapon(scn, a280, tarkin);
+        assertEquals(3, scn.GetDefense(tarkin));
+        FireAt(scn, a280, tarkin, 3);
+        assertTrue(tarkin.isHit());
+    }
+
+    @Test
+    public void LieutenantGreeveAddsOnlyOneToWeaponDestinyDraw() {
+        var scn = GetScenario();
+        var a280 = scn.GetLSCard("a280");
+        var tarkin = scn.GetDSCard("tarkin");
+        BattleWithWeapon(scn, a280, tarkin);
+        FireAt(scn, a280, tarkin, 2);
+        assertFalse(tarkin.isHit());
+        assertEquals(6, scn.GetForfeit(tarkin));
     }
 
     @Test
     public void LieutenantGreeveCharactersHitAreForfeitMinusThree() {
-        // VHD: target forfeit 4+ so -3 is observable (trooper floors at 0). Tarkin 6 -> 3.
         var scn = GetScenario();
-        var greeve = scn.GetLSCard("greeve");
         var a280 = scn.GetLSCard("a280");
-        var cantina = scn.GetLSCard("ls_cantina");
         var tarkin = scn.GetDSCard("tarkin");
-
-        scn.StartGame();
-        scn.MoveLocationToTable(cantina);
-        scn.MoveCardsToLocation(cantina, greeve, tarkin);
-        scn.AttachCardsTo(greeve, a280);
-
+        BattleWithWeapon(scn, a280, tarkin);
         assertEquals(6, scn.GetForfeit(tarkin));
-
-        scn.LSActivateForceCheat(5);
-        scn.SkipToLSTurn(Phase.BATTLE);
-        // Tarkin ability/DV 3; Greeve +1 weapon destiny; destiny 3+1=4 hits.
-        scn.PrepareLSDestiny(3);
-        scn.LSInitiateBattle(cantina);
-
-        scn.LSUseCardAction(a280, "Fire");
-        scn.LSChooseCard(tarkin);
-        scn.PassAllResponses();
-
+        FireAt(scn, a280, tarkin, 7);
         assertTrue(tarkin.isHit());
         assertEquals(3, scn.GetForfeit(tarkin));
     }
 
     @Test
+    public void LieutenantGreeveOtherCharacterWithA280DoesNotGetHisBonuses() {
+        var scn = GetScenario();
+        var a280 = scn.GetLSCard("a280");
+        var tarkin = scn.GetDSCard("tarkin");
+        var janse = scn.GetLSCard("janse");
+        var cantina = scn.GetLSCard("cantina");
+
+        scn.StartGame();
+        scn.MoveLocationToTable(cantina);
+        scn.MoveCardsToLocation(cantina, scn.GetLSCard("greeve"), janse, tarkin);
+        scn.AttachCardsTo(janse, a280);
+        scn.LSActivateForceCheat(6);
+        scn.SkipToLSTurn(Phase.BATTLE);
+        scn.LSInitiateBattle(cantina);
+        FireAt(scn, a280, tarkin, 5);
+
+        assertTrue(tarkin.isHit());
+        assertEquals(6, scn.GetForfeit(tarkin));
+        assertFalse(scn.LSDecisionAvailable("repeatedly fire"));
+    }
+
+    @Test
     public void LieutenantGreeveNonCharactersHitAreNotForfeitMinusThree() {
         var scn = GetScenario();
-        var greeve = scn.GetLSCard("greeve");
         var a280 = scn.GetLSCard("a280");
-        var cantina = scn.GetLSCard("ls_cantina");
         var speeder = scn.GetDSCard("speeder");
-        var trooper = scn.GetDSCard("trooper");
-
-        scn.StartGame();
-        scn.MoveLocationToTable(cantina);
-        // Need presence for battle; keep a DS character and the vehicle present
-        scn.MoveCardsToLocation(cantina, greeve, speeder, trooper);
-        scn.AttachCardsTo(greeve, a280);
-
-        int forfeitBefore = scn.GetForfeit(speeder);
-
-        scn.LSActivateForceCheat(5);
-        scn.SkipToLSTurn(Phase.BATTLE);
-        scn.PrepareLSDestiny(7);
-        scn.LSInitiateBattle(cantina);
-
-        assertTrue(scn.LSCardActionAvailable(a280, "Fire"));
-        scn.LSUseCardAction(a280, "Fire");
-        assertTrue(scn.LSHasCardChoiceAvailable(speeder));
-        scn.LSChooseCard(speeder);
-        scn.PassAllResponses();
-
-        if (speeder.isHit()) {
-            assertEquals(forfeitBefore, scn.GetForfeit(speeder));
-        } else {
-            // If destiny too low to hit vehicle armor/maneuver DV, forfeit still unchanged
-            assertEquals(forfeitBefore, scn.GetForfeit(speeder));
-        }
+        BattleWithWeapon(scn, a280, speeder, scn.GetDSCard("trooper"));
+        int forfeit = scn.GetForfeit(speeder);
+        FireAt(scn, a280, speeder, 7);
+        assertTrue(speeder.isHit());
+        assertEquals(forfeit, scn.GetForfeit(speeder));
     }
 
     @Test
-    public void LieutenantGreeveMayFireA280RepeatedlyAtSameTargetForTwoForce() {
+    public void LieutenantGreeveMayFireA280RepeatedlyAtSameTargetForTwoForceEachTime() {
         var scn = GetScenario();
-        var greeve = scn.GetLSCard("greeve");
         var a280 = scn.GetLSCard("a280");
-        var cantina = scn.GetLSCard("ls_cantina");
+        var tarkin = scn.GetDSCard("tarkin");
         var trooper = scn.GetDSCard("trooper");
+        BattleWithWeapon(scn, a280, tarkin, trooper);
+        int forcePile = scn.GetLSForcePileCount();
 
-        scn.StartGame();
-        scn.MoveLocationToTable(cantina);
-        scn.MoveCardsToLocation(cantina, greeve, trooper);
-        scn.AttachCardsTo(greeve, a280);
+        FireAt(scn, a280, tarkin, 0);
+        assertFalse(tarkin.isHit());
+        assertEquals(forcePile, scn.GetLSForcePileCount());
 
-        scn.LSActivateForceCheat(6);
-        scn.SkipToLSTurn(Phase.BATTLE);
-        scn.PrepareLSDestiny(0);
-        scn.PrepareLSDestiny(5);
-        scn.LSInitiateBattle(cantina);
-
-        int forceBefore = scn.GetLSForcePileCount();
-        scn.LSUseCardAction(a280, "Fire");
-        scn.LSChooseCard(trooper);
-        scn.PassWeaponFireWithDestinyDraw();
-        // Clear any optional responses (e.g. forfeit-reduced) before the repeatedly-fire prompt.
-        scn.PassAllResponses();
-
+        // second shot: Tarkin is the only legal target, so there is nothing to choose
         assertTrue(scn.LSDecisionAvailable("repeatedly fire"));
+        scn.PrepareLSDestiny(0);
         scn.LSChooseYes();
-        // A280 first fire is free; repeat costs 2 Force. Same-target filter may auto-narrow chooser.
-        if (scn.LSDecisionAvailable("Choose target")) {
-            assertTrue(scn.LSHasCardChoiceAvailable(trooper));
-            scn.LSChooseCard(trooper);
-        }
         scn.PassAllResponses();
+        assertFalse(tarkin.isHit());
+        assertEquals(forcePile - 2, scn.GetLSForcePileCount());
 
-        assertEquals(forceBefore - 2, scn.GetLSForcePileCount());
+        // third shot
+        assertTrue(scn.LSDecisionAvailable("repeatedly fire"));
+        scn.PrepareLSDestiny(5);
+        scn.LSChooseYes();
+        scn.PassAllResponses();
+        assertTrue(tarkin.isHit());
+        assertFalse(trooper.isHit());
+        assertEquals(forcePile - 4, scn.GetLSForcePileCount());
     }
 
     @Test
-    public void LieutenantGreeveRepeatedA280FireMayOnlyChooseOriginalTarget() {
+    public void LieutenantGreeveMayDeclineToFireAgain() {
         var scn = GetScenario();
-        var greeve = scn.GetLSCard("greeve");
         var a280 = scn.GetLSCard("a280");
-        var cantina = scn.GetLSCard("ls_cantina");
-        var trooper = scn.GetDSCard("trooper");
-        var speeder = scn.GetDSCard("speeder");
-
-        scn.StartGame();
-        scn.MoveLocationToTable(cantina);
-        scn.MoveCardsToLocation(cantina, greeve, trooper, speeder);
-        scn.AttachCardsTo(greeve, a280);
-
-        scn.LSActivateForceCheat(6);
-        scn.SkipToLSTurn(Phase.BATTLE);
-        scn.PrepareLSDestiny(0);
-        scn.PrepareLSDestiny(5);
-        scn.LSInitiateBattle(cantina);
-
-        scn.LSUseCardAction(a280, "Fire");
-        scn.LSChooseCard(trooper);
-        scn.PassWeaponFireWithDestinyDraw();
-        // Clear any optional responses (e.g. forfeit-reduced) before the repeatedly-fire prompt.
+        var tarkin = scn.GetDSCard("tarkin");
+        BattleWithWeapon(scn, a280, tarkin);
+        int forcePile = scn.GetLSForcePileCount();
+        FireAt(scn, a280, tarkin, 0);
+        scn.LSChooseNo();
         scn.PassAllResponses();
+        assertEquals(forcePile, scn.GetLSForcePileCount());
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+        scn.DSPass();
+        assertFalse(scn.LSCardActionAvailable(a280, "Fire"));
+    }
 
-        assertTrue(scn.LSDecisionAvailable("repeatedly fire"));
-        scn.LSChooseYes();
-        // Same-target repeat must not offer the other DS card; chooser may be skipped if only one valid.
-        if (scn.LSDecisionAvailable("Choose target")) {
-            assertTrue(scn.LSHasCardChoiceAvailable(trooper));
-            assertFalse(scn.LSHasCardChoiceAvailable(speeder));
-            scn.LSChooseCard(trooper);
-        } else {
-            // No chooser: ensure speeder never became a pending card choice either.
-            assertFalse(scn.LSDecisionAvailable("speeder") || scn.LSDecisionAvailable("Speeder"));
-        }
-        scn.PassAllResponses();
+    @Test
+    public void LieutenantGreeveMayNotFireA280AgainWithoutTwoForce() {
+        var scn = GetScenario();
+        var a280 = scn.GetLSCard("a280");
+        var tarkin = scn.GetDSCard("tarkin");
+        BattleWithWeapon(scn, a280, tarkin);
+        scn.LSUseForceCheat(scn.GetLSForcePileCount() - 1);
+        FireAt(scn, a280, tarkin, 0);
+        assertFalse(scn.LSDecisionAvailable("repeatedly fire"));
+        assertEquals(1, scn.GetLSForcePileCount());
     }
 
     @Test
     public void LieutenantGreeveMayNotFireNonA280Repeatedly() {
         var scn = GetScenario();
-        var greeve = scn.GetLSCard("greeve");
         var blaster = scn.GetLSCard("blaster");
-        var cantina = scn.GetLSCard("ls_cantina");
-        var trooper = scn.GetDSCard("trooper");
-
-        scn.StartGame();
-        scn.MoveLocationToTable(cantina);
-        scn.MoveCardsToLocation(cantina, greeve, trooper);
-        scn.AttachCardsTo(greeve, blaster);
-
-        scn.LSActivateForceCheat(8);
-        scn.SkipToLSTurn(Phase.BATTLE);
-        scn.PrepareLSDestiny(5);
-        scn.LSInitiateBattle(cantina);
-
-        assertTrue(scn.LSCardActionAvailable(blaster, "Fire"));
-        scn.LSUseCardAction(blaster, "Fire");
-        scn.LSChooseCard(trooper);
-        scn.PassAllResponses();
-
-        assertFalse(scn.LSDecisionAvailable("repeatedly fire"));
+        var tarkin = scn.GetDSCard("tarkin");
+        BattleWithWeapon(scn, blaster, tarkin);
+        assertTrue(scn.GetLSForcePileCount() >= 4);
+        FireAt(scn, blaster, tarkin, 0);
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
     }
 }
