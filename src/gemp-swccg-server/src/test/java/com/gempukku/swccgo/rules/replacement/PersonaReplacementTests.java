@@ -22,6 +22,7 @@ public class PersonaReplacementTests {
                     put("scout_luke", "10_010");
                     put("last_jedi", "210_020");
                     put("hoth_site","3_059");
+                    put("jungle","4_086"); //Dagobah: Jungle
                 }},
                 new HashMap<>()
                 {{
@@ -273,4 +274,28 @@ public class PersonaReplacementTests {
     //transfer of effects, weapons, devices
 
     //check that new text has been applied correctly to transferred content (ex: removes effects that new persona is immune to)
+
+    @Test
+    public void PersonaReplaceAllowedAtDagobahSite() {
+        //replacing character does not have to obey location deployment restrictions found in the rules
+        var scn = GetScenario();
+
+        var jungle = scn.GetLSCard("jungle");
+
+        var farmboy_luke = scn.GetLSCard("farmboy_luke");
+        var scout_luke = scn.GetLSCard("scout_luke");
+
+        scn.StartGame();
+
+        scn.MoveLocationToTable(jungle);
+        scn.MoveCardsToLSHand(scout_luke);
+        scn.MoveCardsToLocation(jungle, farmboy_luke);
+
+        scn.SkipToLSTurn(Phase.DEPLOY);
+        assertTrue(scn.LSCardPlayAvailable(scout_luke));
+        scn.LSPlayCard(scout_luke);
+        scn.LSChooseCard(farmboy_luke);
+        scn.PassAllResponses();
+        assertTrue(scn.CardsAtLocation(jungle, scout_luke));
+    }
 }

@@ -2188,7 +2188,7 @@ public abstract class AbstractDeployable extends AbstractNonLocationPlaysToTable
         if (self.getBlueprint().isOnlyDeploysAsUndercoverSpy(game, self) && !Filters.at(Filters.site).accepts(game, characterToReplace)) {
             return null;
         }
-        if (!Filters.and(Filters.notProhibitedFromTarget(self), Filters.notProhibitedFromDeployingTo(self, (DeploymentRestrictionsOption) null),
+        if (!Filters.and(Filters.notProhibitedFromTarget(self), Filters.notProhibitedFromDeployingTo(self, DeploymentRestrictionsOption.ignoreLocationDeploymentRestrictions()),
                 getValidDeployTargetFilterByCheckingGameText(game, self, null, null)).accepts(gameState, modifiersQuerying, target)) {
             return null;
         }
