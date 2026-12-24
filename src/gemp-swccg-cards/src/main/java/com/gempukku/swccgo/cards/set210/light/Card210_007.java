@@ -46,7 +46,7 @@ public class Card210_007 extends AbstractNormalEffect {
         if (rep != null) {
             repFilter = Filters.sameTitle(rep);
         }
-        
+
         Filter yourAliens = Filters.and(Filters.your(playerId), Filters.alien);
         Filter yourAliensAtLocations = Filters.and(yourAliens, Filters.at(Filters.any));
         Filter locationsWithYourAlien = Filters.sameLocationAs(self, yourAliens);

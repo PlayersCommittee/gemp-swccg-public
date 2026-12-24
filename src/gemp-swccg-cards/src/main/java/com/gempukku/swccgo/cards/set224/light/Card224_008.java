@@ -89,7 +89,7 @@ public class Card224_008 extends AbstractNormalEffect {
         if (GameConditions.isOncePerBattle(game, self, playerId, gameTextSourceCardId, gameTextActionId)
                 && GameConditions.isDuringBattleWithParticipant(game, Filters.and(Filters.Jedi, Filters.Skywalker))
                 && GameConditions.canActivateForce(game, playerId)) {
-            
+
             final TopLevelGameTextAction action = new TopLevelGameTextAction(self, gameTextSourceCardId, gameTextActionId);
             action.setText("Activate 1 Force");
             // Update usage limit(s)
