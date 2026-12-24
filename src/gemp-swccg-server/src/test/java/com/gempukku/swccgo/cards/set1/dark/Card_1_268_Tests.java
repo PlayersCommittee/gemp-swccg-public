@@ -16,9 +16,10 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInHand;
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 
 public class Card_1_268_Tests {
 
@@ -100,51 +101,11 @@ public class Card_1_268_Tests {
 
         scn.SkipToDSTurn(Phase.DEPLOY);
         scn.PrepareDSDestiny(6);
-        assertTrue(scn.DSCardPlayAvailable(stun));
         scn.DSPlayCard(stun);
-        if (scn.DSDecisionAvailable("Choose character") || scn.DSHasCardChoiceAvailable(luke)) {
-            scn.DSChooseCard(luke);
-        }
-        scn.PassCardPlayResponses();
-        scn.LSPass();
-        scn.DSPass();
-        scn.LSPass();
-        scn.DSPass();
-        scn.LSPass();
-        scn.DSPass();
-        scn.LSPass();
-        scn.DSPass();
+        scn.DSChooseCard(luke);
         scn.PassAllResponses();
 
-        for (int i = 0; i < 8; i++) {
-            if (luke.getZone() == Zone.HAND
-                    && blaster.getZone() == Zone.HAND
-                    && (stacked.getZone() == Zone.LOST_PILE || stacked.getZone() == Zone.TOP_OF_LOST_PILE)) {
-                break;
-            }
-            if (scn.DSHasCardChoiceAvailable(stacked) || scn.LSHasCardChoiceAvailable(stacked)) {
-                if (scn.DSHasCardChoiceAvailable(stacked)) {
-                    scn.DSChooseCard(stacked);
-                } else {
-                    scn.LSChooseCard(stacked);
-                }
-            } else if (scn.DSHasCardChoiceAvailable(luke)) {
-                scn.DSChooseCard(luke);
-            } else if (scn.LSHasCardChoiceAvailable(luke)) {
-                scn.LSChooseCard(luke);
-            } else if (scn.DSHasCardChoiceAvailable(blaster)) {
-                scn.DSChooseCard(blaster);
-            } else if (scn.LSHasCardChoiceAvailable(blaster)) {
-                scn.LSChooseCard(blaster);
-            } else {
-                scn.PassAllResponses();
-            }
-        }
-        scn.PassAllResponses();
-
-        assertEquals(Zone.HAND, luke.getZone());
-        assertEquals(Zone.HAND, blaster.getZone());
-        assertTrue("stacked=" + stacked.getZone(),
-                stacked.getZone() == Zone.LOST_PILE || stacked.getZone() == Zone.TOP_OF_LOST_PILE);
+        assertInHand(luke, blaster);
+        assertInZone(Zone.LOST_PILE, stacked);
     }
 }

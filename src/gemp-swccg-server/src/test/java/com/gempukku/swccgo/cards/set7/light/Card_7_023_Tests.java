@@ -17,6 +17,7 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
@@ -696,7 +697,7 @@ public class Card_7_023_Tests {
     }
 
     @Test
-    public void JohYowzaJamCardSentToHandIfJohGameTextCanceledWhenJohLeavesTableToHand() {
+    public void JohYowzaJamCardLostIfJohGameTextCanceledWhenJohLeavesTableToHand() {
         //Test1: Joh's game text for sending stacked 'jam' card to owner's used pile
         //  does not apply if his game text is canceled when leaving table
         var scn = GetScenario();
@@ -758,7 +759,7 @@ public class Card_7_023_Tests {
 
         assertTrue(scn.AwaitingLSDeployPhaseActions());
         assertSame(Zone.HAND,joh.getZone());
-        assertTrue(jamDestiny.getZone() == Zone.LOST_PILE || jamDestiny.getZone() == Zone.TOP_OF_LOST_PILE);
+        assertInZone(Zone.LOST_PILE, jamDestiny); //test1 (stacked card is not returned to hand by setForStun)
         assertFalse(jamDestiny.isJamCard());
     }
 
