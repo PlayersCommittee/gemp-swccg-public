@@ -80,9 +80,9 @@ public class AdminService {
         if (player == null)
             return false;
         final String lastIp = player.getLastIp();
-        
+
         _ipBanDAO.addIpBan(lastIp);
-        
+
         return banUser(login);
     }
 

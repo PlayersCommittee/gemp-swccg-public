@@ -51,7 +51,7 @@ public class Card207_017 extends AbstractStarfighter {
     @Override
     protected List<Modifier> getGameTextAlwaysOnModifiers(SwccgGame game, final PhysicalCard self) {
         List<Modifier> modifiers = new LinkedList<Modifier>();
-        modifiers.add(new DeployCostToLocationModifier(self, -2, Filters.Lothal_location));        
+        modifiers.add(new DeployCostToLocationModifier(self, -2, Filters.Lothal_location));
         return modifiers;
     }
 
