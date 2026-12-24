@@ -279,7 +279,7 @@ public class Card_2_003_Tests {
         scn.LSPass();
 
         assertTrue(c3p0.isHit());
-        // Chewie required Used-instead-of-Lost resolves during about-to-be-lost
+            //automatic send to used pile action should be carried out here
         scn.PassAllResponses();
 
         assertTrue(scn.AwaitingLSWeaponsSegmentActions());

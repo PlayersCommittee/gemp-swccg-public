@@ -1,7 +1,6 @@
 package com.gempukku.swccgo.cards.set2.light;
 
 import com.gempukku.swccgo.cards.AbstractAlienRebel;
-import com.gempukku.swccgo.cards.GameConditions;
 import com.gempukku.swccgo.cards.conditions.AtSameLocationAsCondition;
 import com.gempukku.swccgo.cards.conditions.PilotingCondition;
 import com.gempukku.swccgo.common.ExpansionSet;
@@ -11,8 +10,6 @@ import com.gempukku.swccgo.common.Persona;
 import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Side;
 import com.gempukku.swccgo.common.Species;
-import com.gempukku.swccgo.common.SpotOverride;
-import com.gempukku.swccgo.common.TargetingReason;
 import com.gempukku.swccgo.common.Uniqueness;
 import com.gempukku.swccgo.filters.Filter;
 import com.gempukku.swccgo.filters.Filters;
@@ -22,14 +19,12 @@ import com.gempukku.swccgo.logic.GameUtils;
 import com.gempukku.swccgo.logic.TriggerConditions;
 import com.gempukku.swccgo.logic.actions.RequiredGameTextTriggerAction;
 import com.gempukku.swccgo.logic.effects.PlaceCardInUsedPileFromTableEffect;
-import com.gempukku.swccgo.logic.effects.RespondableEffect;
-import com.gempukku.swccgo.logic.effects.TargetCardOnTableEffect;
 import com.gempukku.swccgo.logic.modifiers.AddsPowerToPilotedBySelfModifier;
 import com.gempukku.swccgo.logic.modifiers.ManeuverModifier;
 import com.gempukku.swccgo.logic.modifiers.Modifier;
 import com.gempukku.swccgo.logic.modifiers.PowerModifier;
-import com.gempukku.swccgo.logic.timing.Action;
 import com.gempukku.swccgo.logic.timing.EffectResult;
+import com.gempukku.swccgo.logic.timing.PassthruEffect;
 import com.gempukku.swccgo.logic.timing.results.AboutToForfeitCardFromTableResult;
 import com.gempukku.swccgo.logic.timing.results.AboutToLeaveTableResult;
 
@@ -67,45 +62,35 @@ public class Card2_003 extends AbstractAlienRebel {
 
     @Override
     protected List<RequiredGameTextTriggerAction> getGameTextRequiredAfterTriggers(SwccgGame game, final EffectResult effectResult, final PhysicalCard self, int gameTextSourceCardId) {
-        final String playerId = self.getOwner();
-        final TargetingReason targetingReason = TargetingReason.TO_BE_USED_INSTEAD_OF_LOST;
-        final Filter hitAtSameSite = Filters.and(Filters.your(self), Filters.or(Filters.vehicle, Filters.starship, Filters.droid),
+        Filter hitAtSameSite = Filters.and(Filters.your(self), Filters.or(Filters.vehicle, Filters.starship, Filters.droid),
                 Filters.hit, Filters.atSameSite(self));
 
+        // Check condition(s)
         if (TriggerConditions.isAboutToBeLost(game, effectResult, hitAtSameSite)
                 || TriggerConditions.isAboutToBeForfeitedToLostPile(game, effectResult, hitAtSameSite)) {
-            final AboutToLeaveTableResult leaveResult = (AboutToLeaveTableResult) effectResult;
-            final PhysicalCard cardLeaving = leaveResult.getCardAboutToLeaveTable();
-            if (GameConditions.canTarget(game, self, SpotOverride.INCLUDE_EXCLUDED_FROM_BATTLE, targetingReason, cardLeaving)) {
-                final RequiredGameTextTriggerAction action = new RequiredGameTextTriggerAction(self, gameTextSourceCardId);
-                action.setPerformingPlayer(playerId);
-                action.setText("Place " + GameUtils.getFullName(cardLeaving) + " in Used Pile");
-                action.appendTargeting(
-                        new TargetCardOnTableEffect(action, playerId, "Target card to place in Used Pile instead of Lost Pile",
-                                SpotOverride.INCLUDE_EXCLUDED_FROM_BATTLE, targetingReason, cardLeaving) {
-                            @Override
-                            protected void cardTargeted(final int targetGroupId, PhysicalCard cardTargeted) {
-                                action.addAnimationGroup(cardTargeted);
-                                action.allowResponses("Place " + GameUtils.getCardLink(cardTargeted) + " in Used Pile",
-                                        new RespondableEffect(action) {
-                                            @Override
-                                            protected void performActionResults(Action targetingAction) {
-                                                PhysicalCard finalTarget = action.getPrimaryTargetCard(targetGroupId);
-                                                if (effectResult instanceof AboutToForfeitCardFromTableResult) {
-                                                    ((AboutToForfeitCardFromTableResult) effectResult).getForfeitCardEffect().setForfeitToUsedPile();
-                                                } else {
-                                                    leaveResult.getPreventableCardEffect().preventEffectOnCard(finalTarget);
-                                                    action.appendEffect(
-                                                            new PlaceCardInUsedPileFromTableEffect(action, finalTarget));
-                                                }
-                                            }
-                                        }
-                                );
+            final AboutToLeaveTableResult result = (AboutToLeaveTableResult) effectResult;
+            final PhysicalCard cardToBeLost = result.getCardAboutToLeaveTable();
+
+            final RequiredGameTextTriggerAction action = new RequiredGameTextTriggerAction(self, gameTextSourceCardId);
+            action.setText("Place " + GameUtils.getFullName(cardToBeLost) + " in Used Pile");
+            action.setActionMsg("Place " + GameUtils.getCardLink(cardToBeLost) + " in Used Pile");
+            // Perform result(s)
+            action.appendEffect(
+                    new PassthruEffect(action) {
+                        @Override
+                        protected void doPlayEffect(SwccgGame game) {
+                            if (effectResult instanceof AboutToForfeitCardFromTableResult) {
+                                ((AboutToForfeitCardFromTableResult) effectResult).getForfeitCardEffect().setForfeitToUsedPile();
+                            }
+                            else {
+                                result.getPreventableCardEffect().preventEffectOnCard(cardToBeLost);
+                                action.appendEffect(
+                                        new PlaceCardInUsedPileFromTableEffect(action, cardToBeLost));
                             }
                         }
-                );
-                return Collections.singletonList(action);
-            }
+                    }
+            );
+            return Collections.singletonList(action);
         }
         return null;
     }

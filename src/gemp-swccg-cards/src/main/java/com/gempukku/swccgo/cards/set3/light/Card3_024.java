@@ -47,20 +47,24 @@ public class Card3_024 extends AbstractDroid {
                 Filters.or(Filters.atSameOrAdjacentSite(self), Filters.at(Filters.or(Filters.relatedSystem(self), Filters.relatedCloudSector(self)))));
         Filter exteriorPlanetSiteOrDockingBay = Filters.or(Filters.exterior_planet_site, Filters.docking_bay);
 
+        // Check condition(s)
         if ((TriggerConditions.isAboutToBeLost(game, effectResult, starshipOrVehicleFilter)
                 || TriggerConditions.isAboutToBeForfeitedToLostPile(game, effectResult, starshipOrVehicleFilter))
                 && GameConditions.isOncePerTurn(game, self, playerId, gameTextSourceCardId)
                 && GameConditions.isAtLocation(game, self, exteriorPlanetSiteOrDockingBay)) {
-            final AboutToLeaveTableResult leaveResult = (AboutToLeaveTableResult) effectResult;
-            final PhysicalCard cardLeaving = leaveResult.getCardAboutToLeaveTable();
+            final AboutToLeaveTableResult result = (AboutToLeaveTableResult) effectResult;
+            final PhysicalCard cardToBeLost = result.getCardAboutToLeaveTable();
 
             final OptionalGameTextTriggerAction action = new OptionalGameTextTriggerAction(self, gameTextSourceCardId);
-            action.setText("Place " + GameUtils.getFullName(cardLeaving) + " in Used Pile");
-            action.setActionMsg("Place " + GameUtils.getCardLink(cardLeaving) + " in Used Pile");
+            action.setText("Place " + GameUtils.getFullName(cardToBeLost) + " in Used Pile");
+            action.setActionMsg("Place " + GameUtils.getCardLink(cardToBeLost) + " in Used Pile");
+            // Update usage limit(s)
             action.appendUsage(
                     new OncePerTurnEffect(action));
+            // Pay cost(s)
             action.appendCost(
                     new LoseForceEffect(action, playerId, 1, true));
+            // Perform result(s)
             action.appendEffect(
                     new PassthruEffect(action) {
                         @Override
@@ -68,9 +72,9 @@ public class Card3_024 extends AbstractDroid {
                             if (effectResult instanceof AboutToForfeitCardFromTableResult) {
                                 ((AboutToForfeitCardFromTableResult) effectResult).getForfeitCardEffect().setForfeitToUsedPile();
                             } else {
-                                leaveResult.getPreventableCardEffect().preventEffectOnCard(cardLeaving);
+                                result.getPreventableCardEffect().preventEffectOnCard(cardToBeLost);
                                 action.appendEffect(
-                                        new PlaceCardInUsedPileFromTableEffect(action, cardLeaving));
+                                        new PlaceCardInUsedPileFromTableEffect(action, cardToBeLost));
                             }
                         }
                     });
