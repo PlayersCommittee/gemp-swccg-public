@@ -143,7 +143,7 @@ public abstract class AbstractLocationLayout implements LocationLayout {
             for (LocationGroup group : locationGroup) {
                 List<PhysicalCard> cardsInGroup = group.getTopCardsInGroup();
 
-                boolean cardMatchesGroup = group.getFilters().accepts(game, cardToDeploy) && group.isGroupEnabled(gameState, modifiersQuerying);
+                boolean cardMatchesGroup = group.getFilters().accepts(game, cardToDeploy) && group.isOpen(gameState, modifiersQuerying);
 
                 if (cardsInGroup.isEmpty()) {
                     // If card matches this group, then a LocationPlacement will be created for it.
@@ -440,7 +440,7 @@ public abstract class AbstractLocationLayout implements LocationLayout {
         // Just using the first possible group order since we are just looking for the group
         for (LocationGroup group : getPossibleGroupOrders(forCheckingOnly).iterator().next()) {
 
-            boolean cardMatchesFilters = group.getFilters().accepts(game.getGameState(), modifiersQuerying, cardToDeploy) && group.isGroupEnabled(game.getGameState(), modifiersQuerying);
+            boolean cardMatchesFilters = group.getFilters().accepts(game.getGameState(), modifiersQuerying, cardToDeploy) && group.isOpen(game.getGameState(), modifiersQuerying);
 
             if (cardMatchesFilters) {
                 // Check if card should be placed in first available spot
@@ -487,7 +487,7 @@ public abstract class AbstractLocationLayout implements LocationLayout {
                 // If we get here then the other location is not in this group, so if the placement is "left of", put card
                 // in the last spot in the group. If placement is "right of", put card in first spot in this group.
                 if (locationPlacement.getDirection().isLeftOf()) {
-                    group.addLocation(Integer.MAX_VALUE, cardToDeploy);
+                    group.addLocation(Integer.MAX_VALUE, cardToDeploy, false);
                     return;
                 }
                 else if (locationPlacement.getDirection().isRightOf()) {
