@@ -8,9 +8,7 @@ import com.gempukku.swccgo.common.Keyword;
 import com.gempukku.swccgo.common.Phase;
 import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Side;
-import com.gempukku.swccgo.common.TargetId;
 import com.gempukku.swccgo.common.Uniqueness;
-import com.gempukku.swccgo.filters.Filters;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
 import org.junit.Test;
@@ -46,67 +44,6 @@ public class Card_7_226_Tests {
         );
     }
 
-    /** Farm on table, Luke elsewhere so the Utinni is not canceled, Homestead attached targeting Luke. */
-    private void putHomesteadInPlay(VirtualTableScenario scn) {
-        var farm = scn.GetDSCard("farm");
-        var homestead = scn.GetDSCard("homestead");
-        var luke = scn.GetLSCard("luke");
-
-        scn.MoveLocationToTable(farm);
-        scn.MoveCardsToLocation(scn.GetLSStartingLocation(), luke);
-        scn.AttachCardsTo(farm, homestead);
-        homestead.setTargetedCard(TargetId.UTINNI_EFFECT_TARGET_1, 0, luke, Filters.any);
-        assertTrue(scn.IsAttachedTo(farm, homestead));
-    }
-
-    /** Leave the opening Dark Control empty, then put Homestead in play and arrive at Dark Side's next Control with Light Side Force already activated. */
-    private void reachDSControlWithHomestead(VirtualTableScenario scn) {
-        scn.SkipToPhase(Phase.DEPLOY);
-        putHomesteadInPlay(scn);
-        scn.SkipToLSTurn();
-        scn.SkipToDSTurn(Phase.CONTROL);
-        assertTrue(scn.AwaitingDSControlPhaseActions());
-    }
-
-    /** True when Dark Side can click Homestead's "lose 1 Force" Control action. */
-    private boolean homesteadForceLossAvailable(VirtualTableScenario scn) {
-        if (!scn.DSAnyDecisionsAvailable()) {
-            return false;
-        }
-        var homestead = scn.GetDSCard("homestead");
-        return scn.DSCardActionAvailable(homestead, "lose 1 Force")
-                || scn.DSActionAvailable("lose 1 Force");
-    }
-
-    /** Click Homestead's Control-phase Force loss and have Light Side pay it from Force Pile. */
-    private void clickHomesteadForceLoss(VirtualTableScenario scn) {
-        var homestead = scn.GetDSCard("homestead");
-        assertTrue(homesteadForceLossAvailable(scn));
-        scn.DSUseCardAction(homestead, "lose 1 Force");
-        resolveOpponentLosesOneFromForcePile(scn);
-    }
-
-    /** Pass response windows, then Light Side chooses the top of Force Pile as the 1 Force lost. */
-    private void resolveOpponentLosesOneFromForcePile(VirtualTableScenario scn) {
-        for (int i = 0; i < 12; i++) {
-            if (scn.LSDecisionAvailable("Choose Force to lose")) {
-                assertTrue(scn.GetLSForcePileCount() >= 1);
-                scn.LSChooseCard(scn.GetTopOfLSForcePile());
-                continue;
-            }
-            if (scn.GetCurrentDecision() == null) {
-                return;
-            }
-            String text = scn.GetCurrentDecision().getText().toLowerCase();
-            if (text.contains("optional") || text.contains("about to lose") || text.contains("required")
-                    || text.contains("force loss initiated")) {
-                scn.PassResponses();
-                continue;
-            }
-            return;
-        }
-    }
-
     @Test
     public void DestroyedHomesteadStatsAndKeywordsAreCorrect() {
         /**
@@ -128,7 +65,9 @@ public class Card_7_226_Tests {
         assertEquals("Destroyed Homestead", card.getTitle());
         assertEquals(Uniqueness.UNIQUE, card.getUniqueness());
         assertEquals(Side.DARK, card.getSide());
-        assertTrue(card.isCardType(CardType.EFFECT));
+        scn.BlueprintCardTypeCheck(card, new ArrayList<>() {{
+            add(CardType.EFFECT);
+        }});
         assertEquals(CardSubtype.UTINNI, card.getCardSubtype());
         assertEquals(5, card.getDestiny(), scn.epsilon);
         assertEquals(ExpansionSet.SPECIAL_EDITION, card.getExpansionSet());
@@ -137,89 +76,104 @@ public class Card_7_226_Tests {
             add(Icon.SPECIAL_EDITION);
             add(Icon.EFFECT);
         }});
-        scn.BlueprintKeywordCheck(card, new ArrayList<>() {{
-        }});
+        scn.BlueprintKeywordCheck(card, new ArrayList<Keyword>());
     }
 
-    @Test
-    public void DestroyedHomesteadManualClickDuringYourControlPhaseMakesOpponentLoseOneForce() {
-        var scn = GetScenario();
+    private void DeployDestroyedHomesteadTargetingLuke(VirtualTableScenario scn) {
+        var homestead = scn.GetDSCard("homestead");
+        var farm = scn.GetDSCard("farm");
+        var luke = scn.GetLSCard("luke");
+
         scn.StartGame();
-        reachDSControlWithHomestead(scn);
+        scn.MoveLocationToTable(farm);
+        scn.MoveCardsToLocation(scn.GetLSStartingLocation(), luke);
+        scn.MoveCardsToDSHand(homestead);
 
-        int lsForce = scn.GetLSForcePileCount();
-        int dsForce = scn.GetDSForcePileCount();
-        int lsLost = scn.GetLSLostPileCount();
-        assertTrue(lsForce >= 1);
-
-        clickHomesteadForceLoss(scn);
-
-        assertEquals(lsForce - 1, scn.GetLSForcePileCount());
-        assertEquals(lsLost + 1, scn.GetLSLostPileCount());
-        assertEquals(dsForce, scn.GetDSForcePileCount());
-        assertFalse(homesteadForceLossAvailable(scn));
-    }
-
-    @Test
-    public void DestroyedHomesteadBothPlayersPassingStillMakesOpponentLoseOneForce() {
-        var scn = GetScenario();
-        scn.StartGame();
-        reachDSControlWithHomestead(scn);
-
-        int lsForce = scn.GetLSForcePileCount();
-        int dsForce = scn.GetDSForcePileCount();
-        int lsLost = scn.GetLSLostPileCount();
-        assertTrue(lsForce >= 1);
-        assertTrue(homesteadForceLossAvailable(scn));
-
-        scn.PassControlActions();
-        resolveOpponentLosesOneFromForcePile(scn);
-
-        assertEquals(lsForce - 1, scn.GetLSForcePileCount());
-        assertEquals(lsLost + 1, scn.GetLSLostPileCount());
-        assertEquals(dsForce, scn.GetDSForcePileCount());
-    }
-
-    @Test
-    public void DestroyedHomesteadClickingOnceDoesNotLoseASecondForceAtEndOfPhase() {
-        var scn = GetScenario();
-        scn.StartGame();
-        reachDSControlWithHomestead(scn);
-
-        int lsForce = scn.GetLSForcePileCount();
-        int lsLost = scn.GetLSLostPileCount();
-        assertTrue(lsForce >= 1);
-
-        clickHomesteadForceLoss(scn);
-        assertEquals(lsForce - 1, scn.GetLSForcePileCount());
-        assertFalse(homesteadForceLossAvailable(scn));
-
-        scn.PassControlActions();
-        resolveOpponentLosesOneFromForcePile(scn);
-
-        assertEquals(lsForce - 1, scn.GetLSForcePileCount());
-        assertEquals(lsLost + 1, scn.GetLSLostPileCount());
-    }
-
-    @Test
-    public void DestroyedHomesteadDoesNotFireDuringOpponentsControlPhase() {
-        var scn = GetScenario();
-        scn.StartGame();
         scn.SkipToPhase(Phase.DEPLOY);
-        putHomesteadInPlay(scn);
+        scn.DSDeployCard(homestead);
+        scn.DSChooseCard(farm);
+        scn.DSChooseCard(luke);
+        scn.PassAllResponses();
+        assertTrue(scn.IsAttachedTo(farm, homestead));
+    }
+
+    private void PayForceLossFromForcePile(VirtualTableScenario scn) {
+        scn.PassAllResponses();
+        assertTrue(scn.AwaitingLSForceLossPayment());
+        scn.LSPayForceLossFromForcePile();
+        scn.PassAllResponses();
+    }
+
+    @Test
+    public void DestroyedHomesteadMakesOpponentLoseOneForceDuringYourControlPhase() {
+        var scn = GetScenario();
+        var homestead = scn.GetDSCard("homestead");
+
+        DeployDestroyedHomesteadTargetingLuke(scn);
+        scn.SkipToLSTurn();
+        scn.SkipToDSTurn(Phase.CONTROL);
+        int forcePile = scn.GetLSForcePileCount();
+        int lostPile = scn.GetLSLostPileCount();
+
+        assertTrue(scn.DSCardActionAvailable(homestead, "lose 1 Force"));
+        scn.DSUseCardAction(homestead, "lose 1 Force");
+        PayForceLossFromForcePile(scn);
+
+        assertEquals(forcePile - 1, scn.GetLSForcePileCount());
+        assertEquals(lostPile + 1, scn.GetLSLostPileCount());
+    }
+
+    @Test
+    public void DestroyedHomesteadMakesOpponentLoseOneForceAtEndOfYourControlPhaseIfNotUsed() {
+        var scn = GetScenario();
+        var homestead = scn.GetDSCard("homestead");
+
+        DeployDestroyedHomesteadTargetingLuke(scn);
+        scn.SkipToLSTurn();
+        scn.SkipToDSTurn(Phase.CONTROL);
+        int forcePile = scn.GetLSForcePileCount();
+        int lostPile = scn.GetLSLostPileCount();
+
+        assertTrue(scn.DSCardActionAvailable(homestead, "lose 1 Force"));
+        scn.PassControlActions();
+        PayForceLossFromForcePile(scn);
+
+        assertEquals(Phase.DEPLOY, scn.GetCurrentPhase());
+        assertEquals(forcePile - 1, scn.GetLSForcePileCount());
+        assertEquals(lostPile + 1, scn.GetLSLostPileCount());
+    }
+
+    @Test
+    public void DestroyedHomesteadMakesOpponentLoseForceOnlyOncePerControlPhase() {
+        var scn = GetScenario();
+        var homestead = scn.GetDSCard("homestead");
+
+        DeployDestroyedHomesteadTargetingLuke(scn);
+        scn.SkipToLSTurn();
+        scn.SkipToDSTurn(Phase.CONTROL);
+        int lostPile = scn.GetLSLostPileCount();
+
+        scn.DSUseCardAction(homestead, "lose 1 Force");
+        PayForceLossFromForcePile(scn);
+        scn.LSPass();
+        assertTrue(scn.AwaitingDSControlPhaseActions());
+        assertFalse(scn.DSCardActionAvailable(homestead, "lose 1 Force"));
+
+        scn.SkipToPhase(Phase.DEPLOY);
+        assertEquals(lostPile + 1, scn.GetLSLostPileCount());
+    }
+
+    @Test
+    public void DestroyedHomesteadDoesNotCauseForceLossDuringOpponentsControlPhase() {
+        var scn = GetScenario();
+
+        DeployDestroyedHomesteadTargetingLuke(scn);
         scn.SkipToLSTurn(Phase.CONTROL);
-        assertTrue(scn.AwaitingLSControlPhaseActions());
-
-        int lsForce = scn.GetLSForcePileCount();
-        int dsForce = scn.GetDSForcePileCount();
-        int lsLost = scn.GetLSLostPileCount();
-        int dsLost = scn.GetDSLostPileCount();
+        int lightLostPile = scn.GetLSLostPileCount();
+        int darkLostPile = scn.GetDSLostPileCount();
 
         scn.SkipToPhase(Phase.DEPLOY);
-
-        assertEquals(lsForce, scn.GetLSForcePileCount());
-        assertEquals(dsForce, scn.GetDSForcePileCount());
-        assertEquals(lsLost, scn.GetLSLostPileCount());
-        assertEquals(dsLost, scn.GetDSLostPileCount());
+        assertEquals(lightLostPile, scn.GetLSLostPileCount());
+        assertEquals(darkLostPile, scn.GetDSLostPileCount());
     }
 }
