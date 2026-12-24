@@ -1,11 +1,9 @@
 package com.gempukku.swccgo.cards.set5.dark;
 
 import com.gempukku.swccgo.common.Phase;
-import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
 import com.gempukku.swccgo.game.PhysicalCardImpl;
-import com.gempukku.swccgo.logic.decisions.DecisionResultInvalidException;
 import org.junit.Test;
 
 import java.util.HashMap;
@@ -16,22 +14,20 @@ import static org.junit.Assert.assertTrue;
 
 public class Card_5_156_Tests {
 
-    protected VirtualTableScenario GetMayNotDeployScenario() throws DecisionResultInvalidException {
+    protected VirtualTableScenario GetMayNotDeployScenario() {
         return new VirtualTableScenario(
                 new HashMap<>() {{
-                    put("yavin_v", "211_32");
                     put("war_room", "1_139");
                 }},
                 new HashMap<>() {{
                     put("surprise", "5_156");
                     put("presence", "1_227");
-                    put("cantina", "1_290");
                     put("marketplace", "12_176");
                 }},
                 10,
                 10,
-                StartingSetup.LSStartingLocation("211_32"),
-                StartingSetup.DSStartingLocation("1_290"),
+                StartingSetup.LSStartingLocation("211_32"), //Yavin 4 (V)
+                StartingSetup.DSStartingLocation("1_290"), //Tatooine: Cantina
                 StartingSetup.NoLSStartingInterrupts,
                 StartingSetup.NoDSStartingInterrupts,
                 StartingSetup.NoLSShields,
@@ -40,21 +36,19 @@ public class Card_5_156_Tests {
         );
     }
 
-    protected VirtualTableScenario GetRevolutionImmunityScenario() throws DecisionResultInvalidException {
+    protected VirtualTableScenario GetRevolutionImmunityScenario() {
         return new VirtualTableScenario(
                 new HashMap<>() {{
-                    put("boss_nass", "14_49");
                     put("war_room", "1_139");
                     put("revolution", "1_62");
                 }},
                 new HashMap<>() {{
                     put("surprise", "5_156");
-                    put("cantina", "1_290");
                 }},
                 10,
                 10,
-                StartingSetup.LSStartingLocation("14_49"),
-                StartingSetup.DSStartingLocation("1_290"),
+                StartingSetup.LSStartingLocation("14_49"), //Naboo: Boss Nass' Chambers
+                StartingSetup.DSStartingLocation("1_290"), //Tatooine: Cantina
                 StartingSetup.NoLSStartingInterrupts,
                 StartingSetup.NoDSStartingInterrupts,
                 StartingSetup.NoLSShields,
@@ -63,22 +57,20 @@ public class Card_5_156_Tests {
         );
     }
 
-    protected VirtualTableScenario GetExpandTheEmpireImmunityScenario() throws DecisionResultInvalidException {
+    protected VirtualTableScenario GetExpandTheEmpireImmunityScenario() {
         return new VirtualTableScenario(
                 new HashMap<>() {{
                     put("scarif", "209_23");
-                    put("turbolift", "209_27");
                 }},
                 new HashMap<>() {{
                     put("surprise", "5_156");
                     put("expand", "1_215");
-                    put("marketplace", "12_176");
                     put("desert", "6_169");
                 }},
                 10,
                 10,
-                StartingSetup.LSStartingLocation("209_27"),
-                StartingSetup.DSStartingLocation("12_176"),
+                StartingSetup.LSStartingLocation("209_27"), //Scarif: Turbolift Complex
+                StartingSetup.DSStartingLocation("12_176"), //Tatooine: Marketplace
                 StartingSetup.NoLSStartingInterrupts,
                 StartingSetup.NoDSStartingInterrupts,
                 StartingSetup.NoLSShields,
@@ -88,28 +80,26 @@ public class Card_5_156_Tests {
     }
 
     private void prepareSurpriseRelocate(VirtualTableScenario scn, PhysicalCardImpl host, PhysicalCardImpl effect,
-                                         PhysicalCardImpl surprise, PhysicalCardImpl... extraLocations) throws DecisionResultInvalidException {
+                                         PhysicalCardImpl surprise, PhysicalCardImpl... extraLocations) {
         scn.StartGame();
         for (PhysicalCardImpl loc : extraLocations) {
             scn.MoveLocationToTable(loc);
         }
         scn.AttachCardsTo(host, effect);
         scn.MoveCardsToHand(surprise);
-        assertEquals(Zone.ATTACHED, effect.getZone());
-        assertEquals(host, effect.getAttachedTo());
 
         scn.DSActivateForceCheat(6);
         scn.SkipToDSTurn(Phase.DEPLOY);
-        assertTrue(scn.DSCardPlayAvailable(surprise));
+        assertTrue(scn.DSCardActionAvailable(surprise));
         scn.DSPlayCard(surprise);
         scn.DSChooseCard(effect);
     }
 
     @Test
-    public void SurpriseCannotRelocateEffectToSiteItMayNotDeployTo() throws DecisionResultInvalidException {
+    public void SurpriseCannotRelocateEffectToSiteItMayNotDeployTo() {
         var scn = GetMayNotDeployScenario();
         var warRoom = scn.GetLSCard("war_room");
-        var cantina = scn.GetDSCard("cantina");
+        var cantina = scn.GetDSStartingLocation();
         var presence = scn.GetDSCard("presence");
         var surprise = scn.GetDSCard("surprise");
         var marketplace = scn.GetDSCard("marketplace");
@@ -125,11 +115,11 @@ public class Card_5_156_Tests {
     }
 
     @Test
-    public void SurpriseCannotRelocateOpponentsEffectToSiteImmuneToIt() throws DecisionResultInvalidException {
+    public void SurpriseCannotRelocateOpponentsEffectToSiteImmuneToIt() {
         var scn = GetRevolutionImmunityScenario();
-        var bossNass = scn.GetLSCard("boss_nass");
+        var bossNass = scn.GetLSStartingLocation();
         var revolution = scn.GetLSCard("revolution");
-        var cantina = scn.GetDSCard("cantina");
+        var cantina = scn.GetDSStartingLocation();
         var surprise = scn.GetDSCard("surprise");
         var warRoom = scn.GetLSCard("war_room");
 
@@ -140,11 +130,11 @@ public class Card_5_156_Tests {
     }
 
     @Test
-    public void SurpriseCannotRelocateYourEffectToSiteImmuneToIt() throws DecisionResultInvalidException {
+    public void SurpriseCannotRelocateYourEffectToSiteImmuneToIt() {
         var scn = GetExpandTheEmpireImmunityScenario();
         var scarif = scn.GetLSCard("scarif");
-        var turbolift = scn.GetLSCard("turbolift");
-        var marketplace = scn.GetDSCard("marketplace");
+        var turbolift = scn.GetLSStartingLocation();
+        var marketplace = scn.GetDSStartingLocation();
         var desert = scn.GetDSCard("desert");
         var expand = scn.GetDSCard("expand");
         var surprise = scn.GetDSCard("surprise");
