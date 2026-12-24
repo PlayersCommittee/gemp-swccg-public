@@ -7,7 +7,6 @@ import com.gempukku.swccgo.game.PhysicalCard;
 import com.gempukku.swccgo.game.state.GameState;
 import com.gempukku.swccgo.logic.modifiers.MayNotCancelBattleModifier;
 import com.gempukku.swccgo.logic.modifiers.Modifier;
-import com.gempukku.swccgo.logic.modifiers.ModifierFlag;
 import com.gempukku.swccgo.logic.modifiers.ModifierType;
 
 import java.util.Collection;
@@ -304,22 +303,7 @@ public interface Battle extends BaseQuery, Ability, Attributes, CardTraits, Flag
         if (!gameState.isDuringBattle())
             return null;
 
-        String playerInitiatedBattle = gameState.getBattleState().getPlayerInitiatedBattle();
-        String lastPlayerToTakeFirst = null;
-        for (Modifier modifier : getModifiers(gameState, ModifierType.SPECIAL_FLAG)) {
-            String forPlayer = modifier.getForPlayer();
-            if (forPlayer == null) {
-                continue;
-            }
-            if (modifier.hasFlagActive(gameState, query(), ModifierFlag.TAKES_FIRST_BATTLE_WEAPONS_SEGMENT_ACTION, forPlayer)
-                    || modifier.hasFlagActive(gameState, query(), ModifierFlag.TAKES_FIRST_TWO_BATTLE_WEAPONS_SEGMENT_ACTIONS, forPlayer)) {
-                lastPlayerToTakeFirst = forPlayer;
-            }
-        }
-        if (lastPlayerToTakeFirst != null) {
-            return lastPlayerToTakeFirst;
-        }
-
-        return playerInitiatedBattle;
+        String playerToTakeFirst = gameState.getBattleState().getPlayerToTakeFirstWeaponsSegmentActions();
+        return playerToTakeFirst != null ? playerToTakeFirst : gameState.getBattleState().getPlayerInitiatedBattle();
     }
 }

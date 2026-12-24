@@ -66,91 +66,106 @@ public class Card_204_049_Tests {
     }
 
     @Test
-    public void ForceFreezeAfterImpressiveMostImpressiveTakesFirstTwoWeaponsActions() {
+    public void ForceFreezePlayedAfterImpressiveMostImpressiveTakesFirstTwoWeaponsActions() {
         var scn = GetScenario();
         var freeze = scn.GetDSCard("freeze");
         var imi = scn.GetLSCard("imi");
-        startDsBattleWithInterruptsInHand(scn, freeze, imi);
+        initiateBattle(scn, true);
 
-        playInterruptDuringBattleInitiated(scn, imi, true);
-        playInterruptDuringBattleInitiated(scn, freeze, false);
-        passRemainingBattleInitiatedResponses(scn);
-
-        assertTrue("Force Freeze played after Impressive, Most Impressive must give Dark the first weapons action",
-                scn.AwaitingDSWeaponsSegmentActions());
-        assertFalse(scn.AwaitingLSWeaponsSegmentActions());
         scn.DSPass();
-        assertTrue("Force Freeze when Dark initiated must also give Dark the second weapons action",
-                scn.AwaitingDSWeaponsSegmentActions());
+        playAndPassResponses(scn, imi);
+        playAndPassResponses(scn, freeze);
+        scn.PassBattleStartResponses();
+
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+        scn.DSPass();
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+    }
+
+    @Test
+    public void ForceFreezePlayedBeforeImpressiveMostImpressiveLosesTheFirstWeaponsActions() {
+        var scn = GetScenario();
+        var freeze = scn.GetDSCard("freeze");
+        var imi = scn.GetLSCard("imi");
+        initiateBattle(scn, true);
+
+        playAndPassResponses(scn, freeze);
+        playAndPassResponses(scn, imi);
+        scn.PassBattleStartResponses();
+
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
+        scn.LSPass();
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+        scn.DSPass();
+        assertFalse(scn.AwaitingDSWeaponsSegmentActions());
+    }
+
+    @Test
+    public void ForceFreezeAloneTakesFirstTwoWeaponsActionsIfYouInitiated() {
+        var scn = GetScenario();
+        initiateBattle(scn, true);
+
+        playAndPassResponses(scn, scn.GetDSCard("freeze"));
+        scn.PassBattleStartResponses();
+
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+        scn.DSPass();
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+    }
+
+    @Test
+    public void ForceFreezeAloneTakesOnlyTheFirstWeaponsActionIfOpponentInitiated() {
+        var scn = GetScenario();
+        initiateBattle(scn, false);
+
+        scn.LSPass();
+        playAndPassResponses(scn, scn.GetDSCard("freeze"));
+        scn.PassBattleStartResponses();
+
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+        scn.DSPass();
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
     }
 
     @Test
     public void ImpressiveMostImpressiveAloneTakesFirstWeaponsAction() {
         var scn = GetScenario();
-        var freeze = scn.GetDSCard("freeze");
-        var imi = scn.GetLSCard("imi");
-        startDsBattleWithInterruptsInHand(scn, freeze, imi);
+        initiateBattle(scn, true);
 
-        playInterruptDuringBattleInitiated(scn, imi, true);
-        passRemainingBattleInitiatedResponses(scn);
+        scn.DSPass();
+        playAndPassResponses(scn, scn.GetLSCard("imi"));
+        scn.PassBattleStartResponses();
 
         assertTrue(scn.AwaitingLSWeaponsSegmentActions());
-        assertFalse(scn.AwaitingDSWeaponsSegmentActions());
+        scn.LSPass();
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
     }
 
-    private void startDsBattleWithInterruptsInHand(VirtualTableScenario scn, PhysicalCardImpl freeze, PhysicalCardImpl imi) {
+    private void initiateBattle(VirtualTableScenario scn, boolean dsInitiates) {
         var site = scn.GetDSStartingLocation();
-        var ls = scn.GetLSFiller(1);
-        var ds = scn.GetDSFiller(1);
 
         scn.StartGame();
-        scn.MoveCardsToLocation(site, ls, ds);
-        scn.MoveCardsToLSHand(imi);
-        scn.MoveCardsToDSHand(freeze);
-        scn.SkipToDSTurn(Phase.BATTLE);
-        assertTrue(scn.DSCanInitiateBattle(site));
-        scn.DSUseCardAction(site, "Initiate battle");
+        scn.MoveCardsToLocation(site, scn.GetLSFiller(1), scn.GetDSFiller(1));
+        scn.MoveCardsToLSHand(scn.GetLSCard("imi"));
+        scn.MoveCardsToDSHand(scn.GetDSCard("freeze"));
+        if (dsInitiates) {
+            scn.SkipToDSTurn(Phase.BATTLE);
+            scn.DSUseCardAction(site, "Initiate battle");
+        }
+        else {
+            scn.SkipToLSTurn(Phase.BATTLE);
+            scn.LSUseCardAction(site, "Initiate battle");
+        }
         scn.PassForceUseResponses();
     }
 
-    private void playInterruptDuringBattleInitiated(VirtualTableScenario scn, PhysicalCardImpl card, boolean light) {
-        for (int i = 0; i < 12; i++) {
-            if (light && actionAvailable(scn, true, "Take first weapons")) {
-                scn.LSPlayCard(card);
-                scn.PassCardAndForceUseResponses();
-                return;
-            }
-            if (!light && actionAvailable(scn, false, "Take first")) {
-                scn.DSPlayCard(card);
-                scn.PassCardAndForceUseResponses();
-                return;
-            }
-            var decision = scn.GetCurrentDecision();
-            if (decision == null || !decision.getText().toLowerCase().contains("optional")) {
-                assertTrue("Expected to play " + card.getBlueprint().getTitle() + " during battle initiated", false);
-                return;
-            }
-            scn.PlayerPass(scn.GetDecidingPlayer());
+    private void playAndPassResponses(VirtualTableScenario scn, PhysicalCardImpl interrupt) {
+        if (interrupt.getOwner().equals(VirtualTableScenario.LS)) {
+            scn.LSPlayCard(interrupt);
         }
-        assertTrue("Expected to play " + card.getBlueprint().getTitle() + " during battle initiated", false);
-    }
-
-    private void passRemainingBattleInitiatedResponses(VirtualTableScenario scn) {
-        for (int i = 0; i < 12; i++) {
-            if (scn.AwaitingDSWeaponsSegmentActions() || scn.AwaitingLSWeaponsSegmentActions()) {
-                return;
-            }
-            var decision = scn.GetCurrentDecision();
-            if (decision == null || !decision.getText().toLowerCase().contains("optional")) {
-                return;
-            }
-            scn.PlayerPass(scn.GetDecidingPlayer());
+        else {
+            scn.DSPlayCard(interrupt);
         }
-    }
-
-    private boolean actionAvailable(VirtualTableScenario scn, boolean light, String text) {
-        var actions = light ? scn.GetLSAvailableActions() : scn.GetDSAvailableActions();
-        String lower = text.toLowerCase();
-        return actions.stream().anyMatch(action -> action.toLowerCase().contains(lower));
+        scn.PassCardPlayResponses();
     }
 }
