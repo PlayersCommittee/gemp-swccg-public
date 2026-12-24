@@ -15,7 +15,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Regression for #201: Program Trap exploding mid-power-segment must stop remaining battle destiny draws.
+ * Regression for Program Trap exploding mid-power-segment must stop remaining battle destiny draws.
  */
 public class Card_2_124_Tests {
 	protected VirtualTableScenario GetScenario() {
@@ -99,10 +99,8 @@ public class Card_2_124_Tests {
 
 		assertInZone(Zone.LOST_PILE, luke, vader, septoid, trap);
 
-		assertFalse("LS must not draw battle destiny after Program Trap cleared the site",
-				scn.LSDecisionAvailable("battle destiny?"));
-		assertFalse("Battle must not continue after both sides lost presence mid-power-segment",
-				scn.IsActiveBattle());
+		assertFalse(scn.LSDecisionAvailable("battle destiny?"));
+		assertFalse(scn.IsActiveBattle());
 	}
 
 	private void resolveProgramTrapCharacterLosses(VirtualTableScenario scn, PhysicalCardImpl... cards) {
