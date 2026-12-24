@@ -54,13 +54,13 @@ public class Card223_048 extends AbstractSite {
         Filter yourNonAlienCharacters = Filters.and(Filters.your(playerOnDarkSideOfLocation), Filters.character, Filters.not(Filters.alien));
 
         List<Modifier> modifiers = new LinkedList<Modifier>();
-        modifiers.add(new ExtraForceCostToDeployCardToLocationModifier(self, yourNonAlienCharacters, unlessYouOccupy, new ConstantEvaluator(1), self));     
+        modifiers.add(new ExtraForceCostToDeployCardToLocationModifier(self, yourNonAlienCharacters, unlessYouOccupy, new ConstantEvaluator(1), self));
         return modifiers;
     }
 
 
     @Override
-    protected List<Modifier> getGameTextLightSideWhileActiveModifiers(String playerOnLightSideOfLocation, SwccgGame game, PhysicalCard self) {   
+    protected List<Modifier> getGameTextLightSideWhileActiveModifiers(String playerOnLightSideOfLocation, SwccgGame game, PhysicalCard self) {
         Filter yourAliens = Filters.and(Filters.your(playerOnLightSideOfLocation), Filters.alien);
         Filter CharacterHere = Filters.and(Filters.character, Filters.here(self));
 

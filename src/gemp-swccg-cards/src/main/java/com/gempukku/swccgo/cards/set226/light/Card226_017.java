@@ -39,7 +39,7 @@ public class Card226_017 extends AbstractSite {
         addIcon(Icon.DARK_FORCE, 0);
         addIcons(Icon.INTERIOR_SITE, Icon.PLANET, Icon.EPISODE_I, Icon.VIRTUAL_SET_26);
     }
-    
+
     @Override
     protected boolean checkGameTextDeployRequirements(String playerId, SwccgGame game, PhysicalCard self) {
         // Deploys only as a starting location.

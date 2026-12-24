@@ -142,6 +142,6 @@ public class Card226_020 extends AbstractNormalEffect {
         }
         else {
             return null;
-        }        
+        }
     }
 }
