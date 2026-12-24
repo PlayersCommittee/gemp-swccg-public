@@ -14,7 +14,6 @@ import com.gempukku.swccgo.filters.Filter;
 import com.gempukku.swccgo.filters.Filters;
 import com.gempukku.swccgo.game.PhysicalCard;
 import com.gempukku.swccgo.game.SwccgGame;
-import com.gempukku.swccgo.game.layout.RearrangeSites;
 import com.gempukku.swccgo.logic.TriggerConditions;
 import com.gempukku.swccgo.logic.actions.CancelCardActionBuilder;
 import com.gempukku.swccgo.logic.actions.PlayInterruptAction;
@@ -48,30 +47,28 @@ public class Card5_143 extends AbstractLostInterrupt {
     protected List<PlayInterruptAction> getGameTextTopLevelActions(final String playerId, SwccgGame game, final PhysicalCard self) {
         List<PlayInterruptAction> actions = new LinkedList<PlayInterruptAction>();
 
-        // Rearrange uses parameterized interior Bespin/Cloud City sites (product direction: not Death-Star-hardcoded).
-        // Printed "Cloud City sites" maps to Bespin interior-only group via RearrangeSites (docking bays excluded).
-        final Filter interiorCloudCitySites = RearrangeSites.interiorSitesOfSystem(Title.Bespin);
-        final int x = Filters.countTopLocationsOnTable(game, interiorCloudCitySites);
+        // "All Cloud City sites": docking bays and exterior sites too, in whatever order the player wants
+        final Filter cloudCitySites = Filters.Cloud_City_site;
+        final int x = Filters.countTopLocationsOnTable(game, cloudCitySites);
 
-        // Check condition(s) - rearrange interior Cloud City sites
+        // Check condition(s) - rearrange Cloud City sites
         if (GameConditions.isDuringYourPhase(game, playerId, Phase.DEPLOY)
                 && x > 0
-                && RearrangeSites.canRearrangeInteriorSites(game, Title.Bespin)
                 && GameConditions.canUseForceToPlayInterrupt(game, playerId, self, x)) {
 
             final PlayInterruptAction action = new PlayInterruptAction(game, self);
-            action.setText("Rearrange interior Cloud City sites");
+            action.setText("Rearrange Cloud City sites");
             // Pay cost(s)
             action.appendCost(
                     new UseForceEffect(action, playerId, x));
             // Allow response(s)
-            action.allowResponses("Rearrange all interior Cloud City sites",
+            action.allowResponses("Rearrange all Cloud City sites",
                     new RespondablePlayCardEffect(action) {
                         @Override
                         protected void performActionResults(Action targetingAction) {
                             // Perform result(s)
                             action.appendEffect(
-                                    new ChooseAndRearrangeRelatedSitesEffect(action, playerId, interiorCloudCitySites));
+                                    new ChooseAndRearrangeRelatedSitesEffect(action, playerId, cloudCitySites));
                         }
                     }
             );
