@@ -113,11 +113,10 @@ public class Card_207_001_Tests {
         assertTrue(trooper.isHit());
 
         // Trooper is about to be lost, but Baze is not about to be lost again
-        while (scn.GetCurrentDecision().getText().contains("ABOUT_TO_BE_LOST")) {
+        while (scn.GetCurrentDecision().getText().contains("ptional responses")) {
             assertFalse(scn.LSAnyDecisionsAvailable() && scn.LSCardActionAvailable(baze));
             scn.PlayerPass(scn.GetDecidingPlayer());
         }
-        scn.PassAllResponses();
 
         assertInZone(Zone.LOST_PILE, baze, trooper);
         assertAtLocation(scn.GetLSStartingLocation(), eppVader);
@@ -186,6 +185,7 @@ public class Card_207_001_Tests {
         scn.PassCardPlayResponses();
         scn.PassWeaponFireWithDestinyDraw(2);
         assertTrue(scn.GetLSCard("baze").isHit());
+        scn.PassResponses("FORFEIT_REDUCED_TO_ZERO");
         scn.DSPass();
     }
 }
