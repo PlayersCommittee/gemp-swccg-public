@@ -61,7 +61,7 @@ public class Card225_054 extends AbstractLostOrStartingInterrupt {
                     }
             );
             actions.add(action);
-        }        
+        }
         return actions;
     }
 
@@ -89,7 +89,7 @@ public class Card225_054 extends AbstractLostOrStartingInterrupt {
                     }
             );
             return action;
-        }        
+        }
         return null;
     }
 }

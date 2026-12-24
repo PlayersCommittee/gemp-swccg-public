@@ -59,7 +59,7 @@ public class Card225_057 extends AbstractEpicEventDeployable {
     @Override
     protected List<RequiredGameTextTriggerAction> getGameTextRequiredAfterTriggers(final SwccgGame game, EffectResult effectResult, final PhysicalCard self, int gameTextSourceCardId) {
         List<RequiredGameTextTriggerAction> actions = new LinkedList<RequiredGameTextTriggerAction>();
-        
+
         String playerId = self.getOwner();
         GameTextActionId gameTextActionId = GameTextActionId.OTHER_CARD_ACTION_1;
 
@@ -82,7 +82,7 @@ public class Card225_057 extends AbstractEpicEventDeployable {
                 && TriggerConditions.justLostForceFromForceDrainAt(game, effectResult, playerId, Filters.any, false)
                 && !GameConditions.occupies(game, playerId, Filters.battleground)
                 && GameConditions.canSpot(game, self, patienceWithJediTestStackedFaceUp)) {
-        
+
             RequiredGameTextTriggerAction action = new RequiredGameTextTriggerAction(self, gameTextSourceCardId, gameTextActionId);
 
             action.setPerformingPlayer(playerId);
