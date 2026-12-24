@@ -68,7 +68,7 @@ public class Card225_037 extends AbstractNormalEffect {
         Filter otherSkywalker = Filters.and(Filters.not(Filters.Rey), Filters.Skywalker);
         Filter otherSkywalkerWithSaber = Filters.and(otherSkywalker, Filters.armedWith(Filters.Anakins_Lightsaber));
         Filter reyWithSaber = Filters.and(Filters.Rey, Filters.armedWith(Filters.Anakins_Lightsaber));
-        
+
         gameTextActionId = GameTextActionId.OTHER_CARD_ACTION_1;
         if (GameConditions.isOncePerTurn(game, self, playerId, gameTextSourceCardId, gameTextActionId)
                 && GameConditions.canTarget(game, self, Filters.Anakins_Lightsaber)
@@ -92,7 +92,7 @@ public class Card225_037 extends AbstractNormalEffect {
             else { //Else, player can only relocate the lightsaber to Rey
                 recipientFilter = Filters.Rey;
             }
-            
+
             // Choose target(s)
             action.appendTargeting(
                 new ChooseCardOnTableEffect(action, playerId, "Choose a recipient", recipientFilter) {
