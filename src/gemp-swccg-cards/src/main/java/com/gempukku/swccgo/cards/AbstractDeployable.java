@@ -909,24 +909,17 @@ public abstract class AbstractDeployable extends AbstractNonLocationPlaysToTable
      */
     @Override
     public Action getLandAction(String playerId, SwccgGame game, PhysicalCard self, boolean forFree, boolean asReact, boolean skipPhaseCheck, boolean asAdditionalMove, boolean asUnlimitedMove, Filter moveTargetFilter) {
-        final boolean globallyUnlimited = asUnlimitedMove
+        boolean landsAsUnlimitedMove = asUnlimitedMove
                 || game.getModifiersQuerying().landsAsUnlimitedMove(game.getGameState(), self);
-        final boolean hasUnlimitedToLocation = game.getModifiersQuerying().hasLandsAsUnlimitedMoveToLocation(game.getGameState(), self);
-        boolean useAsUnlimitedMove = globallyUnlimited;
-
-        if (globallyUnlimited) {
-            if (!checkUnlimitedMoveRequirements(playerId, game, self, asAdditionalMove))
+        boolean onlyWhereLandingIsUnlimited = false;
+        if (!landsAsUnlimitedMove && !checkRegularMoveRequirements(playerId, game, self, asAdditionalMove)) {
+            // Without a regular move, may still land at locations where landing is an unlimited move
+            if (!game.getModifiersQuerying().hasLandsAsUnlimitedMoveToLocation(game.getGameState(), self))
                 return null;
-            useAsUnlimitedMove = true;
-        } else if (checkRegularMoveRequirements(playerId, game, self, asAdditionalMove)) {
-            // Regular move available; destination-specific unlimited land is applied when performing the land
-            useAsUnlimitedMove = false;
-        } else if (hasUnlimitedToLocation) {
-            // Regular move already used; still allow landing only to destinations treated as unlimited
-            if (!checkUnlimitedMoveRequirements(playerId, game, self, asAdditionalMove))
-                return null;
-            useAsUnlimitedMove = true;
-        } else {
+            landsAsUnlimitedMove = true;
+            onlyWhereLandingIsUnlimited = true;
+        }
+        if (landsAsUnlimitedMove && !checkUnlimitedMoveRequirements(playerId, game, self, asAdditionalMove)) {
             return null;
         }
 
@@ -941,21 +934,19 @@ public abstract class AbstractDeployable extends AbstractNonLocationPlaysToTable
 
         Filter completeTargetFilter = getLandFilter(playerId, game, self, forFree, asReact, moveTargetFilter);
 
-        // When only destination-specific unlimited land is available, restrict destinations accordingly
-        if (!globallyUnlimited && useAsUnlimitedMove && hasUnlimitedToLocation) {
+        if (onlyWhereLandingIsUnlimited) {
             final Integer permCardId = self.getPermanentCardId();
             completeTargetFilter = Filters.and(completeTargetFilter, new Filter() {
                 @Override
-                public boolean accepts(com.gempukku.swccgo.game.state.GameState gameState, com.gempukku.swccgo.logic.modifiers.querying.ModifiersQuerying modifiersQuerying, PhysicalCard physicalCard) {
-                    PhysicalCard card = gameState.findCardByPermanentId(permCardId);
-                    return modifiersQuerying.landsAsUnlimitedMove(gameState, card, physicalCard);
+                public boolean accepts(GameState gameState, ModifiersQuerying modifiersQuerying, PhysicalCard location) {
+                    return modifiersQuerying.landsAsUnlimitedMove(gameState, gameState.findCardByPermanentId(permCardId), location);
                 }
             });
         }
 
         // Check that a valid location to move to can be found
         if (Filters.canSpotFromTopLocationsOnTable(game, completeTargetFilter)) {
-            return new LandAction(playerId, self, forFree, asReact, useAsUnlimitedMove, completeTargetFilter);
+            return new LandAction(playerId, self, forFree, asReact, landsAsUnlimitedMove, completeTargetFilter);
         }
 
         return null;
