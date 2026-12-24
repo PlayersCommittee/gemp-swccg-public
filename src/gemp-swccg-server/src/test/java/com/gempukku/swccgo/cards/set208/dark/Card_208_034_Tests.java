@@ -29,13 +29,13 @@ public class Card_208_034_Tests {
         return new VirtualTableScenario(
                 new HashMap<>()
                 {{
-                    put("away", "4_045");
+                    put("away", "4_045"); //Away Put Your Weapon
                 }},
                 new HashMap<>()
                 {{
-                    put("maul", "208_034");
-                    put("saber", "1_314");
-                    put("saberv", "211_025");
+                    put("maul", "208_034"); //Lord Maul With Lightsaber
+                    put("saber", "1_314"); //Dark Jedi Lightsaber
+                    put("saberv", "211_025"); //Dark Jedi Lightsaber (V)
                 }},
                 10,
                 10,
@@ -168,14 +168,14 @@ public class Card_208_034_Tests {
         var saber = scn.GetDSCard(saberName);
         var site = placeMaulWithSaber(scn, saber);
 
-        drainUntilAdd(scn, site, saber);
+        forceDrain(scn, site);
         assertTrue(scn.DSCardActionAvailable(saber, "Add"));
         assertTrue(scn.DSCardActionAvailable(maul, "Add"));
         scn.DSUseCardAction(saber, "Add");
         scn.LSPass();
         scn.DSPass();
         scn.LSPass();
-        assertFalse("Maul already used a Dark Jedi Lightsaber this turn", scn.DSCardActionAvailable(maul, "Add"));
+        assertFalse(scn.DSCardActionAvailable(maul, "Add"));
     }
 
     private void assertMaulAddBlocksSaberAdd(String saberName) {
@@ -184,14 +184,14 @@ public class Card_208_034_Tests {
         var saber = scn.GetDSCard(saberName);
         var site = placeMaulWithSaber(scn, saber);
 
-        drainUntilAdd(scn, site, saber);
+        forceDrain(scn, site);
         assertTrue(scn.DSCardActionAvailable(saber, "Add"));
         assertTrue(scn.DSCardActionAvailable(maul, "Add"));
         scn.DSUseCardAction(maul, "Add");
         scn.LSPass();
         scn.DSPass();
         scn.LSPass();
-        assertFalse("Maul already used his permanent lightsaber this turn", scn.DSCardActionAvailable(saber, "Add"));
+        assertFalse(scn.DSCardActionAvailable(saber, "Add"));
     }
 
     @Test
@@ -210,12 +210,11 @@ public class Card_208_034_Tests {
         scn.LSPass();
         assertTrue(scn.DSCardActionAvailable(maul, "Add"));
         scn.DSUseCardAction(maul);
-        assertFalse("Away Put Your Weapon cannot place a permanent lightsaber in Used Pile",
-                scn.LSCardPlayAvailable(away));
+        assertFalse(scn.LSCardPlayAvailable(away));
     }
 
     @Test
-    public void DarkJediLightsaberDrainAddOffersAwayPutYourWeapon() {
+    public void LordMaulWithLightsaberAttachedLightsaberDrainAddOffersAwayPutYourWeapon() {
         var scn = GetScenario();
         var maul = scn.GetDSCard("maul");
         var saber = scn.GetDSCard("saber");
@@ -223,11 +222,10 @@ public class Card_208_034_Tests {
         var site = placeMaulWithSaber(scn, saber);
         scn.MoveCardsToLSHand(away);
 
-        drainUntilAdd(scn, site, saber);
+        forceDrain(scn, site);
         assertTrue(scn.DSCardActionAvailable(saber, "Add"));
         scn.DSUseCardAction(saber, "Add");
-        assertTrue("Away Put Your Weapon can place a weapon card that just enhanced a Force drain",
-                scn.LSCardPlayAvailable(away));
+        assertTrue(scn.LSCardPlayAvailable(away));
     }
 
     private PhysicalCardImpl placeMaulWithSaber(VirtualTableScenario scn, PhysicalCardImpl saber) {
@@ -238,13 +236,11 @@ public class Card_208_034_Tests {
         return site;
     }
 
-    private void drainUntilAdd(VirtualTableScenario scn, PhysicalCardImpl site, PhysicalCardImpl saber) {
+    private void forceDrain(VirtualTableScenario scn, PhysicalCardImpl site) {
         scn.SkipToPhase(Phase.CONTROL);
         assertTrue(scn.DSCardActionAvailable(site, "drain"));
         scn.DSUseCardAction(site);
         scn.LSPass();
-        assertTrue(scn.DSCardActionAvailable(scn.GetDSCard("maul"), "Add")
-                || scn.DSCardActionAvailable(saber, "Add"));
     }
 
 }

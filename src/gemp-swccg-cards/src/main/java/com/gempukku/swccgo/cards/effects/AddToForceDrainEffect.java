@@ -88,6 +88,8 @@ public class AddToForceDrainEffect extends AbstractSubActionEffect {
             }
             else if (_permanentWeapon != null) {
                 subAction.appendEffect(
+                        new UseWeaponEffect(subAction, _source, _permanentWeapon));
+                subAction.appendEffect(
                         new TriggeringResultEffect(subAction,
                                 new EnhanceForceDrainResult(_action.getPerformingPlayer(), _permanentWeapon)));
             }

@@ -5,7 +5,6 @@ import com.gempukku.swccgo.cards.AbstractSith;
 import com.gempukku.swccgo.cards.GameConditions;
 import com.gempukku.swccgo.cards.conditions.ArmedWithCondition;
 import com.gempukku.swccgo.cards.effects.AddToForceDrainEffect;
-import com.gempukku.swccgo.cards.effects.UseWeaponEffect;
 import com.gempukku.swccgo.common.ExpansionSet;
 import com.gempukku.swccgo.common.Icon;
 import com.gempukku.swccgo.common.Keyword;
@@ -70,8 +69,6 @@ public class Card208_034 extends AbstractSith {
             final OptionalGameTextTriggerAction action = new OptionalGameTextTriggerAction(self, gameTextSourceCardId);
             action.setText("Add 1 to Force drain");
             // Perform result(s)
-            action.appendEffect(
-                    new UseWeaponEffect(action, self, permanentWeapon));
             action.appendEffect(
                     new AddToForceDrainEffect(action, 1, permanentWeapon));
             return Collections.singletonList(action);
