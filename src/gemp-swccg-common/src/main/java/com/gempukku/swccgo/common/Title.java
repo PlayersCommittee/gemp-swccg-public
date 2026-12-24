@@ -29,6 +29,7 @@ public interface Title {
     String A280_Sharpshooter_Rifle = "A280 Sharpshooter Rifle";
     String AAT_Laser_Cannon = "AAT Laser Cannon";
     String Abyssin_Ornament = "Abyssin Ornament";
+    String Access_Denied = "Access Denied";
     String Ackbar = "Admiral Ackbar";
     String Activate_The_Droids = "Activate The Droids";
     String Advance_Preparation = "Advance Preparation";
@@ -974,6 +975,7 @@ public interface Title {
     String Restore_Freedom_To_The_Galaxy = "Restore Freedom To The Galaxy";
     String Restraining_Bolt = "Restraining Bolt";
     String Restricted_Deployment = "Restricted Deployment";
+    String Restricted_Access = "Restricted Access";
     String Retract_The_Bridge = "Retract The Bridge";
     String Return_Of_A_Jedi = "Return Of A Jedi";
     String Return_Of_The_Jedi = "Return Of The Jedi";
