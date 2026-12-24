@@ -23,7 +23,6 @@ import com.gempukku.swccgo.logic.timing.Action;
 import java.util.Collections;
 import java.util.List;
 
-
 /**
  * Set: Reflections III
  * Type: Interrupt
@@ -46,10 +45,8 @@ public class Card13_013 extends AbstractLostInterrupt {
             int yourParticipating = Filters.countActive(game, self, Filters.and(Filters.your(self), Filters.character, Filters.participatingInBattle));
             int opponentParticipating = Filters.countActive(game, self, Filters.and(Filters.opponents(self), Filters.character, Filters.participatingInBattle));
             if (opponentParticipating > yourParticipating) {
-                // One blaster that cannot fire repeatedly (weapon-sourced repeatedly OR same-target repeatedly from e.g. Greeve)
-                Filter cannotFireRepeatedly = Filters.not(Filters.or(Filters.mayFireRepeatedly, Filters.mayFireRepeatedlyAtSameTarget));
                 // Even if already fired: ignore per-battle fire limit only for this interrupt's firing
-                Filter weaponFilter = Filters.and(Filters.your(self), Filters.blaster, Filters.presentInBattle, cannotFireRepeatedly,
+                Filter weaponFilter = Filters.and(Filters.your(self), Filters.blaster, Filters.presentInBattle, Filters.not(Filters.mayFireRepeatedly),
                         Filters.canBeFiredForFree(self, 0, true));
                 if (GameConditions.canSpot(game, self, weaponFilter)) {
 

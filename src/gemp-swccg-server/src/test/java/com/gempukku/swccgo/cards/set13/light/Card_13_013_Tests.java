@@ -11,12 +11,13 @@ import com.gempukku.swccgo.common.Uniqueness;
 import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
-import com.gempukku.swccgo.logic.modifiers.MayFireRepeatedlyAtSameTargetModifier;
+import com.gempukku.swccgo.game.PhysicalCardImpl;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -34,13 +35,15 @@ public class Card_13_013_Tests {
                     put("blaster", "1_153");
                     put("e11b", "8_85");
                     put("greeve", "8_18");
+                    put("a280", "8_84");
                     put("savareen", "213_54");
                     put("ls_cantina", "1_128");
                 }},
                 new HashMap<>() {{
                     put("trooper1", "1_194");
                     put("trooper2", "1_194");
-                    put("ds_cantina", "1_290");
+                    put("tarkin", "1_179");
+                    put("sense", "1_267");
                 }},
                 10,
                 10,
@@ -167,30 +170,84 @@ public class Card_13_013_Tests {
         assertFalse(scn.LSCardActionAvailable(desperate));
     }
 
-    @Test
-    public void DesperateTimesNotPlayableWhenBlasterMayFireRepeatedlyAtSameTarget() {
-        var scn = GetScenario();
-        var desperate = scn.GetLSCard("desperate");
-        var han = scn.GetLSCard("han");
-        var blaster = scn.GetLSCard("blaster");
+    /**
+     * Light Side battles two characters at Tatooine: Cantina with one warrior holding the given weapon.
+     */
+    private void BattleOutnumbered(VirtualTableScenario scn, PhysicalCardImpl warrior, PhysicalCardImpl weapon) {
         var cantina = scn.GetLSCard("ls_cantina");
-        var trooper1 = scn.GetDSCard("trooper1");
-        var trooper2 = scn.GetDSCard("trooper2");
-
         scn.StartGame();
         scn.MoveLocationToTable(cantina);
-        scn.MoveCardsToLocation(cantina, han, trooper1, trooper2);
-        scn.AttachCardsTo(han, blaster);
-        scn.MoveCardsToHand(desperate);
-
-        // Reuse PR 1052 API: same-target repeatedly grant makes the blaster ineligible
-        scn.ApplyAdHocModifier(new MayFireRepeatedlyAtSameTargetModifier(han, blaster, 2));
-
-        scn.LSActivateForceCheat(5);
+        scn.MoveCardsToLocation(cantina, warrior, scn.GetDSCard("tarkin"), scn.GetDSCard("trooper1"));
+        scn.AttachCardsTo(warrior, weapon);
+        scn.MoveCardsToLSHand(scn.GetLSCard("desperate"));
+        scn.LSActivateForceCheat(6);
         scn.SkipToLSTurn(Phase.BATTLE);
         scn.LSInitiateBattle(cantina);
+    }
 
-        assertFalse(scn.LSCardActionAvailable(desperate));
+    @Test
+    public void DesperateTimesNotPlayableWithRifleThatIsNotABlaster() {
+        var scn = GetScenario();
+        BattleOutnumbered(scn, scn.GetLSCard("greeve"), scn.GetLSCard("a280"));
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
+        assertFalse(scn.LSCardPlayAvailable(scn.GetLSCard("desperate")));
+    }
+
+    private void FireWithDesperateTimes(VirtualTableScenario scn, int destiny) {
+        scn.LSPlayCard(scn.GetLSCard("desperate"));
+        scn.LSChooseCard(scn.GetLSCard("blaster"));
+        scn.PrepareLSDestiny(destiny);
+        scn.PassAllResponses();
+        scn.LSChooseCard(scn.GetDSCard("tarkin"));
+        scn.PassAllResponses();
+    }
+
+    @Test
+    public void DesperateTimesAddsOneToTotalWeaponDestinyAndFiresForFree() {
+        // Blaster Rifle: destiny +1 > defense value 3
+        var scn = GetScenario();
+        BattleOutnumbered(scn, scn.GetLSCard("han"), scn.GetLSCard("blaster"));
+        int forcePile = scn.GetLSForcePileCount();
+        FireWithDesperateTimes(scn, 2);
+        assertTrue(scn.GetDSCard("tarkin").isHit());
+        assertEquals(forcePile, scn.GetLSForcePileCount());
+        assertInZone(Zone.LOST_PILE, scn.GetLSCard("desperate"));
+    }
+
+    @Test
+    public void DesperateTimesAddsOnlyOneToTotalWeaponDestiny() {
+        var scn = GetScenario();
+        BattleOutnumbered(scn, scn.GetLSCard("han"), scn.GetLSCard("blaster"));
+        FireWithDesperateTimes(scn, 1);
+        assertFalse(scn.GetDSCard("tarkin").isHit());
+        assertInZone(Zone.LOST_PILE, scn.GetLSCard("desperate"));
+    }
+
+    @Test
+    public void DesperateTimesSensedDoesNotLetBlasterFireASecondTime() {
+        var scn = GetScenario();
+        var blaster = scn.GetLSCard("blaster");
+        var tarkin = scn.GetDSCard("tarkin");
+        var sense = scn.GetDSCard("sense");
+        BattleOutnumbered(scn, scn.GetLSCard("han"), blaster);
+        scn.MoveCardsToDSHand(sense);
+        scn.PrepareLSDestiny(0);
+        scn.LSUseCardAction(blaster, "Fire");
+        scn.LSChooseCard(tarkin);
+        scn.PassAllResponses();
+        scn.DSPass();
+
+        scn.LSPlayCard(scn.GetLSCard("desperate"));
+        scn.LSChooseCard(blaster);
+        scn.PrepareDSDestiny(0);
+        scn.DSPlayCard(sense);
+        scn.DSChooseCard(tarkin);
+        scn.PassAllResponses();
+        assertInZone(Zone.LOST_PILE, scn.GetLSCard("desperate"));
+        scn.DSPass();
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
+        assertFalse(scn.LSCardActionAvailable(blaster, "Fire"));
+        assertFalse(tarkin.isHit());
     }
 
     @Test
@@ -221,11 +278,7 @@ public class Card_13_013_Tests {
         scn.LSChooseCard(blaster);
         scn.PassAllResponses();
         // Choose weapon target
-        if (scn.LSHasCardChoiceAvailable(trooper1)) {
-            scn.LSChooseCard(trooper1);
-        } else if (scn.LSHasCardChoiceAvailable(trooper2)) {
-            scn.LSChooseCard(trooper2);
-        }
+        scn.LSChooseCard(trooper1);
         scn.PassAllResponses();
 
         assertTrue(trooper1.isHit() || trooper2.isHit());
@@ -259,9 +312,7 @@ public class Card_13_013_Tests {
         scn.LSChooseCard(trooper1);
         scn.PassWeaponFireWithDestinyDraw();
         scn.PassAllResponses();
-        if (scn.AwaitingDSWeaponsSegmentActions()) {
-            scn.DSPass();
-        }
+        scn.DSPass();
 
         // Even if already fired, Desperate Times may fire it again
         assertTrue(scn.LSCardActionAvailable(desperate));
@@ -269,16 +320,10 @@ public class Card_13_013_Tests {
         scn.LSPlayCard(desperate);
         scn.LSChooseCard(blaster);
         scn.PassAllResponses();
-        if (scn.LSHasCardChoiceAvailable(trooper2)) {
-            scn.LSChooseCard(trooper2);
-        } else if (scn.LSHasCardChoiceAvailable(trooper1)) {
-            scn.LSChooseCard(trooper1);
-        }
+        scn.LSChooseCard(trooper2);
         scn.PassWeaponFireWithDestinyDraw();
         scn.PassAllResponses();
-        if (scn.AwaitingDSWeaponsSegmentActions()) {
-            scn.DSPass();
-        }
+        scn.DSPass();
 
         assertTrue(trooper2.isHit() || trooper1.isHit());
         // Does not leave a lasting "may fire again" — normal Fire should not be available after two fires
@@ -310,16 +355,10 @@ public class Card_13_013_Tests {
         scn.LSPlayCard(desperate);
         scn.LSChooseCard(blaster);
         scn.PassAllResponses();
-        if (scn.LSHasCardChoiceAvailable(trooper1)) {
-            scn.LSChooseCard(trooper1);
-        } else if (scn.LSHasCardChoiceAvailable(trooper2)) {
-            scn.LSChooseCard(trooper2);
-        }
+        scn.LSChooseCard(trooper1);
         scn.PassWeaponFireWithDestinyDraw();
         scn.PassAllResponses();
-        if (scn.AwaitingDSWeaponsSegmentActions()) {
-            scn.DSPass();
-        }
+        scn.DSPass();
 
         // After DT resolves the first fire, normal Fire should not be available again this battle
         assertTrue(scn.AwaitingLSWeaponsSegmentActions());
@@ -349,15 +388,12 @@ public class Card_13_013_Tests {
         scn.LSInitiateBattle(cantina);
 
         // Savareen: fire blaster at battle start response, then may fire again
-        if (scn.LSCardActionAvailable(savareen)) {
-            scn.LSPlayCard(savareen);
-            scn.LSChooseCard(blaster);
-            scn.PassAllResponses();
-            if (scn.LSHasCardChoiceAvailable(trooper1)) {
-                scn.LSChooseCard(trooper1);
-                scn.PassAllResponses();
-            }
-        }
+        scn.LSPlayCard(savareen);
+        scn.LSChooseCard(blaster);
+        scn.PassAllResponses();
+        scn.LSChooseCard(trooper1);
+        scn.PassAllResponses();
+        scn.DSPass();
 
         assertTrue(scn.LSCardActionAvailable(desperate));
     }
