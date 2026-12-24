@@ -23,10 +23,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Hutt Smooch: capture undercover spy, bounce spy with no presence/icons,
- * same title blocked, other persona blocked by engine-wide persona recording.
- */
 public class Card_6_155_Tests {
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(
@@ -51,56 +47,21 @@ public class Card_6_155_Tests {
         );
     }
 
-    private void recoverToLSDeploy(VirtualTableScenario scn) {
-        for (int i = 0; i < 20 && !scn.AwaitingLSDeployPhaseActions(); i++) {
-            if (scn.GetCurrentDecision() == null) {
-                break;
-            }
-            String text = scn.GetCurrentDecision().getText().toLowerCase();
-            if (text.contains("optional")) {
-                scn.PassAllResponses();
-            } else if (scn.LSAnyActionsAvailable() || scn.LSDecisionAvailable("Pass")) {
-                scn.LSPass();
-            } else if (scn.DSAnyActionsAvailable() || scn.DSDecisionAvailable("Pass")) {
-                scn.DSPass();
-            } else {
-                break;
-            }
-        }
-        assertTrue(scn.AwaitingLSDeployPhaseActions());
-    }
+    private void DeploySpyAndReturnToHand(VirtualTableScenario scn, PhysicalCardImpl spy) {
+        var smooch = scn.GetDSCard("smooch");
 
-    private void playHuttSmoochBounceAfterSpyDeploy(VirtualTableScenario scn, PhysicalCardImpl spy,
-                                                    PhysicalCardImpl site, PhysicalCardImpl smooch) {
+        assertTrue(scn.LSDeployAvailable(spy));
         scn.LSDeployCard(spy);
-        assertTrue(scn.LSDecisionAvailable("Choose where to deploy")
-                || scn.LSDecisionAvailable("Choose location where to deploy"));
-        scn.LSChooseCard(site);
-
-        for (int i = 0; i < 12 && !scn.DSCardActionAvailable(smooch) && !scn.DSActionAvailable("Return"); i++) {
-            String text = scn.GetCurrentDecision() == null ? "" : scn.GetCurrentDecision().getText().toLowerCase();
-            if (!text.contains("optional response")) {
-                break;
-            }
-            if (text.contains("force")) {
-                scn.PassForceUseResponses();
-            } else if (scn.GetDecidingPlayer().equals(scn.LS)) {
-                scn.LSPass();
-            } else {
-                break;
-            }
-        }
-        assertTrue(scn.DSCardActionAvailable(smooch) || scn.DSActionAvailable("Return"));
-        if (scn.DSCardActionAvailable(smooch)) {
-            scn.DSUseCardAction(smooch);
-        } else {
-            scn.DSChooseAction("Return");
-        }
-        if (scn.DSHasCardChoiceAvailable(spy)) {
-            scn.DSChooseCard(spy);
-        }
+        scn.LSChooseCard(scn.GetDSCard("icePlains"));
+        scn.PassForceUseResponses();
+        assertTrue(scn.DSCardActionAvailable(smooch));
+        scn.DSUseCardAction(smooch);
+        scn.DSChooseCard(spy);
         scn.PassAllResponses();
-        recoverToLSDeploy(scn);
+        assertEquals(Zone.HAND, spy.getZone());
+
+        scn.DSPass();
+        assertTrue(scn.AwaitingLSDeployPhaseActions());
     }
 
     @Test
@@ -139,10 +100,8 @@ public class Card_6_155_Tests {
         scn.LSActivateForceCheat(10);
         scn.SkipToLSTurn(Phase.DEPLOY);
 
-        assertTrue(scn.LSDeployAvailable(bothan));
-        playHuttSmoochBounceAfterSpyDeploy(scn, bothan, icePlains, smooch);
+        DeploySpyAndReturnToHand(scn, bothan);
 
-        assertEquals(Zone.HAND, bothan.getZone());
         assertFalse(scn.LSDeployAvailable(bothan));
     }
 
@@ -161,18 +120,12 @@ public class Card_6_155_Tests {
         scn.SkipToDSTurn(Phase.DEPLOY);
 
         assertTrue(boushh.isUndercover());
-        assertTrue(scn.DSCardPlayAvailable(smooch) || scn.DSCardActionAvailable(smooch, "Capture"));
-        if (scn.DSCardPlayAvailable(smooch)) {
-            scn.DSPlayCard(smooch);
-        } else {
-            scn.DSUseCardAction(smooch, "Capture");
-        }
-        assertTrue(scn.DSHasCardChoiceAvailable(boushh));
+        assertTrue(scn.DSCardActionAvailable(smooch, "Capture"));
+        scn.DSUseCardAction(smooch, "Capture");
         scn.DSChooseCard(boushh);
         scn.PassAllResponses();
-        if (scn.DSDecisionAvailable("Choose option for capturing")) {
-            scn.DSChooseSeizeCaptive();
-        }
+        assertTrue(scn.DSCaptureDecisionAvailable());
+        scn.DSChooseSeizeCaptive();
         scn.PassAllResponses();
 
         assertTrue(boushh.isCaptive());
@@ -180,7 +133,7 @@ public class Card_6_155_Tests {
     }
 
     @Test
-    public void HuttSmoochBounceBlocksOtherPersonaOfTheSpy() {
+    public void HuttSmoochReturnedSpyMayNotBeFollowedByOtherVersionOfThatPersona() {
         var scn = GetScenario();
         var boushh = scn.GetLSCard("boushh");
         var leia = scn.GetLSCard("leia");
@@ -194,10 +147,8 @@ public class Card_6_155_Tests {
         scn.LSActivateForceCheat(15);
         scn.SkipToLSTurn(Phase.DEPLOY);
 
-        assertTrue(scn.LSDeployAvailable(boushh));
-        playHuttSmoochBounceAfterSpyDeploy(scn, boushh, icePlains, smooch);
+        DeploySpyAndReturnToHand(scn, boushh);
 
-        assertEquals(Zone.HAND, boushh.getZone());
         assertFalse(scn.LSDeployAvailable(boushh));
         assertFalse(scn.LSDeployAvailable(leia));
     }

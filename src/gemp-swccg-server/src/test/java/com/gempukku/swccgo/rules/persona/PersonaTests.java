@@ -2,7 +2,6 @@ package com.gempukku.swccgo.rules.persona;
 
 import com.gempukku.swccgo.common.Persona;
 import com.gempukku.swccgo.common.Phase;
-import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
 import com.gempukku.swccgo.game.PhysicalCardImpl;
@@ -10,14 +9,9 @@ import org.junit.Test;
 
 import java.util.HashMap;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Engine persona uniqueness this turn is shared for both players: a unique persona
- * already played this turn may not be deployed again (other titles), by either player.
- */
 public class PersonaTests {
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(
@@ -25,6 +19,12 @@ public class PersonaTests {
                     put("tamtel", "6_042");
                     put("leia", "1_17");
                     put("boushh", "110_001");
+                    put("luke", "1_019");
+                    put("lukeJediKnight", "9_024");
+                    put("hanChewieFalcon", "13_021");
+                    put("goldSquadron1", "9_068");
+                    put("tibrin", "6_087");
+                    put("wedge", "2_023"); //Wedge Antilles
                 }},
                 new HashMap<>() {{
                     put("dsLando", "5_099");
@@ -41,33 +41,13 @@ public class PersonaTests {
         );
     }
 
-    private void recoverToLSDeploy(VirtualTableScenario scn) {
-        for (int i = 0; i < 20 && !scn.AwaitingLSDeployPhaseActions(); i++) {
-            String text = scn.GetCurrentDecision().getText().toLowerCase();
-            if (text.contains("optional")) {
-                scn.PassAllResponses();
-            } else if (scn.LSAnyActionsAvailable() || scn.LSDecisionAvailable("Pass")) {
-                scn.LSPass();
-            } else if (scn.DSAnyActionsAvailable() || scn.DSDecisionAvailable("Pass")) {
-                scn.DSPass();
-            } else {
-                break;
-            }
-        }
-        assertTrue(scn.AwaitingLSDeployPhaseActions());
-    }
-
-    private void deployAndPass(VirtualTableScenario scn, PhysicalCardImpl card, PhysicalCardImpl location) {
-        recoverToLSDeploy(scn);
+    private void DeployInDeployPhase(VirtualTableScenario scn, PhysicalCardImpl card, PhysicalCardImpl location) {
         assertTrue(scn.LSDeployAvailable(card));
         scn.LSDeployCard(card);
-        if (scn.LSHasCardChoiceAvailable(location)) {
-            scn.LSChooseCard(location);
-        } else if (scn.LSDecisionAvailable("Choose")) {
-            scn.LSChooseAnyCard();
-        }
+        scn.LSChooseCard(location);
         scn.PassAllResponses();
-        recoverToLSDeploy(scn);
+        scn.DSPass();
+        assertTrue(scn.AwaitingLSDeployPhaseActions());
     }
 
     @Test
@@ -75,38 +55,79 @@ public class PersonaTests {
         var scn = GetScenario();
         var tamtel = scn.GetLSCard("tamtel");
         var dsLando = scn.GetDSCard("dsLando");
-        var site = scn.GetLSStartingLocation();
 
         scn.MoveCardsToLSHand(tamtel);
         scn.MoveCardsToDSHand(dsLando);
         scn.StartGame();
-        scn.LSActivateForceCheat(20);
+        scn.LSActivateForceCheat(10);
         scn.SkipToLSTurn(Phase.DEPLOY);
+        assertFalse(scn.game().getModifiersQuerying().isPlayingCardTitleTurnLimitReached(scn.gameState(), dsLando));
 
-        deployAndPass(scn, tamtel, site);
-
-        assertTrue(scn.game().getModifiersQuerying().isPersonaPlayedThisTurn(Persona.LANDO));
+        DeployInDeployPhase(scn, tamtel, scn.GetLSStartingLocation());
         assertTrue(scn.game().getModifiersQuerying().isPlayingCardTitleTurnLimitReached(scn.gameState(), dsLando));
     }
 
     @Test
-    public void PersonaPlayedThisTurnBlocksOtherTitleAfterUniqueLeavesTable() {
+    public void PersonaPlayedThisTurnMayNotDeployAgainUnderOtherTitleUntilNextTurn() {
+        //test1: both versions may deploy before either is played
+        //test2: after one version has left the table, neither version may deploy that turn
+        //test3: other version may deploy on next turn
         var scn = GetScenario();
         var leia = scn.GetLSCard("leia");
         var boushh = scn.GetLSCard("boushh");
-        var site = scn.GetLSStartingLocation();
 
         scn.MoveCardsToLSHand(leia, boushh);
         scn.StartGame();
-        scn.LSActivateForceCheat(20);
+        scn.LSActivateForceCheat(10);
+        scn.SkipToLSTurn(Phase.DEPLOY);
+        assertTrue(scn.LSDeployAvailable(leia)); //test1
+        assertTrue(scn.LSDeployAvailable(boushh)); //test1
+
+        DeployInDeployPhase(scn, leia, scn.GetLSStartingLocation());
+        scn.MoveCardsToLSHand(leia);
+        scn.LSPass();
+        scn.DSPass();
+        assertTrue(scn.AwaitingLSBattlePhaseActions());
+
+        assertTrue(scn.game().getModifiersQuerying().isPlayingCardTitleTurnLimitReached(scn.gameState(), leia)); //test2
+        assertTrue(scn.game().getModifiersQuerying().isPlayingCardTitleTurnLimitReached(scn.gameState(), boushh)); //test2
+
+        scn.SkipToLSTurn(Phase.DEPLOY);
+        assertTrue(scn.LSDeployAvailable(boushh)); //test3
+    }
+
+    @Test
+    public void PersonaOfStarshipMayNotDeployAgainUnderOtherTitleSameTurn() {
+        //Han, Chewie, And The Falcon and Gold Squadron 1 are both Millennium Falcon
+        var scn = GetScenario();
+        var hanChewieFalcon = scn.GetLSCard("hanChewieFalcon");
+        var goldSquadron1 = scn.GetLSCard("goldSquadron1");
+        var tibrin = scn.GetLSCard("tibrin");
+
+        scn.MoveCardsToLSHand(hanChewieFalcon, goldSquadron1, scn.GetLSCard("wedge"));
+        scn.StartGame();
+        scn.MoveLocationToTable(tibrin);
+        scn.LSActivateForceCheat(18);
+        scn.SkipToLSTurn(Phase.DEPLOY);
+        assertTrue(scn.LSDeployAvailable(goldSquadron1));
+
+        DeployInDeployPhase(scn, hanChewieFalcon, tibrin);
+        assertFalse(scn.LSDeployAvailable(goldSquadron1));
+    }
+
+    @Test
+    public void PersonaReplacementStillAllowedTheTurnThatPersonaIsDeployed() {
+        var scn = GetScenario();
+        var luke = scn.GetLSCard("luke");
+        var lukeJediKnight = scn.GetLSCard("lukeJediKnight");
+
+        scn.MoveCardsToLSHand(luke, lukeJediKnight);
+        scn.StartGame();
+        scn.LSActivateForceCheat(10);
         scn.SkipToLSTurn(Phase.DEPLOY);
 
-        deployAndPass(scn, leia, site);
-        scn.MoveCardsToLSHand(leia);
-        recoverToLSDeploy(scn);
-
-        assertEquals(Zone.HAND, leia.getZone());
-        assertFalse(scn.LSDeployAvailable(leia));
-        assertFalse(scn.LSDeployAvailable(boushh));
+        DeployInDeployPhase(scn, luke, scn.GetLSStartingLocation());
+        assertFalse(scn.LSDeployAvailable(lukeJediKnight));
+        assertTrue(scn.LSCardActionAvailable(lukeJediKnight, "Persona replace"));
     }
 }
