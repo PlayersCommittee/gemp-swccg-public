@@ -130,8 +130,9 @@ public class ForfeitCardsFromTableSimultaneouslyEffect extends AbstractSubAction
 
                         gameState.sendMessage(_action.getPerformingPlayer() + " choose to forfeit " + GameUtils.getAppendedNames(_forfeitedCards));
 
-                        float battleDamageRemaining = battleState.getBattleDamageRemaining(game, _action.getPerformingPlayer());
-                        float attritionRemaining = battleState.getAttritionRemaining(game, _action.getPerformingPlayer());
+                        // Outside of a battle (e.g. at the end of an Attack Run) there is no battle damage or attrition to satisfy
+                        float battleDamageRemaining = battleState == null ? 0 : battleState.getBattleDamageRemaining(game, _action.getPerformingPlayer());
+                        float attritionRemaining = battleState == null ? 0 : battleState.getAttritionRemaining(game, _action.getPerformingPlayer());
 
                         // Determine the battle damage and attrition each forfeited card satisfies
                         for (PhysicalCard cardToForfeit : _forfeitedCards) {
@@ -158,18 +159,18 @@ public class ForfeitCardsFromTableSimultaneouslyEffect extends AbstractSubAction
                         }
 
                         // Satisfy battle damage
-                        if (_satisfyAllBattleDamage) {
+                        if (battleState != null && _satisfyAllBattleDamage) {
                             battleState.satisfyAllBattleDamage(_action.getPerformingPlayer());
-                        } else {
+                        } else if (battleState != null) {
                             for (Float amount : _totalBattleDamageToSatisfyMap.values()) {
                                 battleState.increaseBattleDamageSatisfied(_action.getPerformingPlayer(), amount);
                             }
                         }
 
                         // Satisfy attrition
-                        if (_satisfyAllAttrition) {
+                        if (battleState != null && _satisfyAllAttrition) {
                             battleState.satisfyAllAttrition(_action.getPerformingPlayer());
-                        } else {
+                        } else if (battleState != null) {
                             for (Float amount : _totalAttritionToSatisfyMap.values()) {
                                 battleState.increaseAttritionSatisfied(_action.getPerformingPlayer(), amount);
                             }
@@ -191,7 +192,7 @@ public class ForfeitCardsFromTableSimultaneouslyEffect extends AbstractSubAction
                         }
 
                         // Set that the current lose or forfeit effect was fulfilled
-                        if (battleState.getCurrentLoseOrForfeitEffect() != null) {
+                        if (battleState != null && battleState.getCurrentLoseOrForfeitEffect() != null) {
                             battleState.getCurrentLoseOrForfeitEffect().setFulfilledByOtherAction();
                         }
                     }

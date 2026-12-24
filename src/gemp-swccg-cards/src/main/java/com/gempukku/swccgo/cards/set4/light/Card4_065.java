@@ -10,6 +10,7 @@ import com.gempukku.swccgo.common.Title;
 import com.gempukku.swccgo.common.Uniqueness;
 import com.gempukku.swccgo.filters.Filter;
 import com.gempukku.swccgo.filters.Filters;
+import com.gempukku.swccgo.game.state.ForRemainderOfGameData;
 import com.gempukku.swccgo.game.AbstractActionProxy;
 import com.gempukku.swccgo.game.PhysicalCard;
 import com.gempukku.swccgo.game.SwccgGame;
@@ -136,22 +137,22 @@ public class Card4_065 extends AbstractLostInterrupt {
                     protected void performActionResults(Action targetingAction) {
                         final int permCardId = self.getPermanentCardId();
                         final int gameTextSourceCardId = self.getCardId();
+                        // Kept on the card (not in the proxy) so that a revert restores it
+                        self.setForRemainderOfGameData(gameTextSourceCardId, new ForRemainderOfGameData(true));
                         action.appendEffect(
                                 new AddUntilEndOfTurnActionProxyEffect(action,
                                         new AbstractActionProxy() {
-                                            private boolean _fired;
 
                                             @Override
                                             public List<TriggerAction> getRequiredAfterTriggers(SwccgGame game, EffectResult effectResult) {
-                                                if (_fired) {
-                                                    return null;
-                                                }
                                                 final PhysicalCard self = game.findCardByPermanentId(permCardId);
-                                                if (effectResult instanceof MovedAtEndOfAttackRunResult) {
-                                                    _fired = true;
+                                                if (effectResult instanceof MovedAtEndOfAttackRunResult
+                                                        && GameConditions.cardHasForRemainderOfGameDataEquals(self, gameTextSourceCardId, true)) {
+                                                    self.setForRemainderOfGameData(gameTextSourceCardId, new ForRemainderOfGameData(false));
                                                     final RequiredGameTextTriggerAction action2 = new RequiredGameTextTriggerAction(self, gameTextSourceCardId);
                                                     action2.setText("Opponent forfeits two vehicles or starfighters");
-                                                    Filter forfeitFilter = Filters.and(Filters.opponents(self), Filters.or(Filters.vehicle, Filters.starfighter), Filters.at(Filters.Death_Star_Trench));
+                                                    Filter forfeitFilter = Filters.and(Filters.opponents(self), Filters.or(Filters.vehicle, Filters.starfighter),
+                                                            Filters.or(Filters.at(Filters.Death_Star_Trench), Filters.in(((MovedAtEndOfAttackRunResult) effectResult).getMovedCards())));
                                                     appendForfeitTwoEffect(action2, game, self, opponent, forfeitFilter);
                                                     return Collections.singletonList((TriggerAction) action2);
                                                 }
