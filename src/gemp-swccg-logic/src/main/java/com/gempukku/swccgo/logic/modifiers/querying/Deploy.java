@@ -344,10 +344,13 @@ public interface Deploy extends BaseQuery, Attributes, CardTraits, Destiny, Loca
             modifierCollector.addModifier(modifier);
         }
         if (maxToReduceCostBy != Float.MAX_VALUE) {
+            float reduction = Math.min(totalReduceCostModifiers, maxToReduceCostBy);
             // The maximum only applies if the player uses the optional reduction it comes with ("may deploy -2 (to a maximum
             // of -3)"), so if the other reductions alone are more than the maximum, that reduction is not used
-            float reductionWithoutCardsWithMaximum = totalReduceCostModifiers - reductionByCardsWithMaximum;
-            result += totalReduceCostModifiers - Math.max(Math.min(totalReduceCostModifiers, maxToReduceCostBy), reductionWithoutCardsWithMaximum);
+            if (reductionByCardsWithMaximum > 0) {
+                reduction = Math.max(reduction, totalReduceCostModifiers - reductionByCardsWithMaximum);
+            }
+            result += totalReduceCostModifiers - reduction;
         }
 
         // Check if value was reset to an "unmodifiable value", and use lowest found
