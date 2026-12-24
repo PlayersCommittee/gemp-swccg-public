@@ -4,6 +4,7 @@ import com.gempukku.swccgo.common.CardSubtype;
 import com.gempukku.swccgo.common.CardType;
 import com.gempukku.swccgo.common.ExpansionSet;
 import com.gempukku.swccgo.common.Icon;
+import com.gempukku.swccgo.common.Keyword;
 import com.gempukku.swccgo.common.Phase;
 import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Side;
@@ -16,23 +17,20 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 
+import static com.gempukku.swccgo.framework.Assertions.assertAtLocation;
+import static com.gempukku.swccgo.framework.Assertions.assertInHand;
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-/**
- * I'd Just As Soon Kiss A Wookiee (3_127): dark twin of It Can Wait.
- * Issue 1163: "may deploy for free" after bounce must offer free + printed-cost deploy.
- */
 public class Card_3_127_Tests {
 	protected VirtualTableScenario GetScenario() {
 		return new VirtualTableScenario(
 				new HashMap<>()
 				{{
-					put("trooper", "1_28");
-					put("presence", "1_28");
-					put("mosEisley", "1_133");
+					put("trooper1", "1_028");
+					put("trooper2", "1_028");
 				}},
 				new HashMap<>()
 				{{
@@ -50,24 +48,21 @@ public class Card_3_127_Tests {
 		);
 	}
 
-	private List<String> deployTextsForCard(VirtualTableScenario scn, PhysicalCardImpl card) {
-		List<String> texts = new ArrayList<>();
-		String id = String.valueOf(card.getCardId());
-		String[] cardIds = scn.GetADParam(scn.LS, "cardId");
-		String[] actionTexts = scn.GetADParam(scn.LS, "actionText");
-		if (cardIds == null || actionTexts == null) {
-			return texts;
-		}
-		for (int i = 0; i < cardIds.length; i++) {
-			if (id.equals(cardIds[i]) && actionTexts[i] != null && actionTexts[i].toLowerCase().contains("deploy")) {
-				texts.add(actionTexts[i]);
-			}
-		}
-		return texts;
-	}
-
 	@Test
 	public void IdJustAsSoonKissAWookieeStatsAndKeywordsAreCorrect() {
+		/**
+		 * Title: I'd Just As Soon Kiss A Wookiee
+		 * Uniqueness: Unique
+		 * Side: Dark
+		 * Type: Interrupt
+		 * Subtype: Lost
+		 * Destiny: 2
+		 * Icons: Hoth, Interrupt
+		 * Game Text: Use 3 Force to place an opponent's just deployed character, starship, vehicle, weapon, or device in
+		 *         opponent's hand. On opponent's next turn, that card (or one card of same title) may deploy for free.
+		 * Set: Hoth
+		 * Rarity: C2
+		 */
 		var scn = GetScenario();
 		var card = scn.GetDSCard("kissWookiee").getBlueprint();
 
@@ -79,7 +74,7 @@ public class Card_3_127_Tests {
 		}});
 		assertEquals(CardSubtype.LOST, card.getCardSubtype());
 		assertEquals(2, card.getDestiny(), scn.epsilon);
-		scn.BlueprintKeywordCheck(card, new ArrayList<>());
+		scn.BlueprintKeywordCheck(card, new ArrayList<Keyword>());
 		scn.BlueprintIconCheck(card, new ArrayList<>() {{
 			add(Icon.INTERRUPT);
 			add(Icon.HOTH);
@@ -89,45 +84,88 @@ public class Card_3_127_Tests {
 	}
 
 	@Test
-	public void IdJustAsSoonKissAWookieeOffersFreeAndPrintedRedeployAfterBounce() {
+	public void IdJustAsSoonKissAWookieeUses3ForceToReturnAJustDeployedCardToHand() {
 		var scn = GetScenario();
-		var kissWookiee = scn.GetDSCard("kissWookiee");
-		var trooper = scn.GetLSCard("trooper");
-		var presence = scn.GetLSCard("presence");
-		var mosEisley = scn.GetLSCard("mosEisley");
+		var interrupt = scn.GetDSCard("kissWookiee");
+		var trooper = scn.GetLSCard("trooper1");
 
-		scn.MoveCardsToDSHand(kissWookiee);
-		scn.MoveCardsToLSHand(trooper);
+		DeployTrooper(scn, trooper);
+		int forcePile = scn.GetDSForcePileCount();
+		assertTrue(scn.DSCardPlayAvailable(interrupt));
+		scn.DSPlayCard(interrupt);
+		scn.PassAllResponses();
 
+		assertEquals(forcePile - 3, scn.GetDSForcePileCount());
+		assertInHand(trooper);
+		assertInZone(Zone.LOST_PILE, interrupt);
+	}
+
+	@Test
+	public void IdJustAsSoonKissAWookieeLetsReturnedCardDeployForFreeOrAtNormalCostNextTurn() {
+		var scn = GetScenario();
+		var trooper = scn.GetLSCard("trooper1");
+
+		ReturnTrooperToHand(scn, trooper);
+		scn.SkipToLSTurn(Phase.DEPLOY);
+
+		assertEquals(2, DeployActionCount(scn, trooper));
+		assertTrue(scn.LSCardActionAvailable(trooper, "Deploy for free"));
+	}
+
+	@Test
+	public void IdJustAsSoonKissAWookieeFreeRedeployUsesNoForce() {
+		var scn = GetScenario();
+		var trooper = scn.GetLSCard("trooper1");
+		var site = scn.GetLSStartingLocation();
+
+		ReturnTrooperToHand(scn, trooper);
+		scn.SkipToLSTurn(Phase.DEPLOY);
+		int forcePile = scn.GetLSForcePileCount();
+		scn.LSUseCardAction(trooper, "Deploy for free");
+		scn.LSChooseCard(site);
+		scn.PassAllResponses();
+
+		assertAtLocation(site, trooper);
+		assertEquals(forcePile, scn.GetLSForcePileCount());
+	}
+
+	@Test
+	public void IdJustAsSoonKissAWookieeNormalRedeployUsesPrintedForce() {
+		var scn = GetScenario();
+		var trooper = scn.GetLSCard("trooper1");
+		var site = scn.GetLSStartingLocation();
+
+		ReturnTrooperToHand(scn, trooper);
+		scn.SkipToLSTurn(Phase.DEPLOY);
+		int forcePile = scn.GetLSForcePileCount();
+		scn.LSDeployCard(trooper);
+		scn.LSChooseCard(site);
+		scn.PassAllResponses();
+
+		assertAtLocation(site, trooper);
+		assertEquals(forcePile - 1, scn.GetLSForcePileCount());
+	}
+
+	private void DeployTrooper(VirtualTableScenario scn, PhysicalCardImpl trooper) {
 		scn.StartGame();
-		scn.MoveLocationToTable(mosEisley);
-		scn.MoveCardsToLocation(mosEisley, presence);
+		scn.MoveCardsToDSHand(scn.GetDSCard("kissWookiee"));
+		scn.MoveCardsToLSHand(scn.GetLSCard("trooper1"), scn.GetLSCard("trooper2"));
 		scn.LSActivateForceCheat(5);
 		scn.DSActivateForceCheat(5);
 
 		scn.SkipToLSTurn(Phase.DEPLOY);
-		assertTrue(scn.LSDeployAvailable(trooper));
 		scn.LSDeployCard(trooper);
-		assertTrue(scn.LSDecisionAvailable("Choose where to deploy") || scn.LSHasCardChoiceAvailable(mosEisley));
-		scn.LSChooseCard(mosEisley);
+		scn.LSChooseCard(scn.GetLSStartingLocation());
+		scn.PassForceUseResponses();
+	}
 
-		if (!scn.DSCardActionAvailable(kissWookiee)) {
-			scn.PassForceUseResponses();
-		}
-		assertTrue(scn.DSCardActionAvailable(kissWookiee));
-		scn.DSPlayCard(kissWookiee);
+	private void ReturnTrooperToHand(VirtualTableScenario scn, PhysicalCardImpl trooper) {
+		DeployTrooper(scn, trooper);
+		scn.DSPlayCard(scn.GetDSCard("kissWookiee"));
 		scn.PassAllResponses();
+	}
 
-		assertEquals(Zone.HAND, trooper.getZone());
-
-		scn.SkipToLSTurn(Phase.DEPLOY);
-		assertEquals(Zone.HAND, trooper.getZone());
-
-		List<String> deploys = deployTextsForCard(scn, trooper);
-		assertEquals("deploy actions: " + deploys, 2, deploys.size());
-		assertTrue("first action should be free: " + deploys, deploys.get(0).toLowerCase().contains("for free"));
-		assertTrue("second action should state 1 Force: " + deploys, deploys.get(1).contains("for 1 Force"));
-		assertTrue(scn.LSCardActionAvailable(trooper, "for free"));
-		assertTrue(scn.LSCardActionAvailable(trooper, "for 1 Force"));
+	private int DeployActionCount(VirtualTableScenario scn, PhysicalCardImpl card) {
+		return scn.GetADParamEqualsCount(scn.LS, "cardId", String.valueOf(card.getCardId()));
 	}
 }
