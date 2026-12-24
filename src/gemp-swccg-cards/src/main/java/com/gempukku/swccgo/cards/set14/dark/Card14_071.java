@@ -19,7 +19,7 @@ import com.gempukku.swccgo.logic.decisions.DecisionResultInvalidException;
 import com.gempukku.swccgo.logic.decisions.IntegerAwaitingDecision;
 import com.gempukku.swccgo.logic.effects.PlayoutDecisionEffect;
 import com.gempukku.swccgo.logic.effects.UseForceEffect;
-import com.gempukku.swccgo.logic.effects.choose.DeployCardsFromReserveDeckAndLoseTheRestEffect;
+import com.gempukku.swccgo.logic.effects.choose.DeployRevealedCardsFromReserveDeckEffect;
 import com.gempukku.swccgo.logic.timing.EffectResult;
 
 import java.util.Collections;
@@ -37,7 +37,7 @@ public class Card14_071 extends AbstractDroid {
         super(Side.DARK, 2, 3, 3, 3, "3B3-21", Uniqueness.UNIQUE, ExpansionSet.THEED_PALACE, Rarity.U);
         setArmor(4);
         setLore("Infantry battle droid equipped with command programs to call reinforcements into his patrol zone when needed. Assigned to escort Amidala soon after her capture.");
-        setGameText("If opponent just initiated a battle at same site, may use X Force to reveal the top X cards of your Reserve Deck. (maximum 4). Any battle droids revealed this way may deploy for free; all other cards are lost.");
+        setGameText("If opponent just initiated a battle at same site, may use X Force to reveal the top X cards of your Reserve Deck (maximum 4). Any battle droids revealed this way may deploy for free; all other cards are lost.");
         addIcons(Icon.THEED_PALACE, Icon.EPISODE_I, Icon.PRESENCE);
         addKeywords(Keyword.INFANTRY_BATTLE_DROID);
         addModelType(ModelType.BATTLE);
@@ -70,7 +70,7 @@ public class Card14_071 extends AbstractDroid {
                                                     @Override
                                                     protected void cardsRevealed(List<PhysicalCard> cards) {
                                                         action.appendEffect(
-                                                                new DeployCardsFromReserveDeckAndLoseTheRestEffect(action, cards,
+                                                                new DeployRevealedCardsFromReserveDeckEffect(action, cards,
                                                                         Filters.battle_droid, true));
                                                     }
                                                 }
