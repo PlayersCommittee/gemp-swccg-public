@@ -51,7 +51,7 @@ public class StandingsProducer {
 
             if (playersWithByes.containsKey(playerName)) {
                 int byesCount = playersWithByes.get(playerName);
-                
+
                 points += pointsForWin * byesCount;
                 gamesPlayed += byesCount;
             }
