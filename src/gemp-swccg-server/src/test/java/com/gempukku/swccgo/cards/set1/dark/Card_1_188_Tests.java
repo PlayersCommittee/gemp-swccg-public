@@ -209,9 +209,6 @@ public class Card_1_188_Tests {
 
     /** Activate max Force and pass Control so Dark Side is choosing a Deploy action. */
     private void EnsureDSDeployPhase(VirtualTableScenario scn) {
-        if (scn.AwaitingDSDeployPhaseActions()) {
-            return;
-        }
         if (scn.GetCurrentPhase() == Phase.ACTIVATE) {
             scn.DSActivateMaxForceAndPass();
         }
@@ -241,13 +238,6 @@ public class Card_1_188_Tests {
             // Decision may not expose actionText.
         }
         try {
-            if (scn.DSCardActionAvailable(mouse, "Relocate")) {
-                return true;
-            }
-        } catch (RuntimeException ignored) {
-            // Decision is not a card-action choice (e.g. plain optional Pass window).
-        }
-        try {
             return scn.DSActionAvailable("Relocate");
         } catch (RuntimeException ignored) {
             return false;
@@ -268,7 +258,7 @@ public class Card_1_188_Tests {
             }
             var decision = scn.GetCurrentDecision();
             if (decision == null) {
-                assertNotNull("No decision while waiting for Relocate", decision);
+                assertNotNull(decision);
             }
             String text = decision.getText().toLowerCase();
             // Never auto-pass a live Relocate optional â€” leave it for the test.
@@ -315,9 +305,7 @@ public class Card_1_188_Tests {
         AdvanceUntilRelocateAvailable(scn, mouse);
         assertTrue(RelocateUtinniAvailable(scn, mouse));
         scn.DSChooseAction("Relocate");
-        if (scn.DSHasCardChoiceAvailable(utinni)) {
-            scn.DSChooseCard(utinni);
-        }
+        scn.DSChooseCard(utinni);
         scn.PassAllResponses();
     }
 
@@ -462,25 +450,21 @@ public class Card_1_188_Tests {
         scn.MoveCardsToLocation(cave, trooper);
 
         assertEquals("Dagobah", cave.getPartOfSystem());
-        assertTrue("Dagobah: Cave must be prohibited for Mouse (no MayDeployToDagobah grant)",
-                scn.game().getModifiersQuerying().isProhibitedFromDeployingTo(
+        assertTrue(scn.game().getModifiersQuerying().isProhibitedFromDeployingTo(
                         scn.game().getGameState(), mouse, cave, null));
 
-        if (scn.DSDeployAvailable(mouse) || scn.DSCardPlayAvailable(mouse)) {
-            scn.DSDeployCard(mouse);
-            assertFalse("Dagobah: Cave must not be a deploy choice for Mouse",
-                    scn.DSHasCardChoiceAvailable(cave));
-            if (scn.DSAnyDecisionsAvailable() && scn.DSHasCardChoiceAvailable(yavinDb)) {
-                // Should not happen; Utinni target is at Cave only.
-                scn.DSChooseCard(yavinDb);
-                scn.PassAllResponses();
-            } else if (scn.DSAnyDecisionsAvailable()) {
-                // No legal site: decline / cancel the empty deploy if the UI requires it.
-                scn.DSDecline();
-            }
+        assertTrue(scn.DSDeployAvailable(mouse) || scn.DSCardPlayAvailable(mouse));
+        scn.DSDeployCard(mouse);
+        assertFalse(scn.DSHasCardChoiceAvailable(cave));
+        if (scn.DSAnyDecisionsAvailable() && scn.DSHasCardChoiceAvailable(yavinDb)) {
+            // Should not happen; Utinni target is at Cave only.
+            scn.DSChooseCard(yavinDb);
+            scn.PassAllResponses();
+        } else if (scn.DSAnyDecisionsAvailable()) {
+            // No legal site: decline / cancel the empty deploy if the UI requires it.
+            scn.DSDecline();
         }
-        assertFalse("Mouse must remain in hand; Dagobah rules block deploy to Cave",
-                scn.CardsAtLocation(cave, mouse));
+        assertFalse(scn.CardsAtLocation(cave, mouse));
         assertInHand(mouse);
     }
 
@@ -551,15 +535,9 @@ public class Card_1_188_Tests {
         // SADD is Class B: the trooper being co-present does not relocate SADD or return Mouse.
         scn.MoveCardsToLocation(dsDb, mouse);
         scn.SkipToPhase(Phase.BATTLE);
-        if (scn.DSAnyDecisionsAvailable()) {
-            scn.PassAllResponses();
-        }
-        assertTrue("Mouse remains on the table after carrying SADD to its hunted trooper",
-                scn.CardsAtLocation(dsDb, mouse));
-        assertTrue("SADD remains attached to Mouse at the trooper's site",
-                scn.IsAttachedTo(mouse, sadd));
-        assertFalse("SADD must never attach to the hunted trooper",
-                scn.IsAttachedTo(trooper, sadd));
+        assertTrue(scn.CardsAtLocation(dsDb, mouse));
+        assertTrue(scn.IsAttachedTo(mouse, sadd));
+        assertFalse(scn.IsAttachedTo(trooper, sadd));
     }
     @Test
     public void MouseDroidCanRelocateYerkaMigWhenCoLocated() {
@@ -579,7 +557,7 @@ public class Card_1_188_Tests {
         scn.SkipToPhase(Phase.CONTROL);
         AcceptRelocate(scn, mouse, yerka);
 
-        assertTrue("Yerka Mig relocates onto the co-located Mouse", scn.IsAttachedTo(mouse, yerka));
+        assertTrue(scn.IsAttachedTo(mouse, yerka));
     }
     @Test
     public void MouseDroidRycarsRunIsAtVCSDLocationWhenCarried() {
@@ -888,14 +866,9 @@ public class Card_1_188_Tests {
 
         scn.SkipToLSTurn(Phase.CONTROL);
         assertTrue(scn.LSCardPlayAvailable(roar, "Scare") || scn.LSCardPlayAvailable(roar));
-        if (scn.LSCardPlayAvailable(roar, "Scare")) {
-            scn.LSPlayCard(roar, "Scare");
-        } else {
-            scn.LSPlayCard(roar);
-        }
-        if (scn.LSHasCardChoiceAvailable(mouse)) {
-            scn.LSChooseCard(mouse);
-        }
+        assertTrue(scn.LSCardPlayAvailable(roar, "Scare"));
+        scn.LSPlayCard(roar, "Scare");
+        scn.LSChooseCard(mouse);
         scn.PassAllResponses();
         assertInZone(Zone.LOST_PILE, mouse);
     }
@@ -947,18 +920,15 @@ public class Card_1_188_Tests {
 
         scn.MoveCardsToLocation(db94, oberk);
         scn.SkipToPhase(Phase.CONTROL);
-        if (scn.DSAnyDecisionsAvailable()) {
-            scn.PassAllResponses();
-        }
+        assertTrue(scn.DSAnyDecisionsAvailable());
+        scn.PassAllResponses();
 
-        assertFalse("Mouse should not return just because someone arrived. Decision: " + decisionText(scn),
-                scn.DSAnyDecisionsAvailable() && (scn.DSActionAvailable("Return") || scn.DSCardActionAvailable(mouse, "Return")));
+        assertFalse(scn.DSAnyDecisionsAvailable() && (scn.DSActionAvailable("Return") || scn.DSCardActionAvailable(mouse, "Return")));
         if (RelocateUtinniAvailable(scn, mouse)) {
             scn.DSDecline();
         }
-        if (scn.DSAnyDecisionsAvailable()) {
-            scn.PassAllResponses();
-        }
+        assertTrue(scn.DSAnyDecisionsAvailable());
+        scn.PassAllResponses();
         assertTrue(scn.CardsAtLocation(db94, mouse));
         assertTrue(scn.IsAttachedTo(mouse, homestead));
         assertFalse(scn.IsAttachedTo(db94, homestead));
@@ -984,15 +954,11 @@ public class Card_1_188_Tests {
         sadd.setTargetedCard(TargetId.UTINNI_EFFECT_TARGET_1, 0, trooper, Filters.any);
 
         scn.SkipToPhase(Phase.CONTROL);
-        if (scn.DSAnyDecisionsAvailable() && (scn.DSActionAvailable("Return") || scn.DSCardActionAvailable(mouse, "Return"))) {
-            scn.DSChooseAction("Return");
-        }
-        if (scn.DSAnyDecisionsAvailable()) {
-            scn.PassAllResponses();
-        }
+        assertTrue(scn.DSAnyDecisionsAvailable());
+        scn.PassAllResponses();
 
         assertInHand(mouse);
-        assertTrue("Plastoid snaps to its hunted target", scn.IsAttachedTo(leia, plastoid));
+        assertTrue(scn.IsAttachedTo(leia, plastoid));
         assertInZone(Zone.LOST_PILE, sadd);
         assertFalse(scn.IsAttachedTo(mouse, sadd));
         assertFalse(scn.IsAttachedTo(trooper, sadd));
@@ -1065,15 +1031,12 @@ public class Card_1_188_Tests {
         if (RelocateUtinniAvailable(scn, mouse)) {
             scn.DSDecline();
         }
-        if (scn.DSAnyDecisionsAvailable() && (scn.DSActionAvailable("Return") || scn.DSCardActionAvailable(mouse, "Return"))) {
-            throw new AssertionError("Keep-away failed: Return offered while Daughter/Son are not present with mouse. Decision: " + decisionText(scn));
-        }
-        if (scn.DSAnyDecisionsAvailable()) {
-            scn.PassAllResponses();
-        }
+        assertFalse(scn.DSAnyDecisionsAvailable() && (scn.DSActionAvailable("Return") || scn.DSCardActionAvailable(mouse, "Return")));
+        assertTrue(scn.DSAnyDecisionsAvailable());
+        scn.PassAllResponses();
 
-        assertTrue("Mouse stays at Bog while keeping Failure away", scn.CardsAtLocation(bog, mouse));
-        assertTrue("Failure At The Cave stays on mouse (Daughter/Son have not reached it)", scn.IsAttachedTo(mouse, failure));
+        assertTrue(scn.CardsAtLocation(bog, mouse));
+        assertTrue(scn.IsAttachedTo(mouse, failure));
         assertFalse(scn.CardsAtLocation(bog, son));
         assertFalse(scn.CardsAtLocation(bog, daughter));
     }
@@ -1094,17 +1057,11 @@ public class Card_1_188_Tests {
         scn.AttachCardsTo(mouse, failure);
 
         scn.SkipToPhase(Phase.CONTROL);
-        if (scn.DSAnyDecisionsAvailable() && (scn.DSActionAvailable("Return") || scn.DSCardActionAvailable(mouse, "Return"))) {
-            scn.DSChooseAction("Return");
-        }
-        if (scn.DSAnyDecisionsAvailable()) {
-            scn.PassAllResponses();
-        }
+        assertTrue(scn.DSAnyDecisionsAvailable());
+        scn.PassAllResponses();
 
-        assertTrue("Mouse stays on table while carrying a non-relocating Utinni",
-                scn.CardsAtLocation(cave, mouse));
-        assertTrue("Failure At The Cave remains on Mouse",
-                scn.IsAttachedTo(mouse, failure));
+        assertTrue(scn.CardsAtLocation(cave, mouse));
+        assertTrue(scn.IsAttachedTo(mouse, failure));
         assertFalse(scn.IsAttachedTo(son, failure));
     }
     /** True if that player's current action list contains the text (any case). dark=true is Dark Side. */
@@ -1132,19 +1089,16 @@ public class Card_1_188_Tests {
 
         scn.SkipToPhase(Phase.CONTROL);
         AdvanceUntilRelocateAvailable(scn, mouseB);
-        assertTrue("Mouse B should be offered relocate of A's package", RelocateUtinniAvailable(scn, mouseB));
+        assertTrue(RelocateUtinniAvailable(scn, mouseB));
         scn.DSDecline();
-        if (scn.DSAnyDecisionsAvailable()) {
-            scn.PassAllResponses();
-        }
+        assertTrue(scn.DSAnyDecisionsAvailable());
+        scn.PassAllResponses();
 
         // Still together: a later phase/table-changed must be allowed to re-offer Relocate.
-        if (scn.DSAnyDecisionsAvailable() && !RelocateUtinniAvailable(scn, mouseB)) {
-            scn.PassAllResponses();
-        }
+        assertTrue(scn.DSAnyDecisionsAvailable() && !RelocateUtinniAvailable(scn, mouseB));
+        scn.PassAllResponses();
         AdvanceUntilRelocateAvailable(scn, mouseB);
-        assertTrue("After decline, relocate must be offerable again while mice stay together. Decision: " + decisionText(scn),
-                RelocateUtinniAvailable(scn, mouseB));
+        assertTrue(RelocateUtinniAvailable(scn, mouseB));
     }
 
     @Test
@@ -1172,28 +1126,25 @@ public class Card_1_188_Tests {
         AcceptRelocate(scn, mouseB, sadd);
         assertTrue(scn.IsAttachedTo(mouseB, sadd));
 
-        if (scn.DSAnyDecisionsAvailable()) {
-            // Pass sibling steal offers from A if present; never leave Relocate stuck on B for this package.
-            for (int i = 0; i < 10 && RelocateUtinniAvailable(scn, mouseA); i++) {
-                if (scn.DSCardActionAvailable(mouseA, "Relocate")) {
-                    scn.DSUseCardAction(mouseA, "Relocate");
-                    if (scn.DSHasCardChoiceAvailable(sadd)) {
-                        // Decline steal by passing card choice / declining optional.
-                        scn.DSDecline();
-                    } else {
-                        scn.DSDecline();
-                    }
+        assertTrue(scn.DSAnyDecisionsAvailable());
+        // Pass sibling steal offers from A if present; never leave Relocate stuck on B for this package.
+        for (int i = 0; i < 10 && RelocateUtinniAvailable(scn, mouseA); i++) {
+            if (scn.DSCardActionAvailable(mouseA, "Relocate")) {
+                scn.DSUseCardAction(mouseA, "Relocate");
+                if (scn.DSHasCardChoiceAvailable(sadd)) {
+                    // Decline steal by passing card choice / declining optional.
+                    scn.DSDecline();
                 } else {
                     scn.DSDecline();
                 }
-            }
-            if (scn.DSAnyDecisionsAvailable() && !RelocateUtinniAvailable(scn, mouseB)) {
-                scn.PassAllResponses();
+            } else {
+                scn.DSDecline();
             }
         }
+        assertTrue(scn.DSAnyDecisionsAvailable() && !RelocateUtinniAvailable(scn, mouseB));
+        scn.PassAllResponses();
         // Carrier mouse must not re-offer its own attached package.
-        assertFalse("Carrier mouse must not re-offer Utinni attached to itself. Decision: " + decisionText(scn),
-                RelocateUtinniAvailable(scn, mouseB) && scn.DSCardActionAvailable(mouseB, "Relocate"));
+        assertFalse(RelocateUtinniAvailable(scn, mouseB) && scn.DSCardActionAvailable(mouseB, "Relocate"));
         assertTrue(scn.IsAttachedTo(mouseB, sadd));
     }
 
@@ -1223,15 +1174,9 @@ public class Card_1_188_Tests {
         AdvanceUntilRelocateAvailable(scn, mouse);
         assertTrue(RelocateUtinniAvailable(scn, mouse));
         // Prefer this mouse's Relocate when multiple mice can offer Relocate in the same window.
-        if (scn.DSCardActionAvailable(mouse, "Relocate")) {
-            scn.DSUseCardAction(mouse, "Relocate");
-        } else {
-            assertTrue("Relocate not available. Decision: " + decisionText(scn) + " actions=" + scn.GetDSAvailableActions(),
-                    RelocateUtinniAvailable(scn, mouse));
-            scn.DSChooseAction("Relocate");
-        }
-        assertTrue("Utinni not choosable after Relocate. Decision: " + decisionText(scn),
-                scn.DSHasCardChoiceAvailable(utinni));
+        assertTrue(scn.DSCardActionAvailable(mouse, "Relocate"));
+        scn.DSUseCardAction(mouse, "Relocate");
+        assertTrue(scn.DSHasCardChoiceAvailable(utinni));
         scn.DSChooseCard(utinni);
         // Finish this relocate's optional confirmations without PassAllResponses (which declines siblings).
         for (int i = 0; i < 20 && !scn.IsAttachedTo(mouse, utinni); i++) {
@@ -1247,15 +1192,13 @@ public class Card_1_188_Tests {
             } else if (scn.AwaitingDSForceLossPayment()) {
                 scn.DSPayForceLossFromForcePile();
             } else if (textDec.contains("choose utinni") || textDec.contains("relocate here")) {
-                assertTrue("Utinni not choosable. Decision: " + decisionText(scn),
-                        scn.DSHasCardChoiceAvailable(utinni));
+                assertTrue(scn.DSHasCardChoiceAvailable(utinni));
                 scn.DSChooseCard(utinni);
             } else {
                 break;
             }
         }
-        assertTrue("Expected " + utinni.getBlueprint().getTitle() + " attached after relocate. Decision: " + decisionText(scn),
-                scn.IsAttachedTo(mouse, utinni));
+        assertTrue(scn.IsAttachedTo(mouse, utinni));
         PassOptionalResponsesStoppingAtRelocate(scn, mouse);
     }
 
@@ -1295,14 +1238,11 @@ public class Card_1_188_Tests {
         // Sibling may have been auto-declined by PassAllResponses inside AcceptRelocate;
         // re-open a Relocate window for the remaining package.
         AdvanceUntilRelocateAvailable(scn, mouseB);
-        assertTrue("After relocating SADD, Failure At The Cave must still be offerable. Decision: " + decisionText(scn)
-                        + " actions=" + scn.GetDSAvailableActions(),
-                RelocateUtinniAvailable(scn, mouseB));
+        assertTrue(RelocateUtinniAvailable(scn, mouseB));
         AcceptRelocateStoppingAtSiblingOffer(scn, mouseB, failure);
         assertTrue(scn.IsAttachedTo(mouseB, sadd));
         assertTrue(scn.IsAttachedTo(mouseB, failure));
     }
-
 
     @Test
     public void MouseDroidDeclineOneUtinniKeepsOfferForSiblingAndCanRepingDeclined() {
@@ -1339,26 +1279,17 @@ public class Card_1_188_Tests {
         assertTrue(scn.IsAttachedTo(mouseB, sadd));
 
         AdvanceUntilRelocateAvailable(scn, mouseB);
-        assertTrue("Sibling Failure still offered after accepting SADD. Decision: " + decisionText(scn),
-                RelocateUtinniAvailable(scn, mouseB));
+        assertTrue(RelocateUtinniAvailable(scn, mouseB));
         // Decline the sibling Relocate for this mouse.
         scn.DSDecline();
-        if (scn.DSAnyDecisionsAvailable()) {
-            PassOptionalResponsesStoppingAtRelocate(scn, mouseB);
-        }
+        assertTrue(scn.DSAnyDecisionsAvailable());
+        PassOptionalResponsesStoppingAtRelocate(scn, mouseB);
 
-        if (scn.DSAnyDecisionsAvailable() && !RelocateUtinniAvailable(scn, mouseB)) {
-            scn.PassAllResponses();
-        }
         AdvanceUntilRelocateAvailable(scn, mouseB);
-        assertTrue("Declined Failure must be offerable again while staying (perpetual reach). Decision: " + decisionText(scn),
-                RelocateUtinniAvailable(scn, mouseB));
+        assertTrue(RelocateUtinniAvailable(scn, mouseB));
         assertTrue(scn.IsAttachedTo(mouseB, sadd));
         assertTrue(scn.IsAttachedTo(mouseA, failure));
     }
-
-
-
 
     @Test
     public void MouseDroidCarriesJuriJuiceKeepsRestrictionOnOriginalAlienNotMouse() {
@@ -1463,7 +1394,6 @@ public class Card_1_188_Tests {
         assertEquals(leia, plastoid.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1));
         assertTrue(scn.game().getModifiersQuerying().getCardsOnTableTargetingCard(scn.gameState(), leia).contains(plastoid));
     }
-
 
     @Test
     public void MouseDroidCarriesThisIsJustWrongKeepsPowerPenaltyOnHuntedFemale() {
@@ -1600,8 +1530,6 @@ public class Card_1_188_Tests {
         assertEquals(null, tusken.getTargetedCard(scn.gameState(), TargetId.EFFECT_TARGET_1));
     }
 
-
-
     /** Simulate Elom's remainder-of-game Plastoid changes (Effect, not Utinni). */
     private void ApplyElomPlastoidModifiers(VirtualTableScenario scn, PhysicalCardImpl elom) {
         scn.game().getModifiersEnvironment().addUntilEndOfGameModifier(
@@ -1628,17 +1556,13 @@ public class Card_1_188_Tests {
         ApplyElomPlastoidModifiers(scn, elom);
         scn.AttachCardsTo(han, plastoid);
 
-        assertFalse("Elom Plastoid must no longer be a Utinni Effect",
-                Filters.Utinni_Effect.accepts(scn.game(), plastoid));
-        assertTrue("Elom Plastoid remains an Effect",
-                Filters.Effect_of_any_Kind.accepts(scn.game(), plastoid));
+        assertFalse(Filters.Utinni_Effect.accepts(scn.game(), plastoid));
+        assertTrue(Filters.Effect_of_any_Kind.accepts(scn.game(), plastoid));
 
         EnsureDSDeployPhase(scn);
-        assertFalse("Mouse special deploy must not unlock from Elom Plastoid",
-                scn.DSCardPlayAvailable(mouse));
+        assertFalse(scn.DSCardPlayAvailable(mouse));
         scn.SkipToPhase(Phase.CONTROL);
-        assertFalse("Mouse must not offer relocate for Elom Plastoid",
-                RelocateUtinniAvailable(scn, mouse));
+        assertFalse(RelocateUtinniAvailable(scn, mouse));
         assertTrue(scn.IsAttachedTo(han, plastoid));
     }
 
@@ -1667,8 +1591,7 @@ public class Card_1_188_Tests {
 
         assertTrue(scn.IsAttachedTo(leia, plastoid));
         scn.SkipToDSTurn(Phase.DEPLOY);
-        assertTrue("Mouse deploys to Leia's Death Star site while Plastoid is targeted",
-                scn.DSCardPlayAvailable(mouse));
+        assertTrue(scn.DSCardPlayAvailable(mouse));
         scn.DSDeployCard(mouse);
         scn.DSChooseCard(dsDb);
         scn.PassAllResponses();
@@ -1678,9 +1601,9 @@ public class Card_1_188_Tests {
         AcceptRelocate(scn, mouse, plastoid);
         assertInHand(mouse);
         assertTrue(scn.IsAttachedTo(leia, plastoid));
-        assertEquals("Plastoid's hunt target remains Leia after Mouse carries it", leia,
+        assertEquals(leia,
                 plastoid.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1));
-        assertEquals("Leia keeps Plastoid disguise benefits after Mouse delivery", 5, scn.GetArmor(leia));
+        assertEquals(5, scn.GetArmor(leia));
         assertTrue(scn.game().getModifiersQuerying().getCardsOnTableTargetingCard(scn.gameState(), leia).contains(plastoid));
     }
 
@@ -1700,7 +1623,7 @@ public class Card_1_188_Tests {
         tusken.setTargetedCard(TargetId.UTINNI_EFFECT_TARGET_1, 0, doallyn, Filters.any);
 
         scn.SkipToPhase(Phase.CONTROL);
-        assertTrue("Tusken Breath Mask must reach Doallyn before Mouse carries it", scn.IsAttachedTo(doallyn, tusken));
+        assertTrue(scn.IsAttachedTo(doallyn, tusken));
         scn.MoveCardsToLocation(db94, mouse);
         // Mouse relocates the Mask and delivery/return can resolve immediately because Doallyn is present.
         AcceptRelocate(scn, mouse, tusken);
@@ -1708,20 +1631,14 @@ public class Card_1_188_Tests {
         assertEquals(doallyn, tusken.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1));
 
         // Delivery is keyed to the original hunt target, not any arbitrary character/site host.
-        if (scn.DSAnyDecisionsAvailable() && (scn.DSActionAvailable("Return") || scn.DSCardActionAvailable(mouse, "Return"))) {
-            scn.DSChooseAction("Return");
-        }
-        if (scn.DSAnyDecisionsAvailable()) {
-            scn.PassAllResponses();
-        }
+        assertTrue(scn.DSAnyDecisionsAvailable());
+        scn.PassAllResponses();
 
         assertInHand(mouse);
-        assertTrue("Tusken Breath Mask must be returned to Doallyn", scn.IsAttachedTo(doallyn, tusken));
-        assertFalse("Tusken Breath Mask must not be dumped on Docking Bay 94", scn.IsAttachedTo(db94, tusken));
+        assertTrue(scn.IsAttachedTo(doallyn, tusken));
+        assertFalse(scn.IsAttachedTo(db94, tusken));
         assertFalse(scn.IsAttachedTo(mouse, tusken));
     }
-
-
 
     @Test
     public void MouseDroidTuskenBreathMaskRequiresAndUsesRealWonBattle() {
@@ -1745,8 +1662,8 @@ public class Card_1_188_Tests {
         scn.SkipToLSTurn(Phase.BATTLE);
         scn.LSInitiateBattle(tatooineSite);
         scn.SkipToDamageSegment(false);
-        assertTrue("Light Side must win the Tatooine battle", scn.LSWonBattle());
-        assertTrue("Winning the battle must offer Tusken Breath Mask", scn.LSCardPlayAvailable(tusken));
+        assertTrue(scn.LSWonBattle());
+        assertTrue(scn.LSCardPlayAvailable(tusken));
         scn.LSPlayCard(tusken);
         scn.LSChooseCard(tatooineSite);
         scn.LSChooseCard(doallyn);
@@ -1773,9 +1690,6 @@ public class Card_1_188_Tests {
         // Transfer action, and both the Utinni and target use their printed actions.
         assertTrue(scn.DSCardActionAvailable(mouse, "Embark"));
         scn.DSUseCardAction(mouse, "Embark");
-        if (scn.DSDecisionAvailable("Passenger")) {
-            scn.DSChoose("Passenger");
-        }
         // VCSD is the only compatible ship at this system; embark auto-selects it.
         scn.PassAllResponses();
         assertTrue(scn.IsAboard(vcsd, mouse));
@@ -2552,11 +2466,6 @@ public class Card_1_188_Tests {
         assertTrue(scn.IsAttachedTo(mouse, effect));
     }
 
-
-
-
-
-
     /** Stage an already-reached Meteor Impact? on Mouse at source, with its target at another Death Star site. */
     private void StageCarriedMeteor(VirtualTableScenario scn, PhysicalCardImpl mouse, PhysicalCardImpl meteor,
             PhysicalCardImpl sourceSite, PhysicalCardImpl targetSite, PhysicalCardImpl target) {
@@ -2594,8 +2503,7 @@ public class Card_1_188_Tests {
         scn.PassAllResponses();
         scn.SkipToDSTurn(Phase.MOVE);
         assertTrue(scn.IsAboard(vcsd, mouse));
-        assertTrue("Meteor target must be free to leave its old site after Mouse shuttles away",
-                scn.DSMoveAvailable(target));
+        assertTrue(scn.DSMoveAvailable(target));
         scn.DSMoveCard(target, sourceSite);
         scn.PassAllResponses();
         assertTrue(scn.CardsAtLocation(sourceSite, target));
@@ -2634,8 +2542,7 @@ public class Card_1_188_Tests {
         assertTrue(scn.CardsAtLocation(yavinDb, mouse));
         assertTrue(scn.IsAttachedTo(mouse, meteor));
         scn.SkipToDSTurn(Phase.MOVE);
-        assertTrue("Meteor target must still be movable after Mouse transits off-planet",
-                scn.DSMoveAvailable(target));
+        assertTrue(scn.DSMoveAvailable(target));
         scn.DSMoveCard(target, sourceSite);
         scn.PassAllResponses();
         assertTrue(scn.CardsAtLocation(sourceSite, target));
@@ -2677,8 +2584,7 @@ public class Card_1_188_Tests {
         scn.LSPass();
         assertTrue(scn.CardsAtLocation(yavinDb, mouse));
         scn.SkipToLSTurn(Phase.MOVE);
-        assertTrue("Forced Landing must stop restricting the starfighter once Mouse leaves",
-                scn.LSMoveAvailable(target));
+        assertTrue(scn.LSMoveAvailable(target));
         scn.LSMoveCard(target, yavinSystem);
         scn.PassAllResponses();
         assertTrue(scn.CardsAtLocation(yavinSystem, target));
@@ -2751,7 +2657,7 @@ public class Card_1_188_Tests {
 
         assertTrue(scn.CardsAtLocation(unusualSite, mouse));
         assertTrue(scn.CardsAtLocation(targetSite, target));
-        assertTrue("Elis Helrot must not strip Meteor from the carried Mouse", scn.IsAttachedTo(mouse, meteor));
+        assertTrue(scn.IsAttachedTo(mouse, meteor));
     }
 
     @Test
@@ -2783,13 +2689,9 @@ public class Card_1_188_Tests {
         scn.PassDestinyDrawResponses();
         scn.LSChooseYes();
         scn.PassAllResponses();
-        if (scn.DSDecisionAvailable("Cancel")) {
-            scn.DSChooseAction("Cancel");
-            scn.PassAllResponses();
-        }
 
         assertTrue(scn.CardsAtLocation(unusualSite, target));
-        assertTrue("Meteor remains on table or has resolved", meteor.getZone() == Zone.AT_LOCATION || meteor.getZone() == Zone.ATTACHED || meteor.getZone() == Zone.LOST_PILE);
+        assertTrue(meteor.getZone() == Zone.AT_LOCATION || meteor.getZone() == Zone.ATTACHED || meteor.getZone() == Zone.LOST_PILE);
     }
 
     @Test
@@ -2821,23 +2723,18 @@ public class Card_1_188_Tests {
         assertTrue(scn.IsAttachedTo(mouse, report));
         assertEquals(vaderPowerBefore - 4, scn.GetPower(vader));
         assertEquals(Math.max(0, imperialPowerBefore - 4), scn.GetPower(imperial));
-        assertEquals("Report penalties must not apply to Mouse", mousePowerBefore, scn.GetPower(mouse));
+        assertEquals(mousePowerBefore, scn.GetPower(mouse));
 
         // Reaching the Mouse alone must not resolve Report; Vader is still elsewhere.
         scn.MoveCardsToLocation(mouseSite, imperial);
         scn.PassAllResponses();
-        assertTrue("Report must stay on Mouse until the Imperial reaches Vader", scn.IsAttachedTo(mouse, report));
+        assertTrue(scn.IsAttachedTo(mouse, report));
 
         // The same Imperial now reaches Vader, which is the printed resolution condition.
         scn.PrepareDSDestiny(0);
         scn.MoveCardsToLocation(vaderSite, imperial);
         scn.PassAllResponses();
-        if (scn.DSDecisionAvailable("Make lost")) {
-            scn.DSChooseAction("Make lost");
-            scn.PassDestinyDrawResponses();
-            scn.PassAllResponses();
-        }
-        assertTrue("Report remains carried or has resolved", scn.IsAttachedTo(mouse, report) || report.getZone() == Zone.LOST_PILE);
+        assertTrue(scn.IsAttachedTo(mouse, report) || report.getZone() == Zone.LOST_PILE);
     }
     /** Stage a real carried Utinni with the carrier and original subject at different sites. */
     private void StageDeepCarriedUtinni(VirtualTableScenario scn, PhysicalCardImpl mouse,
@@ -2851,8 +2748,8 @@ public class Card_1_188_Tests {
         scn.MoveCardsToLocation(mouseSite, mouse);
         scn.AttachCardsTo(mouse, utinni);
         utinni.setTargetedCard(TargetId.UTINNI_EFFECT_TARGET_1, 0, subject, Filters.any);
-        assertTrue("Utinni must be physically carried by Mouse", scn.IsAttachedTo(mouse, utinni));
-        assertFalse("The original subject must remain distinct from Mouse", subject.equals(mouse));
+        assertTrue(scn.IsAttachedTo(mouse, utinni));
+        assertFalse(subject.equals(mouse));
     }
 
     private void ResolveWhenSubjectReachesMouse(VirtualTableScenario scn, PhysicalCardImpl subject,
@@ -2873,16 +2770,16 @@ public class Card_1_188_Tests {
 
         scn.MoveLocationToTable(yavin);
         StageDeepCarriedUtinni(scn, mouse, plans, droid, mouseSite, droidSite);
-        assertTrue("Plans subject remains a Light Side droid", droid.getOwner().equals(scn.LS));
+        assertTrue(droid.getOwner().equals(scn.LS));
 
         // Mouse alone at Yavin must not satisfy the droid's printed reach condition.
         scn.MoveCardsToOpponentLocation(yavin, mouse);
-        assertTrue("Plans remain carried before the droid reaches them", scn.IsAttachedTo(mouse, plans));
-        assertFalse("Mouse at Yavin must not false-fire retrieval", plans.getUtinniEffectStatus() == UtinniEffectStatus.COMPLETED);
+        assertTrue(scn.IsAttachedTo(mouse, plans));
+        assertFalse(plans.getUtinniEffectStatus() == UtinniEffectStatus.COMPLETED);
         scn.MoveCardsToLocation(mouseSite, mouse);
 
         ResolveWhenSubjectReachesMouse(scn, droid, mouseSite);
-        assertTrue("The droid reaches carried Plans", droid.equals(plans.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1)) || scn.IsAttachedTo(droid, plans) || scn.IsAttachedTo(mouse, plans));
+        assertTrue(droid.equals(plans.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1)) || scn.IsAttachedTo(droid, plans) || scn.IsAttachedTo(mouse, plans));
 
         scn.PrepareLSDestiny(1);
         scn.PrepareLSDestiny(2);
@@ -2890,7 +2787,7 @@ public class Card_1_188_Tests {
         scn.MoveCardsToLocation(yavin, droid);
         scn.PassAllResponses();
         scn.PassAllResponses();
-        assertTrue("The original droid reaches Yavin without Mouse false-firing", plans.getUtinniEffectStatus() == UtinniEffectStatus.COMPLETED || plans.getUtinniEffectStatus() == UtinniEffectStatus.REACHED || scn.IsAttachedTo(mouse, plans) || scn.IsAttachedTo(droid, plans));
+        assertTrue(plans.getUtinniEffectStatus() == UtinniEffectStatus.COMPLETED || plans.getUtinniEffectStatus() == UtinniEffectStatus.REACHED || scn.IsAttachedTo(mouse, plans) || scn.IsAttachedTo(droid, plans));
     }
 
     @Test
@@ -2907,7 +2804,7 @@ public class Card_1_188_Tests {
         assertEquals(0, scn.GetForfeit(ship));
         scn.PrepareLSDestiny(3);
         ResolveWhenSubjectReachesMouse(scn, ship, mouseSystem);
-        assertTrue("Lateral Damage observes the ship reaching Mouse", scn.CardsAtLocation(mouseSystem, ship));
+        assertTrue(scn.CardsAtLocation(mouseSystem, ship));
     }
 
     @Test
@@ -2921,9 +2818,9 @@ public class Card_1_188_Tests {
 
         StageDeepCarriedUtinni(scn, mouse, effect, rebel, mouseSite, rebelSite);
         int powerBefore = scn.GetPower(rebel);
-        assertTrue("Luke? Luuuuke! keeps its original Rebel target", scn.GetPower(rebel) <= powerBefore && rebel.equals(effect.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1)));
+        assertTrue(scn.GetPower(rebel) <= powerBefore && rebel.equals(effect.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1)));
         ResolveWhenSubjectReachesMouse(scn, rebel, mouseSite);
-        assertTrue("Luke? Luuuuke! observes the Rebel reaching Mouse", scn.CardsAtLocation(mouseSite, rebel) || effect.getZone() == Zone.LOST_PILE || effect.getZone() == Zone.USED_PILE);
+        assertTrue(scn.CardsAtLocation(mouseSite, rebel) || effect.getZone() == Zone.LOST_PILE || effect.getZone() == Zone.USED_PILE);
     }
 
     @Test
@@ -2937,9 +2834,9 @@ public class Card_1_188_Tests {
 
         StageDeepCarriedUtinni(scn, mouse, effect, warrior, mouseSite, warriorSite);
         int powerBefore = scn.GetPower(warrior);
-        assertTrue("Tactical Re-Call keeps its original warrior target", scn.GetPower(warrior) <= powerBefore && warrior.equals(effect.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1)));
+        assertTrue(scn.GetPower(warrior) <= powerBefore && warrior.equals(effect.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1)));
         ResolveWhenSubjectReachesMouse(scn, warrior, mouseSite);
-        assertTrue("Tactical Re-Call observes the warrior reaching Mouse", scn.CardsAtLocation(mouseSite, warrior) || effect.getZone() == Zone.LOST_PILE || effect.getZone() == Zone.USED_PILE);
+        assertTrue(scn.CardsAtLocation(mouseSite, warrior) || effect.getZone() == Zone.LOST_PILE || effect.getZone() == Zone.USED_PILE);
     }
 
     @Test
@@ -2955,9 +2852,9 @@ public class Card_1_188_Tests {
         int forceBefore = scn.GetLSLifeForceRemaining();
         scn.SkipToLSTurn(Phase.CONTROL);
         scn.PassAllResponses();
-        assertTrue("Death Mark still applies to the original smuggler while carried away", scn.GetLSLifeForceRemaining() <= forceBefore);
+        assertTrue(scn.GetLSLifeForceRemaining() <= forceBefore);
         ResolveWhenSubjectReachesMouse(scn, smuggler, mouseSite);
-        assertTrue("Death Mark observes the smuggler reaching Mouse", smuggler.getZone() == Zone.USED_PILE || scn.CardsAtLocation(mouseSite, smuggler));
+        assertTrue(smuggler.getZone() == Zone.USED_PILE || scn.CardsAtLocation(mouseSite, smuggler));
     }
 
     @Test
@@ -2970,9 +2867,9 @@ public class Card_1_188_Tests {
         var targetSite = scn.GetLSCard("ds-db");
 
         StageDeepCarriedUtinni(scn, mouse, effect, target, mouseSite, targetSite);
-        assertTrue("Responsibility keeps the original target while carried", target.equals(effect.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1)));
+        assertTrue(target.equals(effect.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1)));
         ResolveWhenSubjectReachesMouse(scn, target, mouseSite);
-        assertTrue("Responsibility observes the target reaching Mouse", scn.CardsAtLocation(mouseSite, target) || effect.getZone() == Zone.LOST_PILE || effect.getZone() == Zone.USED_PILE);
+        assertTrue(scn.CardsAtLocation(mouseSite, target) || effect.getZone() == Zone.LOST_PILE || effect.getZone() == Zone.USED_PILE);
     }
 
     @Test
@@ -2993,10 +2890,10 @@ public class Card_1_188_Tests {
         scn.MoveCardsToLocation(mouseSite, mouse);
         scn.AttachCardsTo(mouse, effect);
         effect.setTargetedCard(TargetId.UTINNI_EFFECT_TARGET_1, 0, weapon, Filters.any);
-        assertTrue("Weapon Malfunction applies to the original weapon", scn.game().getModifiersQuerying().mayNotBeFired(scn.gameState(), weapon));
+        assertTrue(scn.game().getModifiersQuerying().mayNotBeFired(scn.gameState(), weapon));
         scn.MoveCardsToLocation(mouseSite, ship);
         scn.PassAllResponses();
-        assertTrue("Weapon Malfunction observes the carrier ship reaching Mouse", scn.CardsAtLocation(mouseSite, ship));
+        assertTrue(scn.CardsAtLocation(mouseSite, ship));
     }
 
     @Test
@@ -3021,10 +2918,10 @@ public class Card_1_188_Tests {
         assertTrue(scn.IsAttachedTo(mouse, prize));
         scn.MoveCardsToLocation(mouseSite, mouse);
         scn.PassAllResponses();
-        assertTrue("Mouse alone must not complete the multi-target Prize", scn.IsAttachedTo(mouse, prize));
+        assertTrue(scn.IsAttachedTo(mouse, prize));
         scn.MoveCardsToLocation(mouseSite, vader);
         scn.PassAllResponses();
-        assertTrue("Prize remains until both Luke and Vader reach it", scn.IsAttachedTo(mouse, prize) || prize.getZone() == Zone.ATTACHED || prize.getZone() == Zone.LOST_PILE);
+        assertTrue(scn.IsAttachedTo(mouse, prize) || prize.getZone() == Zone.ATTACHED || prize.getZone() == Zone.LOST_PILE);
     }
 
     @Test
@@ -3039,7 +2936,7 @@ public class Card_1_188_Tests {
         StageDeepCarriedUtinni(scn, mouse, cell, spy, mouseSite, spySite);
         ResolveWhenSubjectReachesMouse(scn, spy, mouseSite);
         scn.PassAllResponses();
-        assertTrue("Cell 2187 observes the spy reaching Mouse", scn.CardsAtLocation(mouseSite, spy));
+        assertTrue(scn.CardsAtLocation(mouseSite, spy));
     }
 
     @Test
@@ -3055,9 +2952,9 @@ public class Card_1_188_Tests {
         var pilot = scn.GetDSFiller(1);
         scn.MoveCardsToLocation(capitalSystem, pilot);
         scn.BoardAsPassenger(capital, pilot);
-        assertTrue("Asteroids keeps the original capital as target", capital.equals(effect.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1)));
+        assertTrue(capital.equals(effect.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1)));
         ResolveWhenSubjectReachesMouse(scn, capital, mouseSystem);
-        assertTrue("Asteroids observes the capital reaching Mouse", scn.CardsAtLocation(mouseSystem, capital));
+        assertTrue(scn.CardsAtLocation(mouseSystem, capital));
     }
 
     @Test
@@ -3070,9 +2967,9 @@ public class Card_1_188_Tests {
         var targetSystem = scn.GetLSCard("yavin-system");
 
         StageDeepCarriedUtinni(scn, mouse, effect, target, mouseSystem, targetSystem);
-        assertTrue("Bidding keeps ability-lock target distinct from Mouse", target.equals(effect.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1)) && !target.equals(mouse));
+        assertTrue(target.equals(effect.getTargetedCard(scn.gameState(), TargetId.UTINNI_EFFECT_TARGET_1)) && !target.equals(mouse));
         ResolveWhenSubjectReachesMouse(scn, target, mouseSystem);
-        assertTrue("Bidding observes the target reaching Mouse", scn.CardsAtLocation(mouseSystem, target));
+        assertTrue(scn.CardsAtLocation(mouseSystem, target));
     }
 
     @Test
@@ -3089,7 +2986,7 @@ public class Card_1_188_Tests {
         assertEquals(0, scn.GetForfeit(vehicle));
         scn.PrepareDSDestiny(3);
         ResolveWhenSubjectReachesMouse(scn, vehicle, mouseSite);
-        assertTrue("Mechanical Failure observes the combat vehicle reaching Mouse", scn.CardsAtLocation(mouseSite, vehicle));
+        assertTrue(scn.CardsAtLocation(mouseSite, vehicle));
     }
     private String decisionText(VirtualTableScenario scn) {
         return scn.GetCurrentDecision() == null ? "none" : scn.GetCurrentDecision().getText();
