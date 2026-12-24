@@ -15,28 +15,25 @@ import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
 import com.gempukku.swccgo.logic.modifiers.ResetAbilityModifier;
 import com.gempukku.swccgo.logic.modifiers.ResetForfeitModifier;
+import com.gempukku.swccgo.game.PhysicalCardImpl;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
-/**
- * Tests for 4_137 Apology Accepted.
- * Doc scenarios A–D + Mouse-style edges (ability gate, phase window, Used pile).
- */
 public class Card_4_137_Tests {
 
 	protected VirtualTableScenario GetScenario() {
 		return new VirtualTableScenario(
 				new HashMap<>() {{
 					put("luke", "1_19");
+					put("han", "1_11");
 					put("cantina", "1_128");
-					put("obi", "1_11");
 					put("badFeeling", "4_52");
 					put("sense", "1_109");
 				}},
@@ -44,7 +41,9 @@ public class Card_4_137_Tests {
 					put("apology", "4_137");
 					put("trooper", "1_194");
 					put("trooper2", "1_194");
-					put("tatDb", "1_291");
+					put("tarkin", "1_179");
+					put("vader", "1_168");
+					put("evazan", "1_172");
 				}},
 				20,
 				20,
@@ -78,339 +77,264 @@ public class Card_4_137_Tests {
 		assertEquals(Rarity.C, card.getRarity());
 	}
 
-	/**
-	 * True if DS currently has a decision that exposes Apology Accepted as a playable action.
-	 * Guards null decisions / missing action params (framework NPEs otherwise).
-	 */
-	private boolean ApologyPlayAvailable(VirtualTableScenario scn) {
-		var apology = scn.GetDSCard("apology");
-		if (scn.DSGetDecision() == null) {
-			return false;
-		}
-		try {
-			return scn.DSCardPlayAvailable(apology);
-		} catch (NullPointerException | IndexOutOfBoundsException ex) {
-			return false;
-		}
-	}
-
-	private void SafePassOptionalResponses(VirtualTableScenario scn) {
-		for (int i = 0; i < 20; i++) {
-			var decision = scn.GetCurrentDecision();
-			if (decision == null) {
-				return;
-			}
-			String text = decision.getText();
-			if (text == null || !text.toLowerCase().contains("optional response")) {
-				return;
-			}
-			scn.PassResponses("optional");
-		}
-	}
-
-	/**
-	 * DS loses a site battle with Stormtrooper surviving; pay damage from Reserve.
-	 * Leaves game in DS battle-phase action window when possible.
-	 */
-	private void SetupLostBattleWithSurvivingTrooper(VirtualTableScenario scn) {
-		var luke = scn.GetLSCard("luke");
+	/** The current player starts and finishes a battle at Cantina against or with Luke; any battle damage is paid from Reserve Deck. */
+	private void FinishBattle(VirtualTableScenario scn, PhysicalCardImpl... characters) {
 		var cantina = scn.GetLSCard("cantina");
-		var apology = scn.GetDSCard("apology");
-		var trooper = scn.GetDSCard("trooper");
 
-		scn.StartGame();
-		scn.MoveCardsToDSHand(apology);
-		scn.MoveLocationToTable(cantina);
-		scn.MoveCardsToLocation(cantina, luke, trooper);
-
-		scn.SkipToDSTurn(Phase.BATTLE);
-		assertTrue("DS should be able to initiate battle at Cantina", scn.DSCanInitiateBattle(cantina));
-		scn.DSInitiateBattle(cantina);
+		scn.MoveCardsToLocation(cantina, characters);
+		scn.SkipToPhase(Phase.BATTLE);
+		scn.InitiateBattle(scn.GetCurrentPlayer(), cantina);
 		scn.PassBattleStartResponses();
-		scn.PassWeaponsSegmentActions();
 		scn.SkipToDamageSegment(false);
-
-		assertTrue("DS should be awaiting battle damage", scn.AwaitingDSBattleDamagePayment());
 		scn.DSPayRemainingBattleDamageFromReserveDeck();
-		scn.PassDamageSegmentActions();
-		SafePassOptionalResponses(scn);
+		scn.PassAllResponses();
+		assertFalse(scn.IsActiveBattle());
 	}
 
-	/**
-	 * Advance through battle-phase actions until Apology is offered at end-of-battle-phase
-	 * optional responses, or MOVE begins without it.
-	 */
-	private boolean AdvanceToApologyWindow(VirtualTableScenario scn) {
-		for (int i = 0; i < 40; i++) {
-			if (ApologyPlayAvailable(scn)) {
-				return true;
-			}
-			Phase phase = scn.gameState().getCurrentPhase();
-			if (phase == Phase.MOVE || phase == Phase.DRAW || phase == Phase.CONTROL) {
-				return ApologyPlayAvailable(scn);
-			}
-			var decision = scn.GetCurrentDecision();
-			if (decision == null) {
-				return false;
-			}
-			try {
-				String text = decision.getText() != null ? decision.getText().toLowerCase() : "";
-				if (text.contains("optional")) {
-					// Do not auto-pass if Apology is somehow only listed under a broader optional window
-					if (ApologyPlayAvailable(scn)) {
-						return true;
-					}
-					scn.PassResponses("optional");
-				} else if (text.contains("required")) {
-					scn.PassResponses("required");
-				} else if (text.contains("action")) {
-					scn.PassResponses("action");
-				} else {
-					scn.PassResponses();
-				}
-			} catch (RuntimeException ex) {
-				return ApologyPlayAvailable(scn);
-			}
+	private void StartBattlePhase(VirtualTableScenario scn) {
+		scn.StartGame();
+		scn.MoveCardsToDSHand(scn.GetDSCard("apology"));
+		scn.MoveLocationToTable(scn.GetLSCard("cantina"));
+		scn.SkipToDSTurn(Phase.DEPLOY);
+	}
+
+	/** Both players pass, so that the responses to the end of the battle phase are next. */
+	private void EndBattlePhase(VirtualTableScenario scn) {
+		scn.PlayerPass(scn.GetDecidingPlayer());
+		scn.PlayerPass(scn.GetDecidingPlayer());
+		if (scn.GetDecidingPlayer().equals(scn.LS)) {
+			scn.LSPass();
 		}
-		return ApologyPlayAvailable(scn);
+	}
+
+	private boolean ApologyAcceptedAvailable(VirtualTableScenario scn) {
+		return scn.DSAnyDecisionsAvailable() && scn.DSCardPlayAvailable(scn.GetDSCard("apology"));
 	}
 
 	@Test
-	public void ApologyAcceptedPlayableAfterLostBattleAtEndOfBattlePhase() {
+	public void ApologyAcceptedActivatesUpToForfeitValueWhenThatIsHigher() {
 		var scn = GetScenario();
 		var apology = scn.GetDSCard("apology");
-		var trooper = scn.GetDSCard("trooper");
+		var tarkin = scn.GetDSCard("tarkin");
 
-		SetupLostBattleWithSurvivingTrooper(scn);
-		assertTrue("Trooper should still be on table (survived)", trooper.getZone().isInPlay());
-		assertTrue("Apology Accepted should be playable at end of battle phase", AdvanceToApologyWindow(scn));
+		StartBattlePhase(scn);
+		//power 4 against 6: battle damage 2, forfeit 6
+		FinishBattle(scn, scn.GetLSCard("luke"), scn.GetLSCard("han"), tarkin);
+		assertFalse(ApologyAcceptedAvailable(scn));
+		EndBattlePhase(scn);
 
 		scn.DSPlayCard(apology);
-		assertTrue(scn.DSDecisionAvailable("Choose Imperial") || scn.DSHasCardChoiceAvailable(trooper));
+		scn.DSChooseCard(tarkin);
+		scn.PassAllResponses();
+		assertInZone(Zone.LOST_PILE, tarkin);
+		assertTrue(scn.DSDecisionAvailable("Choose amount of Force to activate"));
+		assertEquals(1, scn.DSGetChoiceMin());
+		assertEquals(6, scn.DSGetChoiceMax());
+		int force = scn.GetDSForcePileCount();
+		int reserveDeck = scn.GetDSReserveDeckCount();
+		scn.DSDecided(6);
+		scn.PassAllResponses();
+		assertEquals(force + 6, scn.GetDSForcePileCount());
+		assertEquals(reserveDeck - 6, scn.GetDSReserveDeckCount());
+		assertInZone(Zone.USED_PILE, apology);
+	}
+
+	@Test
+	public void ApologyAcceptedActivatesUpToBattleDamageWhenThatIsHigher() {
+		var scn = GetScenario();
+		var apology = scn.GetDSCard("apology");
+		var trooper = scn.GetDSCard("trooper");
+
+		StartBattlePhase(scn);
+		//power 1 against 6: battle damage 5, forfeit 2
+		FinishBattle(scn, scn.GetLSCard("luke"), scn.GetLSCard("han"), trooper);
+		EndBattlePhase(scn);
+
+		scn.DSPlayCard(apology);
 		scn.DSChooseCard(trooper);
-		SafePassOptionalResponses(scn);
-		if (scn.DSGetDecision() != null && scn.DSDecisionAvailable("Choose amount of Force to activate")) {
-			int amount = Math.min(2, Math.max(1, scn.GetDSReserveDeckCount()));
-			scn.DSDecided(String.valueOf(amount));
-		}
-		SafePassOptionalResponses(scn);
-
-		assertTrue("Trooper should be lost", trooper.getZone() == Zone.TOP_OF_LOST_PILE || trooper.getZone() == Zone.LOST_PILE);
-		assertEquals(Zone.TOP_OF_USED_PILE, apology.getZone());
+		scn.PassAllResponses();
+		assertEquals(5, scn.DSGetChoiceMax());
+		int force = scn.GetDSForcePileCount();
+		scn.DSDecided(3);
+		scn.PassAllResponses();
+		assertEquals(force + 3, scn.GetDSForcePileCount());
+		assertInZone(Zone.LOST_PILE, trooper);
 	}
 
 	@Test
-	public void ApologyAcceptedAbility6ImperialNotEligible() {
+	public void ApologyAcceptedTargetsOnlyYourImperialsOfAbilityLessThanSixWhoWereInTheLostBattle() {
 		var scn = GetScenario();
 		var apology = scn.GetDSCard("apology");
 		var trooper = scn.GetDSCard("trooper");
+		var trooper2 = scn.GetDSCard("trooper2");
+		var tarkin = scn.GetDSCard("tarkin");
+		var vader = scn.GetDSCard("vader");
+		var evazan = scn.GetDSCard("evazan");
+		var luke = scn.GetLSCard("luke");
+		var han = scn.GetLSCard("han");
 
-		SetupLostBattleWithSurvivingTrooper(scn);
-		scn.ApplyAdHocModifier(new ResetAbilityModifier(trooper, Filters.sameCardId(trooper), 6));
-		SafePassOptionalResponses(scn);
-		assertFalse("Ability 6 Imperial is not eligible", AdvanceToApologyWindow(scn));
+		StartBattlePhase(scn);
+		FinishBattle(scn, luke, han, trooper, evazan);
+		//these arrive after the battle
+		scn.MoveCardsToLocation(scn.GetLSCard("cantina"), trooper2, tarkin, vader);
+		EndBattlePhase(scn);
+
+		scn.DSPlayCard(apology);
+		assertTrue(scn.DSHasCardChoiceAvailable(trooper));
+		assertFalse(scn.DSHasCardChoiceAvailable(tarkin));
+		assertFalse(scn.DSHasCardChoiceAvailable(trooper2));
+		assertFalse(scn.DSHasCardChoiceAvailable(vader));
+		assertFalse(scn.DSHasCardChoiceAvailable(evazan));
+		assertFalse(scn.DSHasCardChoiceAvailable(luke));
 	}
 
 	@Test
-	public void ApologyAcceptedAbility5ImperialEligible() {
+	public void ApologyAcceptedAbilitySixImperialIsNotEligible() {
 		var scn = GetScenario();
-		var apology = scn.GetDSCard("apology");
+		var vader = scn.GetDSCard("vader");
+
+		StartBattlePhase(scn);
+		scn.LSActivateForceCheat(1);
+		FinishBattle(scn, scn.GetLSCard("luke"), scn.GetLSCard("han"), scn.GetLSFiller(1), vader);
+		EndBattlePhase(scn);
+		assertFalse(ApologyAcceptedAvailable(scn));
+	}
+
+	@Test
+	public void ApologyAcceptedAbilityFiveImperialIsEligible() {
+		var scn = GetScenario();
 		var trooper = scn.GetDSCard("trooper");
 
-		SetupLostBattleWithSurvivingTrooper(scn);
+		StartBattlePhase(scn);
+		FinishBattle(scn, scn.GetLSCard("luke"), trooper);
 		scn.ApplyAdHocModifier(new ResetAbilityModifier(trooper, Filters.sameCardId(trooper), 5));
-		SafePassOptionalResponses(scn);
-		assertTrue("Ability 5 Imperial is eligible", AdvanceToApologyWindow(scn));
+		EndBattlePhase(scn);
+		assertTrue(ApologyAcceptedAvailable(scn));
 	}
 
 	@Test
-	public void ApologyAcceptedNotPlayableWithoutLostBattle() {
+	public void ApologyAcceptedNotPlayableAfterWonBattle() {
 		var scn = GetScenario();
-		var apology = scn.GetDSCard("apology");
-		var trooper = scn.GetDSCard("trooper");
-		var cantina = scn.GetLSCard("cantina");
 
-		scn.StartGame();
-		scn.MoveCardsToDSHand(apology);
-		scn.MoveLocationToTable(cantina);
-		scn.MoveCardsToLocation(cantina, trooper);
-
+		StartBattlePhase(scn);
+		scn.MoveCardsToLocation(scn.GetLSCard("cantina"), scn.GetLSCard("luke"), scn.GetDSCard("tarkin"));
 		scn.SkipToPhase(Phase.BATTLE);
-		assertFalse(AdvanceToApologyWindow(scn));
+		scn.DSInitiateBattle(scn.GetLSCard("cantina"));
+		scn.PassBattleStartResponses();
+		scn.SkipToDamageSegment(false);
+		scn.LSPayRemainingBattleDamageFromReserveDeck();
+		scn.PassAllResponses();
+		EndBattlePhase(scn);
+		assertFalse(ApologyAcceptedAvailable(scn));
 	}
 
 	@Test
-	public void ApologyAcceptedForfeitZeroAllowsPlayWithNoReserve() {
+	public void ApologyAcceptedNotPlayableWithoutBattle() {
+		var scn = GetScenario();
+
+		StartBattlePhase(scn);
+		scn.MoveCardsToLocation(scn.GetLSCard("cantina"), scn.GetLSCard("luke"), scn.GetDSCard("trooper"));
+		scn.SkipToPhase(Phase.BATTLE);
+		EndBattlePhase(scn);
+		assertFalse(ApologyAcceptedAvailable(scn));
+	}
+
+	@Test
+	public void ApologyAcceptedPlayableAtEndOfOpponentsBattlePhase() {
+		var scn = GetScenario();
+		var trooper = scn.GetDSCard("trooper");
+
+		StartBattlePhase(scn);
+		scn.SkipToLSTurn(Phase.DEPLOY);
+		FinishBattle(scn, scn.GetLSCard("luke"), trooper);
+		EndBattlePhase(scn);
+		assertTrue(ApologyAcceptedAvailable(scn));
+	}
+
+	@Test
+	public void ApologyAcceptedNeedsReserveDeckUnlessForfeitIsZero() {
 		var scn = GetScenario();
 		var apology = scn.GetDSCard("apology");
 		var trooper = scn.GetDSCard("trooper");
 
-		SetupLostBattleWithSurvivingTrooper(scn);
+		//test1: forfeit 2 and no Reserve Deck to activate from
+		StartBattlePhase(scn);
+		FinishBattle(scn, scn.GetLSCard("luke"), trooper);
+		while (scn.GetDSReserveDeckCount() > 0) {
+			scn.MoveCardsToTopOfDSUsedPile(scn.GetTopOfDSReserveDeck());
+		}
+		EndBattlePhase(scn);
+		assertFalse(ApologyAcceptedAvailable(scn));
+
+		//test2: with forfeit 0, 'up to 0' is 0
+		scn = GetScenario();
+		apology = scn.GetDSCard("apology");
+		trooper = scn.GetDSCard("trooper");
+		StartBattlePhase(scn);
+		FinishBattle(scn, scn.GetLSCard("luke"), trooper);
 		scn.ApplyAdHocModifier(new ResetForfeitModifier(trooper, Filters.sameCardId(trooper), 0));
 		while (scn.GetDSReserveDeckCount() > 0) {
 			scn.MoveCardsToTopOfDSUsedPile(scn.GetTopOfDSReserveDeck());
 		}
-		SafePassOptionalResponses(scn);
-		assertTrue("Forfeit 0 allows play with empty Reserve", AdvanceToApologyWindow(scn));
+		EndBattlePhase(scn);
+		scn.PassResponses("FORFEIT_REDUCED_TO_ZERO");
+		int force = scn.GetDSForcePileCount();
 		scn.DSPlayCard(apology);
 		scn.DSChooseCard(trooper);
-		SafePassOptionalResponses(scn);
-		assertEquals(Zone.TOP_OF_USED_PILE, apology.getZone());
+		scn.PassAllResponses();
+		assertInZone(Zone.LOST_PILE, trooper);
+		assertInZone(Zone.USED_PILE, apology);
+		assertEquals(force, scn.GetDSForcePileCount());
 	}
 
 	@Test
-	public void ApologyAcceptedIHaveABadFeelingDoesNotUnpayLoseCost() {
+	public void ApologyAcceptedCanceledBySenseStillLosesImperialAndActivatesNothing() {
 		var scn = GetScenario();
+		var apology = scn.GetDSCard("apology");
+		var trooper = scn.GetDSCard("trooper");
 		var luke = scn.GetLSCard("luke");
-		var cantina = scn.GetLSCard("cantina");
-		var badFeeling = scn.GetLSCard("badFeeling");
+		var sense = scn.GetLSCard("sense");
+
+		StartBattlePhase(scn);
+		scn.MoveCardsToLSHand(sense);
+		scn.LSActivateForceCheat(3);
+		FinishBattle(scn, luke, trooper);
+		EndBattlePhase(scn);
+		int force = scn.GetDSForcePileCount();
+		scn.DSPlayCard(apology);
+		scn.DSChooseCard(trooper);
+		scn.PassResponses("ABOUT_TO_BE_LOST_FROM_TABLE");
+		scn.PassResponses("LOST_FROM_TABLE");
+		scn.PrepareLSDestiny(1);
+		scn.LSPlayCard(sense);
+		scn.LSChooseCard(luke);
+		scn.PassAllResponses();
+
+		assertInZone(Zone.LOST_PILE, trooper);
+		assertInZone(Zone.LOST_PILE, apology);
+		assertEquals(force, scn.GetDSForcePileCount());
+	}
+
+	@Test
+	public void ApologyAcceptedImperialChosenAsCostIsLostDespiteRetargeting() {
+		var scn = GetScenario();
 		var apology = scn.GetDSCard("apology");
 		var trooper = scn.GetDSCard("trooper");
 		var trooper2 = scn.GetDSCard("trooper2");
+		var badFeeling = scn.GetLSCard("badFeeling");
 
-		scn.StartGame();
-		scn.MoveCardsToDSHand(apology);
+		StartBattlePhase(scn);
 		scn.MoveCardsToLSHand(badFeeling);
-		scn.MoveLocationToTable(cantina);
-		scn.MoveCardsToLocation(cantina, luke, trooper, trooper2);
-
-		scn.SkipToDSTurn(Phase.BATTLE);
-		assertTrue(scn.DSCanInitiateBattle(cantina));
-		scn.DSInitiateBattle(cantina);
-		scn.PassBattleStartResponses();
-		scn.PassWeaponsSegmentActions();
-		scn.SkipToDamageSegment(false);
-		assertTrue(scn.AwaitingDSBattleDamagePayment());
-		scn.DSPayRemainingBattleDamageFromReserveDeck();
-		scn.PassDamageSegmentActions();
-		SafePassOptionalResponses(scn);
-
-		assertTrue(AdvanceToApologyWindow(scn));
+		scn.LSActivateForceCheat(5);
+		FinishBattle(scn, scn.GetLSCard("luke"), trooper, trooper2);
+		EndBattlePhase(scn);
 		scn.DSPlayCard(apology);
-		assertTrue(scn.DSHasCardChoiceAvailable(trooper));
 		scn.DSChooseCard(trooper);
-
-		boolean playedBadFeeling = false;
-		for (int i = 0; i < 20; i++) {
-			try {
-				if (scn.LSCardPlayAvailable(badFeeling)) {
-					scn.LSPlayCard(badFeeling);
-					playedBadFeeling = true;
-					break;
-				}
-			} catch (RuntimeException ignored) {
-			}
-			var decision = scn.GetCurrentDecision();
-			if (decision == null) {
-				break;
-			}
-			String text = decision.getText() != null ? decision.getText().toLowerCase() : "";
-			if (text.contains("optional")) {
-				try { scn.PassResponses("optional"); } catch (RuntimeException ex) { break; }
-			} else {
-				break;
-			}
-		}
-		assertTrue("I Have A Bad Feeling About This should still be offered on the play window", playedBadFeeling);
-
-		if (scn.LSHasCardChoiceAvailable(trooper)) {
-			scn.LSChooseCard(trooper);
-		}
-		if (scn.LSHasCardChoiceAvailable(trooper2)) {
-			scn.LSChooseCard(trooper2);
-		}
-		SafePassOptionalResponses(scn);
-		if (scn.DSGetDecision() != null && scn.DSDecisionAvailable("Choose amount of Force to activate")) {
-			int amount = Math.min(2, Math.max(1, scn.GetDSReserveDeckCount()));
-			scn.DSDecided(String.valueOf(amount));
-		}
-		SafePassOptionalResponses(scn);
-
-		assertTrue("Lose is a cost, so the chosen Imperial is lost even after I Have A Bad Feeling About This",
-				trooper.getZone() == Zone.TOP_OF_LOST_PILE || trooper.getZone() == Zone.LOST_PILE);
-		assertTrue("Retarget does not unpay the lose cost or lose the other Imperial", trooper2.getZone().isInPlay());
-	}
-
-	@Test
-	public void ApologyAcceptedSenseCancelStillLosesImperial() {
-		var scn = GetScenario();
-		var luke = scn.GetLSCard("luke");
-		var sense = scn.GetLSCard("sense");
-		var apology = scn.GetDSCard("apology");
-		var trooper = scn.GetDSCard("trooper");
-
-		SetupLostBattleWithSurvivingTrooper(scn);
-		scn.MoveCardsToLSHand(sense);
-		scn.PrepareLSDestiny(1);
-		assertTrue(AdvanceToApologyWindow(scn));
-
-		int reserveBefore = scn.GetDSReserveDeckCount();
-		scn.DSPlayCard(apology);
-		assertTrue(scn.DSHasCardChoiceAvailable(trooper));
-		scn.DSChooseCard(trooper);
-
-		boolean playedSense = false;
-		for (int i = 0; i < 30; i++) {
-			try {
-				if (scn.LSCardPlayAvailable(sense)) {
-					scn.LSPlayCard(sense);
-					playedSense = true;
-					break;
-				}
-			} catch (RuntimeException ignored) {
-			}
-			var decision = scn.GetCurrentDecision();
-			if (decision == null) {
-				break;
-			}
-			String text = decision.getText() != null ? decision.getText().toLowerCase() : "";
-			if (text.contains("optional")) {
-				try { scn.PassResponses("optional"); } catch (RuntimeException ex) { break; }
-			} else if (text.contains("choose") && scn.LSHasCardChoiceAvailable(luke)) {
-				scn.LSChooseCard(luke);
-			} else {
-				break;
-			}
-		}
-		assertTrue("Sense should be offered against Apology Accepted", playedSense);
-		if (scn.LSHasCardChoiceAvailable(luke)) {
-			scn.LSChooseCard(luke);
-		}
-		for (int i = 0; i < 30; i++) {
-			var decision = scn.GetCurrentDecision();
-			if (decision == null) {
-				break;
-			}
-			String text = decision.getText() != null ? decision.getText().toLowerCase() : "";
-			if (text.contains("optional") || text.contains("destiny") || text.contains("about_to_draw")
-					|| text.contains("cost_to_draw")) {
-				try { scn.PassResponses(); } catch (RuntimeException ex) { break; }
-			} else if (scn.DSGetDecision() != null && scn.DSDecisionAvailable("Choose amount of Force to activate")) {
-				fail("Sense canceled the play; activation result should not be offered");
-			} else {
-				break;
-			}
-		}
-
-		assertTrue("Lose is a cost, so the Imperial is lost even if Sense cancels",
-				trooper.getZone() == Zone.TOP_OF_LOST_PILE || trooper.getZone() == Zone.LOST_PILE);
-		assertTrue("Canceled Apology Accepted does not go to Used Pile as a successful play",
-				apology.getZone() != Zone.TOP_OF_USED_PILE && apology.getZone() != Zone.USED_PILE);
-		assertEquals("Sense cancel skips the Activate Force result", reserveBefore, scn.GetDSReserveDeckCount());
-	}
-
-	@Test
-	public void ApologyAcceptedCannotPlayWithNoReserveWhenForfeitPositive() {
-		var scn = GetScenario();
-		var apology = scn.GetDSCard("apology");
-		var trooper = scn.GetDSCard("trooper");
-
-		SetupLostBattleWithSurvivingTrooper(scn);
-		while (scn.GetDSReserveDeckCount() > 0) {
-			scn.MoveCardsToTopOfDSUsedPile(scn.GetTopOfDSReserveDeck());
-		}
-		SafePassOptionalResponses(scn);
-		assertFalse("Cannot play when no Reserve and forfeit > 0 with battle damage requiring activation",
-				AdvanceToApologyWindow(scn));
+		scn.PassResponses("ABOUT_TO_BE_LOST_FROM_TABLE");
+		scn.PassResponses("LOST_FROM_TABLE");
+		scn.LSPlayCard(badFeeling);
+		scn.PassAllResponses();
+		assertInZone(Zone.LOST_PILE, trooper);
+		assertInZone(Zone.AT_LOCATION, trooper2);
 	}
 }

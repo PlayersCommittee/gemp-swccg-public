@@ -124,7 +124,7 @@ public class Card4_137 extends AbstractUsedInterrupt {
 
     /**
      * Max activation from "either forfeit or battle damage" across lost battles the card survived,
-     * taking the highest such value (per Doc).
+     * taking the highest such value.
      */
     static float ApologyAcceptedGetActivationCap(SwccgGame game, String playerId, PhysicalCard imperial) {
         float forfeit = game.getModifiersQuerying().getForfeit(game.getGameState(), imperial);
