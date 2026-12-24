@@ -23,9 +23,6 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Issue #291: Sabine Wren shares may-fire-for-free path with Jodo Kast; free+2 must be optional.
- */
 public class Card_207_009_Tests {
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(
@@ -108,7 +105,7 @@ public class Card_207_009_Tests {
     }
 
     @Test
-    public void SabineWrenBattleFireAsksMayPrompt() {
+    public void SabineWrenMayDeclineToFireForFreeAndAddTwoInBattle() {
         var scn = GetScenario();
         var sabine = scn.GetLSCard("sabine");
         var blaster = scn.GetLSCard("blaster");
@@ -134,7 +131,7 @@ public class Card_207_009_Tests {
     }
 
     @Test
-    public void SorryAboutTheMessOffersSabineMayDuringControlPhase() {
+    public void SabineWrenMayFireForFreeWithSorryAboutTheMess() {
         var scn = GetScenario();
         var sabine = scn.GetLSCard("sabine");
         var blaster = scn.GetLSCard("blaster");
@@ -156,15 +153,13 @@ public class Card_207_009_Tests {
         scn.PassAllResponses();
         assertTrue(scn.LSDecisionAvailable("fire for free and add 2"));
         scn.LSChooseOption("Yes");
-        if (scn.LSGetDecision() != null && scn.LSHasCardChoiceAvailable(trooper)) {
-            scn.LSChooseCard(trooper);
-        }
+        scn.LSChooseCard(trooper);
         scn.PassAllResponses();
         assertNotNull(sabine.getWhileInPlayData());
     }
 
     @Test
-    public void SabineWrenWeaponAvailableWithNoForceWhileMayUnused() {
+    public void SabineWrenMayFireForFreeWithoutForce() {
         var scn = GetScenario();
         var sabine = scn.GetLSCard("sabine");
         var blaster = scn.GetLSCard("blaster");
@@ -177,10 +172,7 @@ public class Card_207_009_Tests {
 
         scn.SkipToLSTurn(Phase.BATTLE);
         scn.LSInitiateBattle(site);
-        int leftoverForce = scn.GetLSForcePileCount();
-        if (leftoverForce > 0) {
-            scn.LSUseForceCheat(leftoverForce);
-        }
+        scn.LSUseForceCheat(scn.GetLSForcePileCount());
         assertEquals(0, scn.GetLSForcePileCount());
         assertTrue(scn.AwaitingLSWeaponsSegmentActions());
         assertTrue(scn.LSCardActionAvailable(blaster, "Fire"));
