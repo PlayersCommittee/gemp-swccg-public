@@ -78,7 +78,7 @@ public class Card223_034 extends AbstractLostInterrupt {
 
         return actions;
     }
-    
+
     @Override
     protected List<PlayInterruptAction> getGameTextOptionalBeforeActions(final String playerId, SwccgGame game, final Effect effect, final PhysicalCard self) {
         // Check condition(s)

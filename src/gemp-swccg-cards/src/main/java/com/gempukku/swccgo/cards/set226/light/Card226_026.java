@@ -96,7 +96,7 @@ public class Card226_026 extends AbstractJediMaster {
     @Override
     protected List<OptionalGameTextTriggerAction> getGameTextOptionalAfterTriggers(final String playerId, SwccgGame game, EffectResult effectResult, final PhysicalCard self, int gameTextSourceCardId) {
         GameTextActionId gameTextActionId = GameTextActionId.OTHER_CARD_ACTION_1; //Action ID shared with the Reserve Deck peek action
-        
+
         // Check condition(s)
         if (TriggerConditions.isWeaponDestinyJustDrawn(game, effectResult, Filters.here(self))
                 && GameConditions.isOncePerTurn(game, self, playerId, gameTextSourceCardId, gameTextActionId)) {

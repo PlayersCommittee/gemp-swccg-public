@@ -36,7 +36,7 @@ public class Card226_002 extends AbstractSystem {
         addIcons(Icon.PLANET, Icon.EPISODE_I, Icon.VIRTUAL_SET_26);
         setVirtualSuffix(true);
     }
-    
+
     @Override
     protected List<Modifier> getGameTextDarkSideWhileActiveModifiers(String playerOnDarkSideOfLocation, SwccgGame game, PhysicalCard self) {
         Filter yourEp1Pilots = Filters.and(Filters.your(playerOnDarkSideOfLocation), Icon.EPISODE_I, Filters.pilot);
