@@ -80,7 +80,7 @@ var GempSwccgHallUI = Class.extend({
         this.buttonsDiv.append(this.controlsLeft);
         this.buttonsDiv.append(this.controlsRight);
 
-        this.controlsLeft.append("<a href='deckBuild.html' target='_blank'>Deck Builder</a>");
+        this.controlsLeft.append("<a href='deckBuild.html' target='_blank' rel='noopener noreferrer'>Deck Builder</a>");
         this.controlsLeft.append(" | ");
 
 //        this.buttonsDiv.append("<a href='merchant.html'>Merchant</a>");
