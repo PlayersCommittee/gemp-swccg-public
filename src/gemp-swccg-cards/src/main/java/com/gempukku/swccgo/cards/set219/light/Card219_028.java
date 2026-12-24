@@ -41,7 +41,7 @@ import java.util.List;
  * Title: Artoo (V)
  */
 public class Card219_028 extends AbstractDroid {
-    public Card219_028 () {
+    public Card219_028() {
         super(Side.LIGHT, 1, 2, 2, 4, "Artoo", Uniqueness.UNIQUE, ExpansionSet.SET_19, Rarity.V);
         setAlternateDestiny(6);
         setVirtualSuffix(true);
