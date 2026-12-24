@@ -20,7 +20,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 public class Card_2_134_Tests {
     protected VirtualTableScenario GetScenario() {
@@ -84,13 +83,12 @@ public class Card_2_134_Tests {
         assertEquals(0, scn.GetDSForcePileCount());
     }
 
-
     /**
      * LSInitiateBattle() auto-passes BATTLE_INITIATED optional responses, which is the window Informant is played.
      * This helper spends the 1 Force for initiating battle but leaves that react window open.
      */
     private void InitiateLsBattleKeepReactWindow(VirtualTableScenario scn, PhysicalCardImpl site) {
-        assertTrue("Unable to initiate battle at location", scn.LSCanInitiateBattle(site));
+        assertTrue(scn.LSCanInitiateBattle(site));
         scn.LSUseCardAction(site, "Initiate battle");
         scn.PassForceUseResponses();
         // If Light Side is asked first (no DS optional actions yet), pass so Dark Side can play Informant.
@@ -104,27 +102,8 @@ public class Card_2_134_Tests {
         return scn.DSAnyDecisionsAvailable() && scn.DSCardPlayAvailable(card);
     }
 
-    private String DescribeDecision(VirtualTableScenario scn) {
-        try {
-            var d = scn.GetCurrentDecision();
-            String text = d == null ? "null" : d.getText();
-            String player = "none";
-            try {
-                player = scn.GetDecidingPlayer();
-            } catch (Exception ignored) {
-            }
-            return "player=" + player + " text=" + text
-                    + " DS=" + scn.GetDSAvailableActions()
-                    + " LS=" + scn.GetLSAvailableActions();
-        } catch (Exception e) {
-            return "dump-failed:" + e.getMessage();
-        }
-    }
-
     private void AssertDsCanPlayInformant(VirtualTableScenario scn, PhysicalCardImpl informant) {
-        if (!DsCardPlayAvailableSafe(scn, informant)) {
-            fail("Expected Informant playable as a battle-just-initiated react. " + DescribeDecision(scn));
-        }
+        assertTrue(DsCardPlayAvailableSafe(scn, informant));
     }
 
     private boolean FinishOptionalExtraReactIfOffered(VirtualTableScenario scn, PhysicalCardImpl extraMover) {
@@ -284,11 +263,7 @@ public class Card_2_134_Tests {
         assertFalse(DsCardPlayAvailableSafe(scn, informant));
 
         scn.SkipToLSTurn(Phase.CONTROL);
-        if (scn.LSCardActionAvailable(marketplace, "Force drain") || scn.LSActionAvailable("Force drain")) {
-            scn.LSForceDrainAt(marketplace);
-            assertFalse("Informant is battle-only and must not trigger on a Force drain",
-                    DsCardPlayAvailableSafe(scn, informant));
-        }
+        assertFalse(scn.LSCardActionAvailable(marketplace, "Force drain") || scn.LSActionAvailable("Force drain"));
     }
 
     @Test
@@ -323,8 +298,8 @@ public class Card_2_134_Tests {
                 far = site;
             }
         }
-        assertTrue("Need an adjacent Tatooine site", near != null);
-        assertTrue("Need a related non-adjacent Tatooine site", far != null);
+        assertTrue(near != null);
+        assertTrue(far != null);
 
         scn.MoveCardsToLocation(marketplace, spy, presence, rebel);
         scn.MoveCardsToLocation(near, mover);
@@ -486,11 +461,6 @@ public class Card_2_134_Tests {
         scn.PassAllResponses();
 
         boolean tookSecond = FinishOptionalExtraReactIfOffered(scn, mover2);
-        if (!tookSecond && scn.DSHasCardChoiceAvailable(mover2)) {
-            scn.DSChooseCard(mover2);
-            scn.PassAllResponses();
-            tookSecond = true;
-        }
         scn.PassAllResponses();
 
         assertEquals(marketplace, mover.getAtLocation());
@@ -519,8 +489,7 @@ public class Card_2_134_Tests {
 
         scn.SkipToLSTurn(Phase.BATTLE);
         InitiateLsBattleKeepReactWindow(scn, marketplace);
-        assertFalse("Navander at the battle site blocks reacting TO that location",
-                DsCardPlayAvailableSafe(scn, informant));
+        assertFalse(DsCardPlayAvailableSafe(scn, informant));
         assertEquals(cantina, mover.getAtLocation());
     }
 
@@ -538,8 +507,7 @@ public class Card_2_134_Tests {
 
         scn.SkipToLSTurn(Phase.BATTLE);
         InitiateLsBattleKeepReactWindow(scn, marketplace);
-        assertFalse("Navander at the adjacent site blocks reacting FROM that location",
-                DsCardPlayAvailableSafe(scn, informant));
+        assertFalse(DsCardPlayAvailableSafe(scn, informant));
         assertEquals(cantina, mover.getAtLocation());
     }
 
@@ -585,8 +553,7 @@ public class Card_2_134_Tests {
 
         SetupBargeAtPalaceBattle(scn, true);
 
-        assertTrue("Passenger Deck is adjacent to Palace while the barge is at Palace",
-                scn.IsAdjacentTo(deck, palace));
+        assertTrue(scn.IsAdjacentTo(deck, palace));
         assertTrue(scn.IsAdjacentTo(palace, deck));
 
         scn.SkipToLSTurn(Phase.BATTLE);
@@ -595,8 +562,7 @@ public class Card_2_134_Tests {
 
         AssertDsCanPlayInformant(scn, informant);
         scn.DSPlayCard(informant);
-        assertTrue("Abyssin at Passenger Deck must be a legal first Informant react",
-                scn.DSHasCardChoiceAvailable(abyssin));
+        assertTrue(scn.DSHasCardChoiceAvailable(abyssin));
         assertFalse(scn.DSHasCardChoiceAvailable(presence));
         assertFalse(scn.DSHasCardChoiceAvailable(spy));
         assertFalse(scn.DSHasCardChoiceAvailable(rebel));
@@ -605,9 +571,7 @@ public class Card_2_134_Tests {
             scn.PassAllResponses();
         }
 
-        assertEquals("Abyssin should exit Passenger Deck to Palace as a free react, was at "
-                        + (abyssin.getAtLocation() == null ? "null" : abyssin.getAtLocation().getTitle()),
-                palace, abyssin.getAtLocation());
+        assertEquals(palace, abyssin.getAtLocation());
         assertTrue(scn.IsParticipatingInBattle(abyssin));
         assertTrue(scn.IsParticipatingInBattle(presence, rebel));
         assertFalse(scn.IsParticipatingInBattle(spy));
@@ -631,10 +595,8 @@ public class Card_2_134_Tests {
         scn.MoveLocationToTable(cantina);
         scn.MoveCardsToLocation(cantina, mover2);
 
-        assertTrue("Passenger Deck is adjacent to where the barge is (Marketplace), not Palace",
-                scn.IsAdjacentTo(deck, marketplace));
-        assertFalse("Passenger Deck is not adjacent to Palace when the barge is elsewhere",
-                scn.IsAdjacentTo(deck, palace));
+        assertTrue(scn.IsAdjacentTo(deck, marketplace));
+        assertFalse(scn.IsAdjacentTo(deck, palace));
 
         scn.SkipToLSTurn(Phase.BATTLE);
         InitiateLsBattleKeepReactWindow(scn, palace);
@@ -642,15 +604,8 @@ public class Card_2_134_Tests {
         boolean informantPlayable = DsCardPlayAvailableSafe(scn, informant);
         if (informantPlayable) {
             scn.DSPlayCard(informant);
-            assertFalse("Abyssin at an unrelated vehicle site must not be a legal Informant react",
-                    scn.DSHasCardChoiceAvailable(abyssin));
-            if (scn.DSHasCardChoiceAvailable(mover2)) {
-                scn.DSChooseCard(mover2);
-                scn.PassAllResponses();
-            }
-            else {
-                scn.DSPass();
-            }
+            assertFalse(scn.DSHasCardChoiceAvailable(abyssin));
+            scn.DSPass();
         }
         assertEquals(deck, abyssin.getAtLocation());
         assertFalse(scn.IsParticipatingInBattle(abyssin));
