@@ -85,7 +85,7 @@ public class Card_1_211_Tests {
     }
 
     @Test
-    public void BlasterRackTransferDoesNotCountAsDeployingDarksaber() {
+    public void BlasterRackTransferDoesNotTriggerJustDeployedWeaponResponses() {
         var scn = GetScenario();
 
         var rack = scn.GetDSCard("rack");
@@ -105,12 +105,10 @@ public class Card_1_211_Tests {
 
         assertTrue(scn.DSCardActionAvailable(rack, "Transfer stacked weapon"));
         scn.DSUseCardAction(rack, "Transfer stacked weapon");
-        chooseStackedOrTargetIfOffered(scn, saber);
-        chooseStackedOrTargetIfOffered(scn, gideon);
 
-        assertFalse(scn.DSDecisionAvailable("just deployed"));
-        assertFalse(scn.DSDecisionAvailable("Take a card"));
-
+        //Moff Gideon's response to a just deployed Darksaber is not offered
+        scn.LSPass();
+        assertFalse(scn.DSCardActionAvailable(gideon));
         scn.PassAllResponses();
 
         assertTrue(scn.IsAttachedTo(gideon, saber));
@@ -139,25 +137,19 @@ public class Card_1_211_Tests {
         scn.DSDeployCard(saber);
         scn.DSChooseCard(gideon);
         scn.PassAllResponses();
-        if (scn.LSDecisionAvailable("Choose Deploy action or Pass")) {
-            scn.LSPass();
-        }
+        scn.LSPass();
         assertTrue(scn.IsAttachedTo(gideon, saber));
         assertTrue(scn.AwaitingDSDeployPhaseActions());
 
         assertTrue(scn.DSCardActionAvailable(rack, "Transfer weapon to Blaster Rack"));
         scn.DSUseCardAction(rack, "Transfer weapon to Blaster Rack");
-        chooseStackedOrTargetIfOffered(scn, saber);
+        scn.DSChooseCard(saber);
         scn.PassAllResponses();
-        if (scn.LSDecisionAvailable("Choose Deploy action or Pass")) {
-            scn.LSPass();
-        }
+        scn.LSPass();
         assertEquals(Zone.STACKED, saber.getZone());
 
         assertTrue(scn.DSCardActionAvailable(rack, "Transfer stacked weapon"));
         scn.DSUseCardAction(rack, "Transfer stacked weapon");
-        chooseStackedOrTargetIfOffered(scn, saber);
-        chooseStackedOrTargetIfOffered(scn, gideon);
         scn.PassAllResponses();
 
         assertTrue(scn.IsAttachedTo(gideon, saber));
@@ -184,8 +176,6 @@ public class Card_1_211_Tests {
 
         assertTrue(scn.DSCardActionAvailable(rack, "Transfer stacked weapon"));
         scn.DSUseCardAction(rack, "Transfer stacked weapon");
-        chooseStackedOrTargetIfOffered(scn, rifle);
-        chooseStackedOrTargetIfOffered(scn, trooper);
         scn.PassAllResponses();
 
         assertTrue(scn.IsAttachedTo(trooper, rifle));
@@ -219,11 +209,5 @@ public class Card_1_211_Tests {
         assertFalse(scn.DSCardActionAvailable(rack, "Transfer stacked weapon"));
         assertEquals(forceBefore, scn.GetDSForcePileCount());
         assertTrue(scn.IsStackedOn(rack, rifle));
-    }
-
-    private void chooseStackedOrTargetIfOffered(VirtualTableScenario scn, PhysicalCardImpl card) {
-        if (scn.DSGetDecision() != null && scn.DSHasCardChoiceAvailable(card)) {
-            scn.DSChooseCard(card);
-        }
     }
 }
