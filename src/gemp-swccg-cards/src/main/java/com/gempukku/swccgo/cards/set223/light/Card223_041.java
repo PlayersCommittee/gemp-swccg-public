@@ -81,10 +81,10 @@ public class Card223_041 extends AbstractUsedInterrupt {
                 @Override
                 protected void performActionResults(Action action1) {
                     action1.appendEffect(
-                        new AddUntilEndOfTurnModifierEffect(action1, 
+                        new AddUntilEndOfTurnModifierEffect(action1,
                             new MayNotHaveForfeitValueIncreasedModifier(self, Filters.any), playerId));
                     action1.appendEffect(
-                        new AddUntilEndOfTurnModifierEffect(action1, 
+                        new AddUntilEndOfTurnModifierEffect(action1,
                         new MayNotTargetToBeLostModifier(self, Filters.and(Filters.your(self), Filters.hit, Filters.any)), playerId));
                 }
             }

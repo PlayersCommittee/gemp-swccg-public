@@ -106,7 +106,7 @@ public class ForfeitModifier extends AbstractModifier {
     }
 
     /**
-     * 
+     *
      * @param source
      * @param affectFilter
      * @param modifierAmount
