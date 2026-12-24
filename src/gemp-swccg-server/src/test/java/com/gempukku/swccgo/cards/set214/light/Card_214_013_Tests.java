@@ -126,11 +126,12 @@ public class Card_214_013_Tests {
         assertTrue(scn.DSCardPlayAvailable(oso));
         scn.DSPlayCard(oso);
         scn.PassCardPlayResponses();
-        while (!scn.LSCardPlayAvailable(ff2)) {
+        while (!scn.LSAnyActionsAvailable()) {
             scn.PlayerPass(scn.GetDecidingPlayer());
         }
         assertInZone(Zone.USED_PILE, oso);
         assertAtLocation(site, droid1);
+        assertTrue(scn.LSCardPlayAvailable(ff2));
 
         // A second Friendly Fire in the same battle may not make that droid lost, but may make another lost
         scn.PrepareLSDestiny(1);
