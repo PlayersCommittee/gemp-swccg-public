@@ -91,6 +91,8 @@ public class Card_14_71_Tests {
         scn.MoveLocationToTable(hallway);
         scn.MoveCardsToLocation(hallway, scn.GetLSCard("luke"), scn.GetDSCard("threeb3"));
         scn.SkipToLSTurn(Phase.BATTLE);
+        // keep the given cards out of the Force Pile
+        scn.MoveCardsToBottomOfOwnReserveDeck(reserve);
         scn.DSUseForceCheat(scn.GetDSForcePileCount());
         scn.DSActivateForceCheat(force);
         scn.MoveCardsToTopOfOwnReserveDeck(reserve);
