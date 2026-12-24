@@ -3,7 +3,6 @@ package com.gempukku.swccgo.cards.set4.light;
 import com.gempukku.swccgo.common.*;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
-import com.gempukku.swccgo.logic.modifiers.querying.Battle;
 import org.junit.Test;
 
 import java.util.HashMap;
