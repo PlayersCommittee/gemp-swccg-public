@@ -10,12 +10,6 @@ import java.util.HashMap;
 
 import static org.junit.Assert.*;
 
-/**
- * VHD for Alien Mob (216_002) diamond uniqueness on system-changing movement (#1030).
- *
- * Covered: hyperspeed, without-hyperspeed (mobile system to/from planet), docking bay transit.
- * Same-system landspeed / sector / land / takeoff loops are out of scope for #1030.
- */
 public class Card_216_002_Tests {
 	protected VirtualTableScenario GetScenario() {
 		return new VirtualTableScenario(
@@ -55,8 +49,6 @@ public class Card_216_002_Tests {
 
 	@Test
 	public void AlienMobAboardStarshipCannotHyperspeedToSystemWithAlienMobAtRelatedSite() {
-		// Replay path: ship + Mob at Nal Hutta must not hyperspeed to Bespin
-		// while another Alien Mob is at a Cloud City site.
 		var scn = GetScenario();
 
 		var alienMob1 = scn.GetDSCard("alienMob1");
@@ -83,6 +75,7 @@ public class Card_216_002_Tests {
 
 		assertTrue(scn.DSMoveAvailable(cruiser));
 		scn.DSUseCardAction(cruiser, "Move using hyperspeed");
+		assertTrue(scn.DSHasCardChoiceAvailable(scn.GetDSStartingLocation()));
 		assertFalse(scn.DSHasCardChoiceAvailable(bespin));
 	}
 
@@ -143,8 +136,7 @@ public class Card_216_002_Tests {
 		scn.SkipToPhase(Phase.MOVE);
 
 		// Only destination is Bespin; uniqueness removes it, so the without-hyperspeed action is omitted.
-		assertFalse("Without-hyperspeed must be unavailable when destination system already has Alien Mob",
-				scn.DSCardActionAvailable(cruiser, "Move without using hyperspeed"));
+		assertFalse(scn.DSCardActionAvailable(cruiser, "Move without using hyperspeed"));
 	}
 
 	@Test
@@ -202,8 +194,7 @@ public class Card_216_002_Tests {
 		scn.SkipToPhase(Phase.MOVE);
 
 		// Only other docking bay is in the Bespin system; uniqueness removes it, so transit is omitted.
-		assertFalse("Docking bay transit must be unavailable into a system that already has Alien Mob",
-				scn.DSCardActionAvailable(tatDb, "transit"));
+		assertFalse(scn.DSCardActionAvailable(tatDb, "transit"));
 	}
 
 	@Test
@@ -228,9 +219,9 @@ public class Card_216_002_Tests {
 		scn.DSActivateForceCheat(10);
 		scn.SkipToPhase(Phase.DEPLOY);
 
-		assertTrue("Alien Mob should still deploy to another system", scn.DSCardPlayAvailable(alienMob2));
+		assertTrue(scn.DSCardPlayAvailable(alienMob2));
 		scn.DSDeployCard(alienMob2);
-		assertFalse("Cannot deploy Alien Mob to same system", scn.DSHasCardChoiceAvailable(downtownPlaza));
-		assertTrue("Can deploy Alien Mob to another system", scn.DSHasCardChoiceAvailable(tatDb));
+		assertFalse(scn.DSHasCardChoiceAvailable(downtownPlaza));
+		assertTrue(scn.DSHasCardChoiceAvailable(tatDb));
 	}
 }

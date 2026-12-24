@@ -233,8 +233,7 @@ public interface MovementRestrictions extends BaseQuery, Locations {
                 return true;
             }
 
-            // Per-system (diamond) uniqueness: mover and cards aboard may not enter a system
-            // that already has the uniqueness limit of the same title (see isProhibitedFromTarget).
+            // Check if card, or any card aboard it, may not exist at the location (e.g. 'per system' uniqueness limit)
             if (query().isProhibitedFromTarget(gameState, card, toLocation)) {
                 return true;
             }
