@@ -79,7 +79,7 @@ public class Card223_017 extends AbstractStarfighter {
             action2.appendEffect(
                 new SetImmunityToAttritionUntilEndOfBattleEffect(action2, 6, GameUtils.getCardLink(self) + "immune to attrition < 6 till end of battle"));
             actions.add(action2);
-            
+
         }
         return actions;
     }

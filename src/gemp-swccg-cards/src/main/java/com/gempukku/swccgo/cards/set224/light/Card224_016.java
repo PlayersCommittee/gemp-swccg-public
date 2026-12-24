@@ -66,7 +66,7 @@ public class Card224_016 extends AbstractRebel {
                 && GameConditions.isOncePerBattle(game, self, playerId, gameTextSourceCardId, gameTextActionId)
                 && GameConditions.isDuringBattleWithParticipant(game, self)
                 && GameConditions.hasUsedPile(game, playerId)) {
-            
+
             final TopLevelGameTextAction action = new TopLevelGameTextAction(self, gameTextSourceCardId, gameTextActionId);
 
             action.setText("Re-circulate");
