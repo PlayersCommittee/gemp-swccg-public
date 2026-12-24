@@ -127,7 +127,6 @@ public class Card_214_016_Tests {
         scn.DSChooseCard(devastator);
         scn.PassAllResponses();
         scn.DSChoose("Pilot");
-        scn.DSChooseCard(tatooine);
         scn.PassAllResponses();
 
         assertAtLocation(tatooine, devastator);
