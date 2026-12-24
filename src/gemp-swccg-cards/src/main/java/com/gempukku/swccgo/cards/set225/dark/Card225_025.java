@@ -61,13 +61,13 @@ public class Card225_025 extends AbstractLostOrStartingInterrupt {
                     }
             );
             actions.add(action);
-        }        
+        }
         return actions;
     }
 
     @Override
     protected PlayInterruptAction getGameTextStartingAction(final String playerId, final SwccgGame game, final PhysicalCard self) {
-        
+
         // Check condition(s)
         if (GameConditions.canSpot(game, self, Filters.My_Lord_Is_That_Legal)) {
             final PlayInterruptAction action = new PlayInterruptAction(game, self, CardSubtype.STARTING);
@@ -89,7 +89,7 @@ public class Card225_025 extends AbstractLostOrStartingInterrupt {
                     }
             );
             return action;
-        }        
+        }
         return null;
     }
 

@@ -87,7 +87,7 @@ public class Card225_046 extends AbstractLostInterrupt {
                 final PlayInterruptAction action = new PlayInterruptAction(game, self, gameTextActionId);
                 action.setText("Add one battle destiny");
                 action.setActionMsg("Place a card on Patience! out of play to add one battle destiny");
-                
+
                 action.appendTargeting(
                         new ChooseStackedCardEffect(action, playerId, patienceWithCardStacked, Filters.canBeTargetedBy(self, TargetingReason.TO_BE_PLACED_OUT_OF_PLAY), false) {
                             @Override
@@ -120,9 +120,9 @@ public class Card225_046 extends AbstractLostInterrupt {
                 final PlayInterruptAction action = new PlayInterruptAction(game, self, gameTextActionId);
                 action.setText("Take weapon from Lost Pile");
                 action.setActionMsg("Place a card on Patience! out of play to take a character weapon into hand from Lost Pile");
-                
+
                 action.appendTargeting(
-                        
+
                         new ChooseStackedCardEffect(action, playerId, patienceWithCardStacked, Filters.canBeTargetedBy(self, TargetingReason.TO_BE_PLACED_OUT_OF_PLAY), false) {
                             @Override
                             protected void cardSelected(PhysicalCard selectedCard) {
