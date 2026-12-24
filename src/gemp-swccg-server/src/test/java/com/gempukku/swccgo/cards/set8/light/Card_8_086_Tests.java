@@ -18,17 +18,15 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Issue #999 / #911: Chewbacca's Bowcaster should fire for free while on Chewie.
- * Printed: "using 3 Force (for free if Chewie firing)."
- */
 public class Card_8_086_Tests {
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(
                 new HashMap<>() {{
                     put("chewie", "8_2");
+                    put("wookiee", "7_050");
                     put("bowcaster", "8_86");
                 }},
                 new HashMap<>() {{
@@ -44,14 +42,6 @@ public class Card_8_086_Tests {
                 StartingSetup.NoDSShields,
                 VirtualTableScenario.Open
         );
-    }
-
-    private void drainLsForce(VirtualTableScenario scn) {
-        int leftover = scn.GetLSForcePileCount();
-        if (leftover > 0) {
-            scn.LSUseForceCheat(leftover);
-        }
-        assertEquals(0, scn.GetLSForcePileCount());
     }
 
     @Test
@@ -79,22 +69,74 @@ public class Card_8_086_Tests {
     }
 
     @Test
-    public void ChewbaccasBowcasterFiresForFreeOnChewieAtZeroForce() {
+    public void ChewbaccasBowcasterFiresForFreeOnChewie() {
         var scn = GetScenario();
+
         var chewie = scn.GetLSCard("chewie");
         var bowcaster = scn.GetLSCard("bowcaster");
         var trooper = scn.GetDSCard("trooper");
         var site = scn.GetLSStartingLocation();
 
         scn.StartGame();
+
         scn.MoveCardsToLocation(site, chewie, trooper);
         scn.AttachCardsTo(chewie, bowcaster);
 
         scn.SkipToLSTurn(Phase.BATTLE);
+        scn.LSUseForceCheat(scn.GetLSForcePileCount() - 1); //1 Force to initiate battle
         scn.LSInitiateBattle(site);
-        drainLsForce(scn);
+        assertEquals(0, scn.GetLSForcePileCount());
         assertTrue(scn.AwaitingLSWeaponsSegmentActions());
-        assertTrue("Chewie firing must be free (printed 3 Force otherwise)",
-                scn.LSCardActionAvailable(bowcaster, "Fire"));
+        assertTrue(scn.LSCardActionAvailable(bowcaster, "Fire"));
+    }
+
+    @Test
+    public void ChewbaccasBowcasterMayNotBeFiredByOtherWookieeWithLessThanThreeForce() {
+        var scn = GetScenario();
+
+        var wookiee = scn.GetLSCard("wookiee");
+        var bowcaster = scn.GetLSCard("bowcaster");
+        var trooper = scn.GetDSCard("trooper");
+        var site = scn.GetLSStartingLocation();
+
+        scn.StartGame();
+
+        scn.MoveCardsToLocation(site, wookiee, trooper);
+        scn.AttachCardsTo(wookiee, bowcaster);
+        scn.LSActivateForceCheat(4);
+
+        scn.SkipToLSTurn(Phase.BATTLE);
+        scn.LSUseForceCheat(scn.GetLSForcePileCount() - 3); //1 Force to initiate battle
+        scn.LSInitiateBattle(site);
+        assertEquals(2, scn.GetLSForcePileCount());
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
+        assertFalse(scn.LSCardActionAvailable(bowcaster, "Fire"));
+    }
+
+    @Test
+    public void ChewbaccasBowcasterUsesThreeForceWhenFiredByOtherWookiee() {
+        var scn = GetScenario();
+
+        var wookiee = scn.GetLSCard("wookiee");
+        var bowcaster = scn.GetLSCard("bowcaster");
+        var trooper = scn.GetDSCard("trooper");
+        var site = scn.GetLSStartingLocation();
+
+        scn.StartGame();
+
+        scn.MoveCardsToLocation(site, wookiee, trooper);
+        scn.AttachCardsTo(wookiee, bowcaster);
+        scn.LSActivateForceCheat(4);
+
+        scn.SkipToLSTurn(Phase.BATTLE);
+        scn.LSUseForceCheat(scn.GetLSForcePileCount() - 4); //1 Force to initiate battle
+        scn.LSInitiateBattle(site);
+        assertEquals(3, scn.GetLSForcePileCount());
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
+        assertTrue(scn.LSCardActionAvailable(bowcaster, "Fire"));
+        scn.LSUseCardAction(bowcaster, "Fire");
+        scn.LSChooseCard(trooper);
+        scn.PassForceUseResponses();
+        assertEquals(0, scn.GetLSForcePileCount());
     }
 }
