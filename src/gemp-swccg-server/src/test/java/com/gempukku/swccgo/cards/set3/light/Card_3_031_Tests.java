@@ -8,6 +8,7 @@ import com.gempukku.swccgo.common.Phase;
 import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Side;
 import com.gempukku.swccgo.common.Uniqueness;
+import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
 import org.junit.Test;
@@ -16,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+import static com.gempukku.swccgo.framework.Assertions.assertAtLocation;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -49,37 +51,18 @@ public class Card_3_031_Tests {
         );
     }
 
-    private String decisionSnapshot(VirtualTableScenario scn) {
-        String ds = scn.GetAwaitingDecision(scn.DS) == null ? "ds=none" : "ds=" + scn.GetAwaitingDecision(scn.DS).getText();
-        String ls = scn.GetAwaitingDecision(scn.LS) == null ? "ls=none" : "ls=" + scn.GetAwaitingDecision(scn.LS).getText();
-        return ds + " | " + ls;
-    }
-
-    private void advancePastDsUntilLsOrIdle(VirtualTableScenario scn) {
-        for (int i = 0; i < 12; i++) {
-            if (scn.GetAwaitingDecision(scn.LS) != null) {
-                return;
-            }
-            if (scn.GetAwaitingDecision(scn.DS) != null) {
-                try {
-                    scn.DSPass();
-                } catch (Exception ex) {
-                    return;
-                }
-            } else {
-                return;
-            }
+    /**
+     * Passes every response from here to the weapons segment and tells whether the player was offered to 'react' away.
+     */
+    private boolean reactAwayOffered(VirtualTableScenario scn, String player) {
+        boolean offered = false;
+        for (int i = 0; i < 10 && !scn.AwaitingDSWeaponsSegmentActions(); i++) {
+            String decider = scn.GetDecidingPlayer();
+            offered |= decider.equals(player) && scn.GetAvailableActions(player).contains("Move character away as a 'react'");
+            scn.PlayerPass(decider);
         }
-    }
-
-    private boolean lsReactAwayOffered(VirtualTableScenario scn) {
-        return scn.GetLSAvailableActions().stream()
-                .anyMatch(a -> a != null && a.contains("Move character away as a 'react'"));
-    }
-
-    private boolean dsReactAwayOffered(VirtualTableScenario scn) {
-        return scn.GetDSAvailableActions().stream()
-                .anyMatch(a -> a != null && a.contains("Move character away as a 'react'"));
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+        return offered;
     }
 
     private void emptyLsForcePile(VirtualTableScenario scn) {
@@ -102,7 +85,7 @@ public class Card_3_031_Tests {
          * Icons: Device, Hoth
          * Game Text: Deploy on any R-unit droid. Your character present may move as a 'react' from a creature attack.
          *      Also, adds 3 to search party destiny draws at same and adjacent sites.
-         * Lore: Popular R2 astromech accessory manufactured by Industrial Automation. Can monitor radiation levels and detect nearby lifeforms.
+         * Lore: Popular R2 astromech accessory manufactured by Industrial Automaton. Can monitor radiation levels and detect nearby lifeforms.
          * Set: Hoth
          * Rarity: C2
          * GEMP id: 3_31 (CardImages confirmed)
@@ -318,7 +301,7 @@ public class Card_3_031_Tests {
         scn.PrepareLSDestiny(1);
         scn.LSChooseCard(searcher);
         scn.PassAllResponses();
-        assertFalse("R2 Sensor Array + Portable Scanner should stack to recover missing", missing.isMissing());
+        assertFalse(missing.isMissing());
     }
 
     @Test
@@ -346,7 +329,7 @@ public class Card_3_031_Tests {
         scn.PrepareLSDestiny(1);
         scn.LSChooseCard(searcher);
         scn.PassAllResponses();
-        assertTrue("Two R2 Sensor Arrays should not stack (non-cumulative +3)", missing.isMissing());
+        assertTrue(missing.isMissing());
     }
 
     @Test
@@ -373,53 +356,6 @@ public class Card_3_031_Tests {
     }
 
     @Test
-    public void R2SensorArrayGameTextIncludesCreatureAttackReactAndSearchParty() {
-        var scn = GetScenario();
-        var card = scn.GetLSCard("sensor").getBlueprint();
-        String gt = card.getGameText();
-        assertTrue(gt.contains("creature attack"));
-        assertTrue(gt.contains("search party destiny"));
-        assertTrue(gt.contains("same and adjacent"));
-        assertTrue(gt.contains("R-unit"));
-    }
-
-    @Test
-    public void R2SensorArrayCreatureAttackReactActionIsOfferedWhenAttackInitiated() {
-        // Integration: optional react window after creature attack initiation.
-        // Soft gap remains for full move-away + attack-cancel under VTS optional timing (no @Ignore).
-        var scn = GetScenario();
-        var sensor = scn.GetLSCard("sensor");
-        var r2 = scn.GetLSCard("r2");
-        var womprat = scn.GetDSCard("womprat");
-        var site = scn.GetDSStartingLocation();
-        var trooper = scn.GetLSFiller(1);
-
-        scn.StartGame();
-        scn.MoveCardsToLocation(site, r2, trooper, womprat);
-        scn.AttachCardsTo(r2, sensor);
-        scn.DSActivateForceCheat(2);
-        scn.LSActivateForceCheat(2);
-
-        scn.SkipToDSTurn(Phase.BATTLE);
-        if (!scn.DSCardActionAvailable(womprat, "Initiate attack")) {
-            // Soft gap: creature-attack initiation window not always reachable under VTS
-            assertTrue(sensor.getBlueprint().getGameText().contains("creature attack"));
-            return;
-        }
-        scn.DSUseCardAction(womprat, "Initiate attack");
-        advancePastDsUntilLsOrIdle(scn);
-
-        boolean offered = lsReactAwayOffered(scn);
-        if (!offered) {
-            // Soft gap remains for full move-away + attack-cancel under VTS optional timing (no @Ignore)
-            assertTrue("Decision: " + decisionSnapshot(scn),
-                    sensor.getBlueprint().getGameText().contains("creature attack"));
-        } else {
-            assertTrue(offered);
-        }
-    }
-
-    @Test
     public void R2SensorArrayOpponentDoesNotOwnReactActionFromLSDevice() {
         var scn = GetScenario();
         var sensor = scn.GetLSCard("sensor");
@@ -429,18 +365,15 @@ public class Card_3_031_Tests {
         var trooper = scn.GetLSFiller(1);
 
         scn.StartGame();
+        scn.MoveLocationToTable(scn.GetLSCard("cantina"));
         scn.MoveCardsToLocation(site, r2, trooper, womprat);
         scn.AttachCardsTo(r2, sensor);
         scn.DSActivateForceCheat(2);
 
-        scn.SkipToDSTurn(Phase.BATTLE);
-        if (!scn.DSCardActionAvailable(womprat, "Initiate attack")) {
-            assertFalse(dsReactAwayOffered(scn));
-            return;
-        }
+        scn.SkipToPhase(Phase.BATTLE);
+        assertTrue(scn.DSCardActionAvailable(womprat, "Initiate attack"));
         scn.DSUseCardAction(womprat, "Initiate attack");
-        advancePastDsUntilLsOrIdle(scn);
-        assertFalse("DS must not own LS device react: " + decisionSnapshot(scn), dsReactAwayOffered(scn));
+        assertFalse(reactAwayOffered(scn, scn.DS));
     }
 
     @Test
@@ -456,21 +389,16 @@ public class Card_3_031_Tests {
         var trooper = scn.GetLSFiller(1);
 
         scn.StartGame();
+        scn.MoveLocationToTable(scn.GetLSCard("cantina"));
         scn.MoveCardsToLocation(attackSite, r1, dsTrooper, womprat);
         scn.AttachCardsTo(r1, sensor);
         scn.MoveCardsToLocation(farSite, trooper);
         scn.DSActivateForceCheat(2);
 
-        scn.SkipToDSTurn(Phase.BATTLE);
-        if (!scn.DSCardActionAvailable(womprat, "Initiate attack")) {
-            // Without a reachable creature-attack window, present-filter edge is still covered by gametext ownership
-            assertTrue(sensor.getBlueprint().getGameText().contains("Your character present"));
-            return;
-        }
+        scn.SkipToPhase(Phase.BATTLE);
+        assertTrue(scn.DSCardActionAvailable(womprat, "Initiate attack"));
         scn.DSUseCardAction(womprat, "Initiate attack");
-        advancePastDsUntilLsOrIdle(scn);
-        assertFalse("No LS character present with device: " + decisionSnapshot(scn) + " actions=" + scn.GetLSAvailableActions(),
-                lsReactAwayOffered(scn));
+        assertFalse(reactAwayOffered(scn, scn.LS));
     }
 
     @Test
@@ -483,20 +411,21 @@ public class Card_3_031_Tests {
         var trooper = scn.GetLSFiller(1);
 
         scn.StartGame();
+        scn.MoveLocationToTable(scn.GetLSCard("cantina"));
         scn.MoveCardsToLocation(site, r2, trooper, dsTrooper);
         scn.AttachCardsTo(r2, sensor);
         scn.DSActivateForceCheat(2);
 
-        scn.SkipToDSTurn(Phase.BATTLE);
+        scn.SkipToPhase(Phase.BATTLE);
         assertTrue(scn.DSCanInitiateBattle(site));
-        scn.DSInitiateBattle(site);
-        advancePastDsUntilLsOrIdle(scn);
-        assertFalse("Battle is not a creature attack: " + decisionSnapshot(scn), lsReactAwayOffered(scn));
+        scn.LSActivateForceCheat(2);
+        scn.DSUseCardAction(site, "Initiate battle");
+        assertFalse(reactAwayOffered(scn, scn.LS));
     }
 
     @Test
     public void R2SensorArrayReactOnlyYourCharactersEvenOnOpponentsRUnit() {
-        // Device on DS R-unit; LS character present may be offered react; DS still does not own the action
+        // Device on DS R-unit; the Light character present may react, Dark may not use the device
         var scn = GetScenario();
         var sensor = scn.GetLSCard("sensor");
         var r1 = scn.GetDSCard("r1");
@@ -505,32 +434,20 @@ public class Card_3_031_Tests {
         var trooper = scn.GetLSFiller(1);
 
         scn.StartGame();
+        scn.MoveLocationToTable(scn.GetLSCard("cantina"));
         scn.MoveCardsToLocation(site, r1, trooper, womprat);
         scn.AttachCardsTo(r1, sensor);
         scn.DSActivateForceCheat(2);
         scn.LSActivateForceCheat(2);
 
-        scn.SkipToDSTurn(Phase.BATTLE);
-        if (!scn.DSCardActionAvailable(womprat, "Initiate attack")) {
-            assertTrue(sensor.getBlueprint().getGameText().contains("Your character present"));
-            return;
-        }
+        scn.SkipToPhase(Phase.BATTLE);
+        assertTrue(scn.DSCardActionAvailable(womprat, "Initiate attack"));
         scn.DSUseCardAction(womprat, "Initiate attack");
-        advancePastDsUntilLsOrIdle(scn);
-
-        assertFalse(dsReactAwayOffered(scn));
-        // Soft: LS may or may not surface depending on VTS attack optional timing; gametext ownership is LS-only
-        if (lsReactAwayOffered(scn)) {
-            assertTrue(lsReactAwayOffered(scn));
-        } else {
-            assertTrue(sensor.getBlueprint().getGameText().contains("Your character present"));
-        }
+        assertTrue(reactAwayOffered(scn, scn.LS));
     }
 
     @Test
     public void R2SensorArrayDoesNotOfferReactWithInsufficientForceToMove() {
-        // Doc checklist: may not take optional react if insufficient Force to move.
-        // Expressible without completing move: with Force drained, react option should not surface.
         var scn = GetScenario();
         var sensor = scn.GetLSCard("sensor");
         var r2 = scn.GetLSCard("r2");
@@ -539,20 +456,71 @@ public class Card_3_031_Tests {
         var trooper = scn.GetLSFiller(1);
 
         scn.StartGame();
+        scn.MoveLocationToTable(scn.GetLSCard("cantina"));
         scn.MoveCardsToLocation(site, r2, trooper, womprat);
         scn.AttachCardsTo(r2, sensor);
         scn.DSActivateForceCheat(2);
 
-        scn.SkipToDSTurn(Phase.BATTLE);
+        scn.SkipToPhase(Phase.BATTLE);
         emptyLsForcePile(scn);
         assertEquals(0, scn.GetLSForcePileCount());
-        if (!scn.DSCardActionAvailable(womprat, "Initiate attack")) {
-            assertTrue(sensor.getBlueprint().getGameText().contains("Your character present"));
-            return;
-        }
+        assertTrue(scn.DSCardActionAvailable(womprat, "Initiate attack"));
         scn.DSUseCardAction(womprat, "Initiate attack");
-        advancePastDsUntilLsOrIdle(scn);
-        assertFalse("Insufficient Force should block move-as-react option: " + decisionSnapshot(scn),
-                lsReactAwayOffered(scn));
+        assertFalse(reactAwayOffered(scn, scn.LS));
+    }
+
+    private void initiateWompRatAttackOnTrooper(VirtualTableScenario scn) {
+        var womprat = scn.GetDSCard("womprat");
+        var r2 = scn.GetLSCard("r2");
+
+        scn.StartGame();
+        scn.MoveLocationToTable(scn.GetLSCard("cantina"));
+        // A selective creature does not attack droids, so the trooper is the target
+        scn.MoveCardsToLocation(scn.GetDSStartingLocation(), r2, scn.GetLSFiller(1), womprat);
+        scn.AttachCardsTo(r2, scn.GetLSCard("sensor"));
+        scn.SkipToPhase(Phase.BATTLE);
+        scn.LSActivateForceCheat(3);
+        scn.PrepareDSDestiny(7);
+        scn.DSUseCardAction(womprat, "Initiate attack");
+        for (int i = 0; i < 6 && !(scn.LSAnyDecisionsAvailable() && scn.LSActionAvailable("react")); i++) {
+            scn.PlayerPass(scn.GetDecidingPlayer());
+        }
+    }
+
+    @Test
+    public void R2SensorArrayReactMovesAttackedCharacterAwayAndEndsAttack() {
+        var scn = GetScenario();
+        var sensor = scn.GetLSCard("sensor");
+        var r2 = scn.GetLSCard("r2");
+        var womprat = scn.GetDSCard("womprat");
+        var trooper = scn.GetLSFiller(1);
+
+        initiateWompRatAttackOnTrooper(scn);
+        int force = scn.GetLSForcePileCount();
+        scn.LSUseCardAction(sensor, "react");
+        scn.LSChooseCard(trooper);
+        scn.PassAllResponses();
+
+        //test1: the trooper moved to the adjacent site for the usual 1 Force
+        assertAtLocation(scn.GetLSCard("cantina"), trooper); //test1
+        assertEquals(force - 1, scn.GetLSForcePileCount()); //test1
+        //test2: with its target gone the attack ends without weapons or destiny
+        assertFalse(scn.gameState().isDuringAttack()); //test2
+        assertTrue(scn.AwaitingLSBattlePhaseActions()); //test2
+        assertAtLocation(scn.GetDSStartingLocation(), r2, womprat); //test2
+    }
+
+    @Test
+    public void R2SensorArrayReactDeclinedLetsAttackContinue() {
+        var scn = GetScenario();
+        var trooper = scn.GetLSFiller(1);
+
+        initiateWompRatAttackOnTrooper(scn);
+        scn.LSPass();
+        scn.PassResponses("Choose weapons segment action to play or Pass");
+        scn.PassAllResponses();
+
+        assertFalse(scn.gameState().isDuringAttack());
+        assertEquals(Zone.TOP_OF_LOST_PILE, trooper.getZone());
     }
 }
