@@ -4,7 +4,6 @@ import com.gempukku.swccgo.common.CardSubtype;
 import com.gempukku.swccgo.common.CardType;
 import com.gempukku.swccgo.common.ExpansionSet;
 import com.gempukku.swccgo.common.Icon;
-import com.gempukku.swccgo.common.Keyword;
 import com.gempukku.swccgo.common.Phase;
 import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Side;
@@ -12,17 +11,20 @@ import com.gempukku.swccgo.common.Uniqueness;
 import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
+import com.gempukku.swccgo.game.PhysicalCardImpl;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertAtLocation;
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * VHD tests for Endor 8_144 Go For Help! (shared reveal helper with LEAVE_ON_TOP leftovers).
+ * Tests for Endor 8_144 Go For Help! (shared reveal helper with LEAVE_ON_TOP leftovers).
  */
 public class Card_8_144_Tests {
     protected VirtualTableScenario GetScenario() {
@@ -30,18 +32,16 @@ public class Card_8_144_Tests {
                 new HashMap<>()
                 {{
                     put("luke", "1_019");
-                    put("han", "1_013");
-                    put("chewie", "1_003");
                 }},
                 new HashMap<>()
                 {{
                     put("goforhelp", "8_144");
                     put("bikerscout", "8_092");
                     put("speederbike", "8_169");
-                    put("junk", "1_301");
-                    put("hothsite1", "3_150");
-                    put("hothsite2", "3_148");
-                    put("hothsite3", "3_149");
+                    put("devastator", "1_301");
+                    put("vader", "1_168");
+                    put("blaster", "1_317");
+                    put("icePlains", "3_148");
                 }},
                 10,
                 10,
@@ -81,209 +81,130 @@ public class Card_8_144_Tests {
         assertEquals(Rarity.C, card.getRarity());
     }
 
-    @Test
-    public void GoForHelpRevealsDeploysMatchingAndLeavesRestOnTopOfReserve() {
-        // Shared Panic/ED reveal path: cards stay in Reserve; leftovers LEAVE_ON_TOP (not lost).
-        var scn = GetScenario();
+    /**
+     * Light Side battles at Hoth: Ice Plains with Luke and a Rebel Trooper (total power 4) against the given Dark Side cards,
+     * with the given cards on top of Dark Side's Reserve Deck (last is topmost).
+     */
+    private void BattleAtIcePlains(VirtualTableScenario scn, PhysicalCardImpl[] darkSide, PhysicalCardImpl... reserve) {
+        var icePlains = scn.GetDSCard("icePlains");
+        scn.StartGame();
+        scn.MoveCardsToDSHand(scn.GetDSCard("goforhelp"));
+        scn.MoveLocationToTable(icePlains);
+        scn.MoveCardsToLocation(icePlains, scn.GetLSCard("luke"), scn.GetLSFiller(1));
+        scn.MoveCardsToLocation(icePlains, darkSide);
+        scn.SkipToLSTurn(Phase.BATTLE);
+        scn.MoveCardsToTopOfOwnReserveDeck(reserve);
+        scn.LSInitiateBattle(icePlains);
+    }
 
-        var luke = scn.GetLSCard("luke");
-        var han = scn.GetLSCard("han");
-        var chewie = scn.GetLSCard("chewie");
+    @Test
+    public void GoForHelpDeploysRevealedScoutsAndSpeederBikesToBattleForFree() {
+        var scn = GetScenario();
 
         var goforhelp = scn.GetDSCard("goforhelp");
         var bikerscout = scn.GetDSCard("bikerscout");
         var speederbike = scn.GetDSCard("speederbike");
-        var junk = scn.GetDSCard("junk");
-        var dsFiller = scn.GetDSFiller(1);
+        var devastator = scn.GetDSCard("devastator");
+        var icePlains = scn.GetDSCard("icePlains");
 
-        var hothsite1 = scn.GetDSCard("hothsite1");
-        var hothsite2 = scn.GetDSCard("hothsite2");
-        var hothsite3 = scn.GetDSCard("hothsite3");
+        BattleAtIcePlains(scn, new PhysicalCardImpl[]{scn.GetDSFiller(1)}, speederbike, devastator, bikerscout);
+        int forcePile = scn.GetDSForcePileCount();
 
-        scn.StartGame();
-
-        scn.MoveCardsToDSHand(goforhelp);
-
-        scn.MoveLocationToTable(hothsite1);
-        scn.MoveLocationToTable(hothsite2);
-        scn.MoveLocationToTable(hothsite3);
-
-        scn.MoveCardsToLocation(hothsite2, luke, han, chewie, dsFiller);
-
-        scn.SkipToLSTurn(Phase.BATTLE);
-        // Restack after Force activation so reveal sees these three on top
-        scn.MoveCardsToTopOfOwnReserveDeck(speederbike, junk, bikerscout);
-        scn.LSInitiateBattle(hothsite2);
-
-        assertTrue(scn.DSDecisionAvailable("Battle just initiated"));
-        assertTrue(scn.DSCardPlayAvailable(goforhelp));
         scn.DSPlayCard(goforhelp);
         scn.PassAllResponses();
-
-        // Both players acknowledge reveal UI (not draw-into-hand)
-        assertTrue("Expected DS reveal UI; got: " + decisionText(scn),
-                scn.DSDecisionAvailable("Top card") || scn.DSDecisionAvailable("Reserve Deck"));
+        // both players see the revealed cards
+        assertTrue(scn.DSDecisionAvailable("Reserve Deck"));
         scn.DSPass();
-        if (scn.LSDecisionAvailable("Top card") || scn.LSDecisionAvailable("Reserve Deck")) {
-            scn.LSPass();
-        }
+        assertTrue(scn.LSDecisionAvailable("Reserve Deck"));
+        scn.LSPass();
 
-        assertTrue("Scout should still be in Reserve after reveal; zone=" + bikerscout.getZone(),
-                bikerscout.getZone() == Zone.RESERVE_DECK || bikerscout.getZone() == Zone.TOP_OF_RESERVE_DECK);
-        assertTrue("Junk should still be in Reserve after reveal; zone=" + junk.getZone(),
-                junk.getZone() == Zone.RESERVE_DECK || junk.getZone() == Zone.TOP_OF_RESERVE_DECK);
+        // "deploy them" is not optional
+        assertTrue(scn.DSDecisionAvailable("Choose card to deploy"));
+        assertEquals(1, scn.DSGetChoiceMin());
+        assertTrue(scn.DSHasCardChoicesAvailable(bikerscout, speederbike));
+        assertEquals(2, scn.DSGetSelectableCount());
+        scn.DSChooseCard(bikerscout);
+        scn.PassAllResponses();
+        assertAtLocation(icePlains, bikerscout);
+        // the only card left to deploy follows by itself
+        assertTrue(scn.IsParticipatingInBattle(bikerscout, speederbike));
 
-        // Prefer scout/speeder when offered, otherwise resolve generically
-        for (int i = 0; i < 50; i++) {
-            if (goforhelp.getZone() == Zone.TOP_OF_USED_PILE || goforhelp.getZone() == Zone.USED_PILE) {
-                break;
-            }
-            if (!scn.DSAnyDecisionsAvailable() && !scn.LSAnyDecisionsAvailable()) {
-                break;
-            }
-            if (scn.DSDecisionAvailable("Choose card to deploy")) {
-                var ids = scn.DSGetCardChoices();
-                var bp = scn.DSGetBPChoices();
-                String[] selectable = scn.DSGetADParam("selectable");
-                String pick = null;
-                if (ids != null && bp != null) {
-                    for (int c = 0; c < ids.size(); c++) {
-                        boolean isSelectable = selectable == null || (c < selectable.length && "true".equalsIgnoreCase(selectable[c]));
-                        if (!isSelectable) {
-                            continue;
-                        }
-                        String choice = normalizeBp(bp.get(c));
-                        if (normalizeBp(bikerscout.getBlueprintId(true)).equals(choice)
-                                || normalizeBp(speederbike.getBlueprintId(true)).equals(choice)) {
-                            pick = ids.get(c);
-                            break;
-                        }
-                        if (pick == null) {
-                            pick = ids.get(c);
-                        }
-                    }
-                }
-                scn.DSDecided(pick == null ? "" : pick);
-                continue;
-            }
-            resolveOneDecision(scn);
-        }
-
-        assertTrue("Go For Help should finish in Used pile; zone=" + goforhelp.getZone(),
-                goforhelp.getZone() == Zone.TOP_OF_USED_PILE || goforhelp.getZone() == Zone.USED_PILE);
-        assertTrue("Non-matching leftover must stay in Reserve (LEAVE_ON_TOP), not lost; zone=" + junk.getZone(),
-                junk.getZone() == Zone.RESERVE_DECK || junk.getZone() == Zone.TOP_OF_RESERVE_DECK);
-        assertFalse("Junk must not be lost under Go For Help; zone=" + junk.getZone(),
-                junk.getZone() == Zone.LOST_PILE || junk.getZone() == Zone.TOP_OF_LOST_PILE);
+        assertEquals(forcePile, scn.GetDSForcePileCount());
+        assertInZone(Zone.USED_PILE, goforhelp);
+        assertInZone(Zone.RESERVE_DECK, devastator);
+        assertEquals(devastator, scn.GetTopOfDSReserveDeck());
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
     }
 
     @Test
-    public void GoForHelpNotAvailableIfNotDoublePower() {
+    public void GoForHelpLeavesOtherRevealedCardsOnTopInSameOrder() {
         var scn = GetScenario();
-
-        var luke = scn.GetLSCard("luke");
 
         var goforhelp = scn.GetDSCard("goforhelp");
-        var trooper1 = scn.GetDSFiller(1);
-        var trooper2 = scn.GetDSFiller(2);
-        var trooper3 = scn.GetDSFiller(3);
-        var trooper4 = scn.GetDSFiller(4);
+        var devastator = scn.GetDSCard("devastator");
+        var vader = scn.GetDSCard("vader");
+        var blaster = scn.GetDSCard("blaster");
 
-        var hothsite2 = scn.GetDSCard("hothsite2");
+        BattleAtIcePlains(scn, new PhysicalCardImpl[]{scn.GetDSFiller(1)}, devastator, vader, blaster);
+        int lostPile = scn.GetDSLostPileCount();
 
-        scn.StartGame();
+        scn.DSPlayCard(goforhelp);
+        scn.PassAllResponses();
+        scn.DSPass();
+        scn.LSPass();
+        scn.PassAllResponses();
 
-        scn.MoveCardsToDSHand(goforhelp);
-        scn.MoveLocationToTable(hothsite2);
-
-        scn.MoveCardsToLocation(hothsite2, luke, trooper1, trooper2, trooper3, trooper4);
-
-        scn.SkipToLSTurn(Phase.BATTLE);
-        scn.LSInitiateBattle(hothsite2);
-
-        assertTrue(scn.LSDecisionAvailable("Choose weapons segment action")
-                || scn.LSDecisionAvailable("Choose Battle action")
-                || scn.AwaitingLSWeaponsSegmentActions());
-        assertFalse("Go For Help must not be playable without double power",
-                scn.DSAnyDecisionsAvailable() && scn.DSCardPlayAvailable(goforhelp));
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
+        assertInZone(Zone.USED_PILE, goforhelp);
+        assertEquals(lostPile, scn.GetDSLostPileCount());
+        assertEquals(blaster, scn.GetDSReserveDeck().get(0));
+        assertEquals(vader, scn.GetDSReserveDeck().get(1));
+        assertEquals(devastator, scn.GetDSReserveDeck().get(2));
     }
 
     @Test
-    public void GoForHelpBikerScoutKeywordPresent() {
+    public void GoForHelpPlayableWhenOpponentHasExactlyDoublePower() {
         var scn = GetScenario();
-        var bikerscout = scn.GetDSCard("bikerscout").getBlueprint();
-        assertTrue(bikerscout.hasKeyword(Keyword.SCOUT) || bikerscout.hasKeyword(Keyword.BIKER_SCOUT));
+        BattleAtIcePlains(scn, new PhysicalCardImpl[]{scn.GetDSFiller(1), scn.GetDSFiller(2)}, scn.GetDSCard("bikerscout"));
+        assertEquals(2, scn.GetDSTotalPower());
+        assertEquals(4, scn.GetLSTotalPower());
+        assertTrue(scn.DSCardPlayAvailable(scn.GetDSCard("goforhelp")));
     }
 
-
-    private static void resolveOneDecision(VirtualTableScenario scn) {
-        String player = scn.GetDecidingPlayer();
-        var decision = scn.GetAwaitingDecision(player);
-        if (decision == null) {
-            return;
-        }
-        String text = decision.getText() == null ? "" : decision.getText().toLowerCase();
-        if (text.contains("optional response")) {
-            scn.PlayerPass(player);
-            return;
-        }
-        String[] actionIds = scn.GetADParam(player, "actionId");
-        if (actionIds != null && actionIds.length > 0) {
-            String[] actionTexts = scn.GetADParam(player, "actionText");
-            if (actionTexts != null) {
-                for (int a = 0; a < actionTexts.length; a++) {
-                    if (actionTexts[a] != null && actionTexts[a].toLowerCase().contains("pass")) {
-                        scn.PlayerDecided(player, actionIds[a]);
-                        return;
-                    }
-                }
-            }
-            scn.PlayerPass(player);
-            return;
-        }
-        String[] cardIds = scn.GetADParam(player, "cardId");
-        String[] selectable = scn.GetADParam(player, "selectable");
-        if (cardIds != null && cardIds.length > 0) {
-            String pick = null;
-            if (selectable != null && selectable.length == cardIds.length) {
-                for (int c = 0; c < cardIds.length; c++) {
-                    if ("true".equalsIgnoreCase(selectable[c])) {
-                        pick = cardIds[c];
-                        break;
-                    }
-                }
-                scn.PlayerDecided(player, pick == null ? "" : pick);
-            } else {
-                scn.PlayerDecided(player, cardIds[0]);
-            }
-            return;
-        }
-        String[] results = scn.GetADParam(player, "results");
-        if (results != null && results.length > 0) {
-            scn.PlayerDecided(player, "0");
-            return;
-        }
-        String[] max = scn.GetADParam(player, "max");
-        if (max != null && max.length > 0) {
-            scn.PlayerDecided(player, max[0]);
-            return;
-        }
-        scn.PlayerPass(player);
-    }
-    private static String normalizeBp(String bp) {
-        if (bp == null || !bp.contains("_")) {
-            return bp;
-        }
-        String[] parts = bp.split("_", 2);
-        try {
-            return parts[0] + "_" + Integer.parseInt(parts[1]);
-        } catch (NumberFormatException e) {
-            return bp;
-        }
+    @Test
+    public void GoForHelpNotPlayableWhenOpponentHasLessThanDoublePower() {
+        var scn = GetScenario();
+        BattleAtIcePlains(scn, new PhysicalCardImpl[]{scn.GetDSFiller(1), scn.GetDSFiller(2), scn.GetDSFiller(3)}, scn.GetDSCard("bikerscout"));
+        assertEquals(3, scn.GetDSTotalPower());
+        assertEquals(4, scn.GetLSTotalPower());
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
     }
 
-    private static String decisionText(VirtualTableScenario scn) {
-        var d = scn.GetCurrentDecision();
-        return d == null ? "null" : d.getText();
+    @Test
+    public void GoForHelpNotPlayableAtInteriorSite() {
+        var scn = GetScenario();
+        var walkway = scn.GetLSStartingLocation();
+
+        scn.StartGame();
+        scn.MoveCardsToDSHand(scn.GetDSCard("goforhelp"));
+        scn.MoveCardsToLocation(walkway, scn.GetLSCard("luke"), scn.GetLSFiller(1), scn.GetDSFiller(1));
+        scn.SkipToLSTurn(Phase.BATTLE);
+        scn.LSInitiateBattle(walkway);
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
+    }
+
+    @Test
+    public void GoForHelpNotPlayableIfYouInitiatedBattle() {
+        var scn = GetScenario();
+        var icePlains = scn.GetDSCard("icePlains");
+
+        scn.StartGame();
+        scn.MoveCardsToDSHand(scn.GetDSCard("goforhelp"));
+        scn.MoveLocationToTable(icePlains);
+        scn.MoveCardsToLocation(icePlains, scn.GetLSCard("luke"), scn.GetLSFiller(1), scn.GetDSFiller(1));
+        scn.SkipToPhase(Phase.BATTLE);
+        scn.DSInitiateBattle(icePlains);
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+        assertFalse(scn.DSCardPlayAvailable(scn.GetDSCard("goforhelp")));
     }
 }

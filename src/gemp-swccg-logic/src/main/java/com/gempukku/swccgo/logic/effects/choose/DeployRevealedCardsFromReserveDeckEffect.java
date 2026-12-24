@@ -130,6 +130,15 @@ public class DeployRevealedCardsFromReserveDeckEffect extends AbstractSubActionE
     }
 
     /**
+     * Determines if the player must keep deploying while a matching revealed card is deployable
+     * (Go For Help! says "deploy them"), instead of being free to stop.
+     * @return true if deploying is required, otherwise false
+     */
+    protected boolean isDeployRequired() {
+        return false;
+    }
+
+    /**
      * Lose undeployed leftovers only after the deploy loop has actually ended. A sibling leftover
      * effect would run as soon as the first choose decision was posted, before a mid-choice shuffle.
      */
@@ -163,9 +172,9 @@ public class DeployRevealedCardsFromReserveDeckEffect extends AbstractSubActionE
     }
 
     private StandardEffect getChooseOneCardToDeployEffect(final SubAction subAction, final SwccgGame game, final Collection<PhysicalCard> deployableCards) {
-        // min 0 => player may stop deploying even when more matching cards remain (remainder handled by leftover mode)
-        return new ChooseArbitraryCardsEffect(subAction, _playerId, "Choose card to deploy" + GameUtils.s(1) + " (or none)",
-                _remainingCards, currentlyDeployableFilter(game), 0, 1) {
+        // Unless deploying is required, the player may stop even when more matching cards remain (remainder handled by leftover mode)
+        return new ChooseArbitraryCardsEffect(subAction, _playerId, "Choose card to deploy" + (isDeployRequired() ? "" : " (or none)"),
+                _remainingCards, currentlyDeployableFilter(game), isDeployRequired() ? 1 : 0, 1) {
             @Override
             protected void cardsSelected(SwccgGame game, Collection<PhysicalCard> selectedCards) {
                 dropCardsNoLongerRevealed(game);
