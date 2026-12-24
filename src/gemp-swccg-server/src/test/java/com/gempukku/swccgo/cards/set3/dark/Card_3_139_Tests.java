@@ -30,11 +30,17 @@ public class Card_3_139_Tests {
                     put("han", "1_011");
                     put("chewie", "2_003");
                     put("c3p0", "1_005");
+                    put("wed", "3_024");
+                    put("speeder", "1_149");
+                    put("rebel", "1_028");
                 }},
                 new HashMap<>() {{
                     put("tio", "3_139");
                     put("tio2", "3_139");
                     put("eppVader", "108_006");
+                    put("db94", "1_291");
+                    put("vader", "1_168");
+                    put("blaster", "1_317");
                 }},
                 10,
                 10,
@@ -223,5 +229,91 @@ public class Card_3_139_Tests {
         // With Used placement canceled, the hit droid is forfeited to Lost Pile
         scn.PassAllResponses();
         assertEquals(Zone.TOP_OF_LOST_PILE, c3p0.getZone());
+    }
+
+    /**
+     * Dark hits the speeder at Docking Bay 94 and wins the battle; Light forfeits the hit speeder.
+     */
+    private void hitSpeederAndForfeitIt(VirtualTableScenario scn) {
+        var vader = scn.GetDSCard("vader");
+        var blaster = scn.GetDSCard("blaster");
+        var speeder = scn.GetLSCard("speeder");
+        var db94 = scn.GetDSCard("db94");
+
+        scn.StartGame();
+        scn.MoveLocationToTable(db94);
+        scn.MoveCardsToDSHand(scn.GetDSCard("tio"));
+        scn.MoveCardsToLocation(db94, vader, speeder, scn.GetLSCard("wed"), scn.GetLSCard("rebel"));
+
+        scn.AttachCardsTo(vader, blaster);
+        scn.LSActivateForceCheat(3);
+
+        scn.SkipToPhase(Phase.BATTLE);
+        scn.DSActivateForceCheat(4);
+        scn.PrepareDSDestiny(6);
+        scn.PrepareDSDestiny(7);
+        scn.PrepareDSDestiny(5);
+        scn.DSInitiateBattle(db94);
+        scn.PassAllResponses();
+        scn.DSUseCardAction(blaster);
+        scn.DSChooseCard(speeder);
+        scn.PassAllResponses();
+        assertTrue(speeder.isHit());
+
+        scn.SkipToEndOfPowerSegment(true);
+        scn.PassAllResponses();
+        scn.LSChooseCard(speeder);
+    }
+
+    @Test
+    public void TurnItOffTurnItOffCancelsTechieDroidHitVehicleToUsedPile() {
+        var scn = GetScenario();
+        hitSpeederAndForfeitIt(scn);
+        var tio = scn.GetDSCard("tio");
+        var wed = scn.GetLSCard("wed");
+        var speeder = scn.GetLSCard("speeder");
+
+        assertFalse(scn.DSAnyDecisionsAvailable() && scn.DSCardPlayAvailable(tio));
+        for (int i = 0; i < 6 && !(scn.LSAnyDecisionsAvailable() && scn.LSCardActionAvailable(wed)); i++) {
+            scn.PlayerPass(scn.GetDecidingPlayer());
+        }
+        scn.LSUseCardAction(wed);
+        scn.LSChooseCard(speeder);
+        for (int i = 0; i < 8 && !(scn.DSAnyDecisionsAvailable() && scn.DSCardPlayAvailable(tio)); i++) {
+            if (scn.AwaitingLSForceLossPayment()) {
+                scn.LSPayForceLossFromReserveDeck();
+            }
+            else {
+                scn.PlayerPass(scn.GetDecidingPlayer());
+            }
+        }
+        scn.DSPlayCard(tio);
+        scn.DSChooseCard(speeder);
+        scn.PassAllResponses();
+
+        assertEquals(Zone.TOP_OF_LOST_PILE, speeder.getZone());
+    }
+
+    @Test
+    public void TurnItOffTurnItOffNotPlayedLetsTechieDroidPlaceHitVehicleInUsedPile() {
+        var scn = GetScenario();
+        hitSpeederAndForfeitIt(scn);
+        var wed = scn.GetLSCard("wed");
+        var speeder = scn.GetLSCard("speeder");
+
+        for (int i = 0; i < 6 && !(scn.LSAnyDecisionsAvailable() && scn.LSCardActionAvailable(wed)); i++) {
+            scn.PlayerPass(scn.GetDecidingPlayer());
+        }
+        scn.LSUseCardAction(wed);
+        scn.LSChooseCard(speeder);
+        for (int i = 0; i < 12 && speeder.getZone().isInPlay(); i++) {
+            if (scn.AwaitingLSForceLossPayment()) {
+                scn.LSPayForceLossFromReserveDeck();
+            }
+            else {
+                scn.PlayerPass(scn.GetDecidingPlayer());
+            }
+        }
+        assertEquals(Zone.TOP_OF_USED_PILE, speeder.getZone());
     }
 }
