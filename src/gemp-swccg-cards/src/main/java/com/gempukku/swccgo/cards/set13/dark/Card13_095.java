@@ -46,10 +46,6 @@ public class Card13_095 extends AbstractDefensiveShield {
             final PhysicalCard sourceCard = aboutToStealCardResult.getSourceCard();
             final PhysicalCard weaponToBeStolen = aboutToStealCardResult.getCardToBeStolen();
             final PhysicalCard targetCharacter = weaponToBeStolen.getAttachedTo();
-            // Destiny is required whenever opponent steals with a non-[Episode I] card.
-            // Do not gate on canBeTargetedBy(...TO_BE_PLACED_OUT_OF_PLAY): that check can
-            // fail for edge cases (e.g. grabber/stacked sources) and would skip the destiny
-            // requirement entirely. Out-of-play placement is only a failure consequence.
             if (targetCharacter != null
                     && sourceCard != null
                     && !game.getModifiersQuerying().hasIcon(game.getGameState(), sourceCard, Icon.EPISODE_I)) {
