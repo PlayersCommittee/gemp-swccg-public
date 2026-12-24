@@ -19,7 +19,7 @@ public class GameUtils {
      * @return the card title
      */
     public static String getFullName(PhysicalCard card) {
-        return card.getTitle() + getTitleSuffix(card.getBlueprint());     
+        return card.getTitle() + getTitleSuffix(card.getBlueprint());
     }
 
     /**
