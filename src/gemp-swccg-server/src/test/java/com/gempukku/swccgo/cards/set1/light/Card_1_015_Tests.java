@@ -275,6 +275,7 @@ public class Card_1_015_Tests {
         scn.SkipToLSTurn(Phase.MOVE);
         assertTrue(scn.LSCardActionAvailable(kfc, "Embark"));
         scn.LSUseCardAction(kfc, "Embark");
+        scn.LSChoose("Passenger");
         scn.PassAllResponses();
         assertTrue(scn.IsAboard(skiff, kfc));
     }
