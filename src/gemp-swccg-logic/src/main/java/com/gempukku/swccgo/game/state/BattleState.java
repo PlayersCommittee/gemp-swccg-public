@@ -1,5 +1,6 @@
 package com.gempukku.swccgo.game.state;
 
+import com.gempukku.swccgo.common.CardCategory;
 import com.gempukku.swccgo.filters.Filters;
 import com.gempukku.swccgo.game.PhysicalCard;
 import com.gempukku.swccgo.game.SwccgGame;
@@ -29,7 +30,10 @@ public class BattleState implements Snapshotable<BattleState> {
     private PhysicalCard _location;
     private boolean _isLocalTrouble;
     private boolean _isBesieged;
+    // The captured starship, if a Besieged battle is fought aboard a starship and not at a site; otherwise null
+    private PhysicalCard _besiegedAboard;
     private Set<PhysicalCard> _localTroubleParticipants = new HashSet<PhysicalCard>();
+    private Set<PhysicalCard> _besiegedParticipants = new HashSet<PhysicalCard>();
     private Set<PhysicalCard> _darkCardsParticipants = new HashSet<PhysicalCard>();
     private Set<PhysicalCard> _lightCardsParticipants = new HashSet<PhysicalCard>();
     private Set<PhysicalCard> _darkCardsParticipantsWhenResultDetermined = new HashSet<PhysicalCard>();
@@ -82,8 +86,12 @@ public class BattleState implements Snapshotable<BattleState> {
         snapshot._location = snapshotData.getDataForSnapshot(_location);
         snapshot._isLocalTrouble = _isLocalTrouble;
         snapshot._isBesieged = _isBesieged;
+        snapshot._besiegedAboard = snapshotData.getDataForSnapshot(_besiegedAboard);
         for (PhysicalCard card : _localTroubleParticipants) {
             snapshot._localTroubleParticipants.add(snapshotData.getDataForSnapshot(card));
+        }
+        for (PhysicalCard card : _besiegedParticipants) {
+            snapshot._besiegedParticipants.add(snapshotData.getDataForSnapshot(card));
         }
         for (PhysicalCard card : _darkCardsParticipants) {
             snapshot._darkCardsParticipants.add(snapshotData.getDataForSnapshot(card));
@@ -148,10 +156,15 @@ public class BattleState implements Snapshotable<BattleState> {
     }
 
     public BattleState(SwccgGame game, String playerId, PhysicalCard location, boolean isLocalTrouble) {
+        this(game, playerId, location, isLocalTrouble, false);
+    }
+
+    public BattleState(SwccgGame game, String playerId, PhysicalCard location, boolean isLocalTrouble, boolean isBesieged) {
         _game = game;
         _playerInitiatedBattle = playerId;
         _location = location;
         _isLocalTrouble = isLocalTrouble;
+        _isBesieged = isBesieged;
     }
 
     public String getPlayerInitiatedBattle() {
@@ -200,6 +213,22 @@ public class BattleState implements Snapshotable<BattleState> {
 
     public void setLocalTroubleParticipants(Collection<PhysicalCard> cards) {
         _localTroubleParticipants.addAll(cards);
+    }
+
+    public void setBesiegedAboard(PhysicalCard capturedStarship) {
+        _besiegedAboard = capturedStarship;
+    }
+
+    public PhysicalCard getBesiegedAboard() {
+        return _besiegedAboard;
+    }
+
+    public Collection<PhysicalCard> getBesiegedParticipants() {
+        return Collections.unmodifiableCollection(_besiegedParticipants);
+    }
+
+    public void setBesiegedParticipants(Collection<PhysicalCard> cards) {
+        _besiegedParticipants.addAll(cards);
     }
 
     public void addParticipant(GameState gameState, PhysicalCard card) {
@@ -257,6 +286,8 @@ public class BattleState implements Snapshotable<BattleState> {
         Collection<PhysicalCard> currentParticipants;
         if (_isLocalTrouble)
             currentParticipants = Filters.filterActive(game, null, Filters.and(Filters.canParticipateInBattleAt(_location, _playerInitiatedBattle), Filters.in(_localTroubleParticipants)));
+        else if (_isBesieged)
+            currentParticipants = Filters.filterAllOnTable(game, Filters.in(_besiegedParticipants));
         else
             currentParticipants = Filters.filterActive(game, null, Filters.canParticipateInBattleAt(_location, _playerInitiatedBattle));
 
@@ -328,6 +359,20 @@ public class BattleState implements Snapshotable<BattleState> {
 
         if (isReachedDamageSegment())
             return true;
+
+        if (_isBesieged) {
+            boolean dsHasCharacter = false;
+            boolean lsHasCharacter = false;
+            for (PhysicalCard card : _darkCardsParticipants) {
+                if (card.getBlueprint().getCardCategory() == CardCategory.CHARACTER)
+                    dsHasCharacter = true;
+            }
+            for (PhysicalCard card : _lightCardsParticipants) {
+                if (card.getBlueprint().getCardCategory() == CardCategory.CHARACTER)
+                    lsHasCharacter = true;
+            }
+            return dsHasCharacter && lsHasCharacter;
+        }
 
         boolean foundMayInitiateBattle = Filters.canSpot(game, null, Filters.and(Filters.owner(_playerInitiatedBattle), Filters.mayInitiateBattle, Filters.canParticipateInBattleAt(_location, _playerInitiatedBattle)));
         boolean foundMayBeBattled = Filters.canSpot(game, null, Filters.and(Filters.owner(game.getOpponent(_playerInitiatedBattle)), Filters.mayBeBattled, Filters.canParticipateInBattleAt(_location, _playerInitiatedBattle)));

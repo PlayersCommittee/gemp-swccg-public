@@ -49,9 +49,14 @@ public interface Presence extends BaseQuery, Keywords {
                 && physicalCard.getBlueprint().getCardSubtype() != CardSubtype.VEHICLE //(vehicle weapon)
                 && physicalCard.getBlueprint().getCardCategory() != CardCategory.DEVICE
                 && !hasKeyword(gameState, physicalCard, Keyword.PARASITE) //(parasite creature) other attached creatures (like Porg) are on/in
-                && (physicalCard.getBlueprint().getCardCategory() != CardCategory.EFFECT || physicalCard.getBlueprint().isMovesLikeCharacter())))
+                && (physicalCard.getBlueprint().getCardCategory() != CardCategory.EFFECT || physicalCard.getBlueprint().isMovesLikeCharacter()))) {
+
+            // Characters in a Besieged battle are treated as present together at the battle location
+            if (gameState.isDuringBesiegedBattle() && gameState.getBattleState().isCardParticipatingInBattle(physicalCard))
+                return gameState.getBattleState().getBattleLocation();
 
             return attachedTo; //"present" on/in that starship, vehicle, or location
+        }
 
         return getCardIsPresentAt(gameState, attachedTo);
     }
