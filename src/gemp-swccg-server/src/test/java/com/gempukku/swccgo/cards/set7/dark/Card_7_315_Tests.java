@@ -23,7 +23,7 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * Patrol Craft (7_315) — simultaneous driver only when destination requires a pilot (cloud sector).
- * Closes #968.
+ * Closes .
  */
 public class Card_7_315_Tests {
     protected VirtualTableScenario GetScenario() {
