@@ -30,6 +30,8 @@ public class BattleState implements Snapshotable<BattleState> {
     private PhysicalCard _location;
     private boolean _isLocalTrouble;
     private boolean _isBesieged;
+    // The captured starship, if a Besieged battle is fought aboard a starship and not at a site; otherwise null
+    private PhysicalCard _besiegedAboard;
     private Set<PhysicalCard> _localTroubleParticipants = new HashSet<PhysicalCard>();
     private Set<PhysicalCard> _besiegedParticipants = new HashSet<PhysicalCard>();
     private Set<PhysicalCard> _darkCardsParticipants = new HashSet<PhysicalCard>();
@@ -84,6 +86,7 @@ public class BattleState implements Snapshotable<BattleState> {
         snapshot._location = snapshotData.getDataForSnapshot(_location);
         snapshot._isLocalTrouble = _isLocalTrouble;
         snapshot._isBesieged = _isBesieged;
+        snapshot._besiegedAboard = snapshotData.getDataForSnapshot(_besiegedAboard);
         for (PhysicalCard card : _localTroubleParticipants) {
             snapshot._localTroubleParticipants.add(snapshotData.getDataForSnapshot(card));
         }
@@ -210,6 +213,18 @@ public class BattleState implements Snapshotable<BattleState> {
 
     public void setLocalTroubleParticipants(Collection<PhysicalCard> cards) {
         _localTroubleParticipants.addAll(cards);
+    }
+
+    public void setBesiegedAboard(PhysicalCard capturedStarship) {
+        _besiegedAboard = capturedStarship;
+    }
+
+    public PhysicalCard getBesiegedAboard() {
+        return _besiegedAboard;
+    }
+
+    public Collection<PhysicalCard> getBesiegedParticipants() {
+        return Collections.unmodifiableCollection(_besiegedParticipants);
     }
 
     public void setBesiegedParticipants(Collection<PhysicalCard> cards) {

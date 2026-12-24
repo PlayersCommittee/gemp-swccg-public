@@ -17,6 +17,7 @@ import com.gempukku.swccgo.filters.Filter;
 import com.gempukku.swccgo.filters.Filters;
 import com.gempukku.swccgo.game.PhysicalCard;
 import com.gempukku.swccgo.game.SwccgGame;
+import com.gempukku.swccgo.game.state.GameState;
 import com.gempukku.swccgo.logic.GameUtils;
 import com.gempukku.swccgo.logic.TriggerConditions;
 import com.gempukku.swccgo.logic.actions.RequiredGameTextTriggerAction;
@@ -27,6 +28,7 @@ import com.gempukku.swccgo.logic.effects.PayInitiateBattleCostEffect;
 import com.gempukku.swccgo.logic.effects.TargetCardsOnTableEffect;
 import com.gempukku.swccgo.logic.effects.UnrespondableEffect;
 import com.gempukku.swccgo.logic.timing.Action;
+import com.gempukku.swccgo.logic.modifiers.querying.ModifiersQuerying;
 import com.gempukku.swccgo.logic.timing.EffectResult;
 
 import java.util.Collection;
@@ -86,8 +88,18 @@ public class Card2_117 extends AbstractNormalEffect {
             return null;
         }
 
+        // Like a battle at a site: once per turn at the site holding the starship. If a starship holds it, the battle is
+        // aboard that starship and does not use up the battle at the system.
+        final PhysicalCard battlePlace = Filters.site.accepts(game, location) ? location : capturedStarship;
+
         // "Present with captured starship": aboard the starship card holding it, or present at the site holding it
-        Filter dsCharacterFilter = Filters.and(Filters.your(self), Filters.character, Filters.presentWith(capturedStarship));
+        Filter dsCharacterFilter = Filters.and(Filters.your(self), Filters.character, Filters.presentWith(capturedStarship),
+                new Filter() {
+                    @Override
+                    public boolean accepts(GameState gameState, ModifiersQuerying modifiersQuerying, PhysicalCard physicalCard) {
+                        return !modifiersQuerying.hasParticipatedInBattle(physicalCard);
+                    }
+                });
         Filter dsPresenceFilter = Filters.and(dsCharacterFilter,
                 Filters.or(Filters.mayInitiateBattle, Filters.abilityMoreThan(0), Filters.icon(Icon.PRESENCE)));
         Filter trappedCharacterFilter = Filters.and(Filters.opponents(self), Filters.character,
@@ -101,10 +113,10 @@ public class Card2_117 extends AbstractNormalEffect {
         if (GameConditions.isDuringYourPhase(game, playerId, Phase.BATTLE)
                 && !GameConditions.isDuringBattle(game)
                 && !game.getModifiersQuerying().mayNotInitiateBattleAtLocation(game.getGameState(), location, playerId)
-                && !game.getModifiersQuerying().isBattleOccurredAtLocationThisTurn(location)
+                && !game.getModifiersQuerying().isBattleOccurredAtLocationThisTurn(battlePlace)
                 && Filters.canSpot(game, null, dsPresenceFilter)
                 && Filters.canSpot(game, null, SpotOverride.INCLUDE_CAPTIVE, trappedPresenceFilter)
-                && GameConditions.canInitiateBattleAtLocation(playerId, game, location, false, false, true)) {
+                && GameConditions.canInitiateBattleAtLocation(playerId, game, location, false, false, true, true)) {
 
             final TopLevelGameTextAction action = new TopLevelGameTextAction(self, playerId, gameTextSourceCardId);
             action.setText("Initiate Besieged battle");

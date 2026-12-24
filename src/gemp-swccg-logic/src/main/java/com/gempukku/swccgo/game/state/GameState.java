@@ -3742,13 +3742,32 @@ public class GameState implements Snapshotable<GameState> {
 
         _battleState.battleStarted();
 
-        _game.getModifiersQuerying().battleInitiatedAtLocation(playerId, location);
+        // A Besieged battle aboard a starship is not a battle at the system the starship is at
+        PhysicalCard battlePlace = isBesieged ? getBesiegedBattlePlace(location, besiegedParticipants) : location;
+        _game.getModifiersQuerying().battleInitiatedAtLocation(playerId, battlePlace);
 
         for (PhysicalCard currentParticipant : allCardsParticipating)
             _game.getModifiersQuerying().participatedInBattle(currentParticipant, location);
+        if (battlePlace != location)
+            _battleState.setBesiegedAboard(battlePlace);
 
         for (GameStateListener listener : getAllGameStateListeners())
             listener.startBattle(location, allCardsParticipating);
+    }
+
+    /**
+     * Gets where a Besieged battle takes place for the limit of one battle per turn: the site holding the captured
+     * starship, or the captured starship itself if a starship at a system or sector holds it.
+     */
+    private PhysicalCard getBesiegedBattlePlace(PhysicalCard location, Collection<PhysicalCard> participants) {
+        if (Filters.site.accepts(_game, location))
+            return location;
+        for (PhysicalCard participant : participants) {
+            PhysicalCard aboard = participant.getAttachedTo();
+            if (aboard != null && aboard.isCapturedStarship())
+                return aboard;
+        }
+        return location;
     }
 
     public boolean isParticipatingInBattle(PhysicalCard physicalCard) {
@@ -3800,6 +3819,14 @@ public class GameState implements Snapshotable<GameState> {
 
     public void endBattle() {
         if (_battleState != null) {
+            // Those who fought a Besieged battle aboard a starship may not be in a battle at the system as well this turn
+            PhysicalCard besiegedAboard = _battleState.getBesiegedAboard();
+            if (besiegedAboard != null) {
+                for (PhysicalCard participant : _battleState.getBesiegedParticipants()) {
+                    _game.getModifiersQuerying().clearBattleParticipation(participant);
+                    _game.getModifiersQuerying().participatedInBattle(participant, besiegedAboard);
+                }
+            }
             _battleState = null;
 
             _game.getModifiersEnvironment().removeEndOfBattle();
