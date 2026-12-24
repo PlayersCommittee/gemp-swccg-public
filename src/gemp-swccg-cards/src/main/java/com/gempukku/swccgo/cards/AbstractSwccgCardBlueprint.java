@@ -229,7 +229,7 @@ public abstract class AbstractSwccgCardBlueprint implements SwccgCardBlueprint {
     protected final void setGameText(String text) {
         _gameText = text;
     }
-    
+
     /**
      * Sets the testing text to show.
      * @param text the testing text

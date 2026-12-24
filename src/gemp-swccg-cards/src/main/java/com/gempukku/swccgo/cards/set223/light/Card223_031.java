@@ -48,10 +48,10 @@ public class Card223_031 extends AbstractLostInterrupt {
         List<PlayInterruptAction> actions = new LinkedList<PlayInterruptAction>();
         final PhysicalCard skywalkerEpicEvent = Filters.findFirstActive(game, self, Filters.and(Filters.icon(Icon.SKYWALKER), Filters.Epic_Event));
         String I_HAVE_IT = "I Have It";
-    
+
         if (skywalkerEpicEvent != null) {
             if (GameConditions.cardHasWhileInPlayDataEquals(skywalkerEpicEvent, I_HAVE_IT)) {
-                
+
                 if (GameConditions.hasForcePile(game, playerId)) {
                     final PlayInterruptAction action = new PlayInterruptAction(game, self);
                     action.setText("Take a card from Force Pile into hand");
@@ -123,7 +123,7 @@ public class Card223_031 extends AbstractLostInterrupt {
                 }
             }
         }
-        
+
         return actions;
     }
 }

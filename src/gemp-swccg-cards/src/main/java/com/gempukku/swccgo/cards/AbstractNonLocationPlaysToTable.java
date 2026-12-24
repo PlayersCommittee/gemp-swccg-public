@@ -821,7 +821,7 @@ public abstract class AbstractNonLocationPlaysToTable extends AbstractSwccgCardB
         // Actions from game text
         if (self.getZone().isInPlay()) {
             boolean inPlayActive = game.getGameState().isCardInPlayActive(self, false, false, false, false, false, false, false, false);
-            
+
             if (!game.getModifiersQuerying().isGameTextCanceled(game.getGameState(), self)) {
                 if (inPlayActive) {
                     List<TopLevelGameTextAction> gameTextActions = getOpponentsCardGameTextTopLevelActions(playerId, game, self, self.getCardId());
@@ -1214,7 +1214,7 @@ public abstract class AbstractNonLocationPlaysToTable extends AbstractSwccgCardB
                     }
                 }
             }
-        } 
+        }
         // End of checking for 'react' actions
 
         // FLAG(Chief): creature-attack react window for R2 Sensor Array (3_31) � parallel to battle/Force drain reacts

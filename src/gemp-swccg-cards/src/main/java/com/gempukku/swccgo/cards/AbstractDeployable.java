@@ -974,7 +974,7 @@ public abstract class AbstractDeployable extends AbstractNonLocationPlaysToTable
                 return null;
         } else if(!checkRegularMoveRequirements(playerId, game, self, asAdditionalMove)) {
             return null;
-        } 
+        }
 
         if (!asReact && !skipPhaseCheck
                 && !GameConditions.isPhaseForPlayer(game, Phase.MOVE, game.getModifiersQuerying().isDeploysAndMovesLikeUndercoverSpy(game.getGameState(), self) ? game.getOpponent(self.getOwner()) : self.getOwner())) {
