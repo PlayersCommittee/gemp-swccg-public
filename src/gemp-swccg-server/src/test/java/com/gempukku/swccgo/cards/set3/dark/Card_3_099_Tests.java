@@ -55,7 +55,7 @@ public class Card_3_099_Tests {
     }
 
     @Test
-    public void DeathMark_3_099_CardInfoListsHanAsTarget() {
+    public void DeathMarkCardInfoListsItsTarget() {
         var scn = GetScenario();
         deployDeathMarkTargetingHan(scn);
 
@@ -68,7 +68,7 @@ public class Card_3_099_Tests {
     }
 
     @Test
-    public void HanSolo_CardInfoListsDeathMarkAsTargetedBy_3_099() {
+    public void DeathMarkIsListedAsTargetedByOnCardInfoOfItsTarget() {
         var scn = GetScenario();
         deployDeathMarkTargetingHan(scn);
 
@@ -82,7 +82,7 @@ public class Card_3_099_Tests {
     }
 
     @Test
-    public void HanSolo_CardInfoHasNoTargetedByWhenNoUtinni() {
+    public void DeathMarkNotInPlayIsNotListedOnCardInfo() {
         var scn = GetScenario();
         var han = scn.GetLSCard("han");
 
