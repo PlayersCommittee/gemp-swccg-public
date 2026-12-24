@@ -8,6 +8,7 @@ import com.gempukku.swccgo.common.Phase;
 import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Side;
 import com.gempukku.swccgo.common.Uniqueness;
+import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
 import org.junit.Test;
@@ -15,11 +16,12 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public class Card_201_033_Tests {
-    protected VirtualTableScenario GetScenario() {
+    protected VirtualTableScenario GetScenario(String lsStartingLocation) {
         return new VirtualTableScenario(
                 new HashMap<>() {{
                     put("atho", "12_037");
@@ -30,7 +32,7 @@ public class Card_201_033_Tests {
                 }},
                 20,
                 20,
-                StartingSetup.LSStartingLocation("1_138"),
+                StartingSetup.LSStartingLocation(lsStartingLocation),
                 StartingSetup.DefaultDSGroundLocation,
                 StartingSetup.NoLSStartingInterrupts,
                 StartingSetup.NoDSStartingInterrupts,
@@ -42,7 +44,7 @@ public class Card_201_033_Tests {
 
     @Test
     public void ADarkTimeForTheRebellionVStatsAndKeywordsAreCorrect() {
-        var scn = GetScenario();
+        var scn = GetScenario("1_138");
         var card = scn.GetDSCard("adtftr1").getBlueprint();
 
         assertEquals("A Dark Time For The Rebellion", card.getTitle());
@@ -66,115 +68,87 @@ public class Card_201_033_Tests {
 
     @Test
     public void ADarkTimeForTheRebellionVLosesOneForceWhenPlayedIfMassassiThroneRoomWasStartingLocation() {
-        var scn = GetScenario();
+        var scn = GetScenario("1_138");
         var adtftr = scn.GetDSCard("adtftr1");
 
         scn.StartGame();
         scn.MoveCardsToDSHand(adtftr);
-        scn.DSActivateForceCheat(2);
-
         scn.SkipToDSTurn(Phase.CONTROL);
-        int lostBefore = scn.GetLSLostPileCount();
-        assertTrue(scn.DSCardPlayAvailable(adtftr));
+        int lostPile = scn.GetLSLostPileCount();
         scn.DSPlayCard(adtftr, "Activate");
-        resolveForceLoss(scn);
-        scn.PassAllResponses();
+        PassResponsesAndPayForceLoss(scn);
 
-        assertEquals(lostBefore + 1, scn.GetLSLostPileCount());
+        assertEquals(lostPile + 1, scn.GetLSLostPileCount());
+        assertInZone(Zone.USED_PILE, adtftr);
     }
 
     @Test
-    public void ADarkTimeForTheRebellionVLosesOneForceNotTwoWhenGrabbedByATragedyHasOccurred() {
-        var scn = GetScenario();
-        var adtftr1 = scn.GetDSCard("adtftr1");
-        var adtftr2 = scn.GetDSCard("adtftr2");
-        var atho = scn.GetLSCard("atho");
+    public void ADarkTimeForTheRebellionVLosesNoForceIfStartingLocationWasNotMassassiThroneRoom() {
+        var scn = GetScenario("1_128");
+        var adtftr = scn.GetDSCard("adtftr1");
 
         scn.StartGame();
-        scn.MoveCardsToDSHand(adtftr1, adtftr2);
-        scn.MoveCardsToLSSideOfTable(atho);
-        scn.DSActivateForceCheat(4);
-        scn.LSActivateForceCheat(2);
-
+        scn.MoveCardsToDSHand(adtftr);
         scn.SkipToDSTurn(Phase.CONTROL);
-        scn.DSPlayCard(adtftr1, "Activate");
-        resolveForceLoss(scn);
-        passUntilLsActionText(scn, "Grab");
-        scn.LSChooseAction("Grab");
-        scn.PassAllResponses();
-        assertTrue(scn.IsStackedOn(atho, adtftr1));
+        int lostPile = scn.GetLSLostPileCount();
+        scn.DSPlayCard(adtftr, "Activate");
+        PassResponsesAndPayForceLoss(scn);
 
-        int lostAfterFirst = scn.GetLSLostPileCount();
-        if (!scn.DSAnyActionsAvailable()) {
-            scn.SkipToDSTurn(Phase.CONTROL);
-        }
+        assertEquals(lostPile, scn.GetLSLostPileCount());
+        assertInZone(Zone.USED_PILE, adtftr);
+    }
+
+    @Test
+    public void ADarkTimeForTheRebellionVLosesOnlyOneForceWhenGrabbedAfterTheForceLoss() {
+        var scn = GetScenario("1_138");
+        PlaySecondCopyWithFirstCopyGrabbed(scn);
+
+        int lostPile = scn.GetLSLostPileCount();
+        assertTrue(scn.DSActionAvailable("lose 1 Force"));
+        scn.DSChooseAction("lose 1 Force");
+        PassResponsesAndPayForceLoss(scn);
+
+        assertTrue(scn.IsStackedOn(scn.GetLSCard("atho"), scn.GetDSCard("adtftr2")));
+        assertEquals(lostPile + 1, scn.GetLSLostPileCount());
+    }
+
+    @Test
+    public void ADarkTimeForTheRebellionVStillLosesOneForceWhenGrabbedBeforeTheForceLoss() {
+        var scn = GetScenario("1_138");
+        PlaySecondCopyWithFirstCopyGrabbed(scn);
+
+        int lostPile = scn.GetLSLostPileCount();
+        assertTrue(scn.DSActionAvailable("'Grab'"));
+        scn.DSChooseAction("'Grab'");
+        PassResponsesAndPayForceLoss(scn);
+
+        assertTrue(scn.IsStackedOn(scn.GetLSCard("atho"), scn.GetDSCard("adtftr2")));
+        assertEquals(lostPile + 1, scn.GetLSLostPileCount());
+    }
+
+    /** Dark plays a second copy while A Tragedy Has Occurred must 'grab' it; ends with Dark ordering the two required responses. */
+    private void PlaySecondCopyWithFirstCopyGrabbed(VirtualTableScenario scn) {
+        var atho = scn.GetLSCard("atho");
+        var adtftr2 = scn.GetDSCard("adtftr2");
+
+        scn.StartGame();
+        scn.MoveCardsToDSHand(adtftr2);
+        scn.MoveCardsToLSSideOfTable(atho);
+        scn.StackCardsOn(atho, scn.GetDSCard("adtftr1"));
+        scn.DSActivateForceCheat(4);
+        scn.SkipToDSTurn(Phase.CONTROL);
         scn.DSPlayCard(adtftr2, "Activate");
-        scn.PassResponses("Use ");
-        assertTrue(scn.GetCurrentDecision() != null
-                && scn.GetCurrentDecision().getText().toLowerCase().contains("required"));
-        chooseRequiredContaining(scn, "lose");
-        resolveForceLoss(scn);
-        scn.PassAllResponses();
-
-        assertEquals(lostAfterFirst + 1, scn.GetLSLostPileCount());
-        assertTrue(scn.IsStackedOn(atho, adtftr2));
+        scn.PassForceUseResponses();
     }
 
-    private static void chooseRequiredContaining(VirtualTableScenario scn, String needle) {
-        var decision = scn.GetCurrentDecision();
-        if (decision == null || !decision.getText().toLowerCase().contains("required")) {
-            return;
-        }
-        String[] texts = decision.getDecisionParameters().get("actionText");
-        String[] actionIds = decision.getDecisionParameters().get("actionId");
-        if (texts != null && actionIds != null) {
-            for (int i = 0; i < texts.length; i++) {
-                if (texts[i] != null && texts[i].toLowerCase().contains(needle)) {
-                    scn.PlayerDecided(scn.GetDecidingPlayer(), actionIds[i]);
-                    return;
-                }
+    private void PassResponsesAndPayForceLoss(VirtualTableScenario scn) {
+        while (!scn.AwaitingLSControlPhaseActions()) {
+            if (scn.AwaitingLSForceLossPayment()) {
+                scn.LSPayForceLossFromReserveDeck();
             }
-        }
-    }
-
-    private static void passUntilLsActionText(VirtualTableScenario scn, String text) {
-        String needle = text.toLowerCase();
-        for (int i = 0; i < 15; i++) {
-            if (scn.GetLSAvailableActions().stream().anyMatch(a -> a.toLowerCase().contains(needle))) {
-                return;
+            else {
+                scn.PassResponses();
             }
-            var decision = scn.GetCurrentDecision();
-            if (decision == null || !decision.getText().toLowerCase().contains("optional")) {
-                return;
-            }
-            scn.PlayerPass(scn.GetDecidingPlayer());
-        }
-    }
-
-    private static void resolveForceLoss(VirtualTableScenario scn) {
-        for (int i = 0; i < 20; i++) {
-            var decision = scn.GetCurrentDecision();
-            if (decision == null) {
-                return;
-            }
-            String text = decision.getText();
-            if (text.contains("FORCE_LOSS_INITIATED") || text.contains("ABOUT_TO_LOSE_FORCE")) {
-                scn.PlayerPass(scn.GetDecidingPlayer());
-                continue;
-            }
-            String[] blueprintIds = decision.getDecisionParameters().get("blueprintId");
-            if (blueprintIds != null && blueprintIds.length > 0
-                    && (text.toLowerCase().contains("lose") || text.toLowerCase().contains("force") || text.toLowerCase().contains("choose"))) {
-                scn.PlayerDecided(scn.GetDecidingPlayer(), "    0");
-                continue;
-            }
-            String[] cardIds = decision.getDecisionParameters().get("cardId");
-            if (cardIds != null && cardIds.length > 0
-                    && (text.toLowerCase().contains("lose") || text.toLowerCase().contains("force") || text.toLowerCase().contains("choose"))) {
-                scn.PlayerDecided(scn.GetDecidingPlayer(), cardIds[0]);
-                continue;
-            }
-            return;
         }
     }
 }
