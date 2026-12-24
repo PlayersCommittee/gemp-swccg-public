@@ -9,7 +9,7 @@ import com.gempukku.swccgo.logic.actions.PlayCardAction;
 public class PlayCardState {
     private int _id;
     private PlayCardAction _playCardAction;
-    
+
     /**
      * Creates state information for a play card action.
      * @param id the unique id
