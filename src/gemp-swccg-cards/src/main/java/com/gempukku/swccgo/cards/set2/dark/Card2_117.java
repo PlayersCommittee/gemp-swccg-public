@@ -1,7 +1,6 @@
 package com.gempukku.swccgo.cards.set2.dark;
 
 import com.gempukku.swccgo.cards.AbstractNormalEffect;
-import com.gempukku.swccgo.cards.actions.PlayCardAsAttachedAction;
 import com.gempukku.swccgo.cards.GameConditions;
 import com.gempukku.swccgo.common.ExpansionSet;
 import com.gempukku.swccgo.common.Icon;
@@ -16,16 +15,10 @@ import com.gempukku.swccgo.common.Title;
 import com.gempukku.swccgo.common.Uniqueness;
 import com.gempukku.swccgo.filters.Filter;
 import com.gempukku.swccgo.filters.Filters;
-import com.gempukku.swccgo.game.DeployAsCaptiveOption;
-import com.gempukku.swccgo.game.DeploymentOption;
-import com.gempukku.swccgo.game.DeploymentRestrictionsOption;
 import com.gempukku.swccgo.game.PhysicalCard;
-import com.gempukku.swccgo.game.PlayCardOption;
-import com.gempukku.swccgo.game.ReactActionOption;
 import com.gempukku.swccgo.game.SwccgGame;
 import com.gempukku.swccgo.logic.GameUtils;
 import com.gempukku.swccgo.logic.TriggerConditions;
-import com.gempukku.swccgo.logic.actions.PlayCardAction;
 import com.gempukku.swccgo.logic.actions.RequiredGameTextTriggerAction;
 import com.gempukku.swccgo.logic.actions.TopLevelGameTextAction;
 import com.gempukku.swccgo.logic.effects.BattleEffect;
@@ -36,7 +29,6 @@ import com.gempukku.swccgo.logic.effects.UnrespondableEffect;
 import com.gempukku.swccgo.logic.timing.Action;
 import com.gempukku.swccgo.logic.timing.EffectResult;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
@@ -67,35 +59,10 @@ public class Card2_117 extends AbstractNormalEffect {
     }
 
     @Override
-    protected Filter getValidDeployTargetFilter(String playerId, SwccgGame game, PhysicalCard self, PhysicalCard sourceCard, PlayCardOption playCardOption, boolean forFree, float changeInCost, DeploymentRestrictionsOption deploymentRestrictionsOption, DeployAsCaptiveOption deployAsCaptiveOption, ReactActionOption reactActionOption, boolean isSimDeployAttached, boolean ignorePresenceOrForceIcons) {
-        // Captured starships are inactive; skip canBeTargetedBy so Besieged can deploy on them.
-        return Filters.captured_starship;
-    }
-
-
-    @Override
-    public List<PlayCardAction> getPlayCardActions(String playerId, SwccgGame game, PhysicalCard self, PhysicalCard sourceCard, boolean forFree, float changeInCost, DeploymentOption deploymentOption, DeploymentRestrictionsOption deploymentRestrictionsOption, DeployAsCaptiveOption deployAsCaptiveOption, ReactActionOption reactActionOption, PhysicalCard cardToDeployWith, boolean cardToDeployWithForFree, float cardToDeployWithChangeInCost, Filter deployTargetFilter, Filter specialLocationConditions) {
-        List<PlayCardAction> actions = super.getPlayCardActions(playerId, game, self, sourceCard, forFree, changeInCost, deploymentOption, deploymentRestrictionsOption, deployAsCaptiveOption, reactActionOption, cardToDeployWith, cardToDeployWithForFree, cardToDeployWithChangeInCost, deployTargetFilter, specialLocationConditions);
-        Filter captured = Filters.and(Filters.captured_starship, deployTargetFilter != null ? deployTargetFilter : Filters.any);
-        if ((actions == null || actions.isEmpty())
-                && !Filters.filterAllOnTable(game, captured).isEmpty()) {
-            List<PlayCardOption> options = getPlayCardOptions(playerId, game);
-            if (options != null && !options.isEmpty()) {
-                if (actions == null) {
-                    actions = new ArrayList<PlayCardAction>();
-                }
-                actions.add(new PlayCardAsAttachedAction(sourceCard, self, options.get(0), true, changeInCost, reactActionOption, SpotOverride.INCLUDE_CAPTIVE, captured));
-            }
-        }
-        return actions;
-    }
-
-    @Override
     protected Filter getGameTextValidTargetFilterToRemainAttachedTo(final SwccgGame game, final PhysicalCard self) {
         // Launch leaves Besieged on the starship even though it is no longer captured
         return Filters.starship;
     }
-
 
     @Override
     protected List<TopLevelGameTextAction> getGameTextTopLevelActionsWhenInactiveInPlay(final String playerId, SwccgGame game, final PhysicalCard self, int gameTextSourceCardId) {
@@ -119,8 +86,10 @@ public class Card2_117 extends AbstractNormalEffect {
             return null;
         }
 
-        Filter dsCharacterFilter = Filters.and(Filters.your(self), Filters.character,
-                Filters.or(Filters.at(location), Filters.aboard(Filters.relatedStarshipOrVehicle(location))));
+        // "Present with captured starship": aboard the starship card holding it, or present at the site holding it
+        Filter dsCharacterFilter = Filters.and(Filters.your(self), Filters.character, Filters.presentWith(capturedStarship));
+        Filter dsPresenceFilter = Filters.and(dsCharacterFilter,
+                Filters.or(Filters.mayInitiateBattle, Filters.abilityMoreThan(0), Filters.icon(Icon.PRESENCE)));
         Filter trappedCharacterFilter = Filters.and(Filters.opponents(self), Filters.character,
                 Filters.aboardExceptRelatedSites(capturedStarship));
         // Same as normal battle / Local Trouble: presence (ability or [Presence] icon) or MayBeBattled,
@@ -133,7 +102,7 @@ public class Card2_117 extends AbstractNormalEffect {
                 && !GameConditions.isDuringBattle(game)
                 && !game.getModifiersQuerying().mayNotInitiateBattleAtLocation(game.getGameState(), location, playerId)
                 && !game.getModifiersQuerying().isBattleOccurredAtLocationThisTurn(location)
-                && Filters.canSpot(game, null, dsCharacterFilter)
+                && Filters.canSpot(game, null, dsPresenceFilter)
                 && Filters.canSpot(game, null, SpotOverride.INCLUDE_CAPTIVE, trappedPresenceFilter)
                 && GameConditions.canInitiateBattleAtLocation(playerId, game, location, false, false, true)) {
 
