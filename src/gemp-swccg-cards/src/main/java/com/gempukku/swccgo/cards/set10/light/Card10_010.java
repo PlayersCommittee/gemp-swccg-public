@@ -78,7 +78,7 @@ public class Card10_010 extends AbstractRebel {
                                 protected void performActionResults(Action targetingAction) {
                                     // Perform result(s)
                                     action.appendEffect(
-                                            new AddUntilEndOfGameModifierEffect (action,
+                                            new AddUntilEndOfGameModifierEffect(action,
                                                     new CancelImmunityToAttritionModifier(self, cardTargeted),
                                                     "Cancels " + GameUtils.getCardLink(cardTargeted) + "'s immunity to attrition")
                                             );
