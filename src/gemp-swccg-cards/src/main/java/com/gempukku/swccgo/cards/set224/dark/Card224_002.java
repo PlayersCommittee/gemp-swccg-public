@@ -39,7 +39,7 @@ public class Card224_002 extends AbstractImperial {
         setVirtualSuffix(true);
     }
 
-    
+
     @Override
     protected List<Modifier> getGameTextAlwaysOnModifiers(SwccgGame game, PhysicalCard self) {
         List<Modifier> modifiers = new LinkedList<Modifier>();
