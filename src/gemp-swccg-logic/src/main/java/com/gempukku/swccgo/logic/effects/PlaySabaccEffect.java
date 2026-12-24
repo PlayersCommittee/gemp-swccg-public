@@ -798,8 +798,8 @@ public class PlaySabaccEffect extends AbstractSubActionEffect {
         /**
          * Cards among the variable sabacc cards that still need a value assigned.
          */
-        private static java.util.List<PhysicalCard> cardsStillNeedingSabaccValue(Collection<PhysicalCard> cardsWithVariableValue) {
-            java.util.List<PhysicalCard> unset = new java.util.ArrayList<PhysicalCard>();
+        private List<PhysicalCard> cardsStillNeedingSabaccValue(Collection<PhysicalCard> cardsWithVariableValue) {
+            List<PhysicalCard> unset = new ArrayList<PhysicalCard>();
             for (PhysicalCard card : cardsWithVariableValue) {
                 if (card.getSabaccValue() == -1) {
                     unset.add(card);

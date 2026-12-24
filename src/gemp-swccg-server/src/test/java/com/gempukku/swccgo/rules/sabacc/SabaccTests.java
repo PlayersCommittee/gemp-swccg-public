@@ -37,7 +37,6 @@ public class SabaccTests {
         );
     }
 
-    // https://github.com/PlayersCommittee/gemp-swccg-public/issues/58 — clone/wild values auto-continue once set
     @Test
     public void SabaccCloneCardTarget() {
         //verifies:
@@ -110,9 +109,6 @@ public class SabaccTests {
         assertTrue(scn.DSChoiceAvailable("no")); //Do you want to draw another sabacc card?
         scn.DSChoose("no");
 
-        // Before the clone value is set, play cannot continue past value assignment
-        // (no Done/reassign loop — unset clone/wild cards must be assigned first).
-
         assertEquals(7,scn.GetDSSabaccTotal()); //5 + 3 + -1 clone
 
         assertTrue(scn.DSHasCardChoiceAvailable(ds_clone));
@@ -123,8 +119,6 @@ public class SabaccTests {
 
         assertEquals(11,scn.GetDSSabaccTotal()); //5 + 3 + cloned 3
         assertEquals(8,scn.GetLSSabaccTotal()); //5 + 3
-        // After the last unset clone/wild value is assigned, sabacc continues automatically
-        // (no mandatory Done click; prevents bot infinite reassignment).
 
         scn.DSPass(); //SABACC_TOTAL_CALCULATED - Optional responses
         scn.LSPass();
