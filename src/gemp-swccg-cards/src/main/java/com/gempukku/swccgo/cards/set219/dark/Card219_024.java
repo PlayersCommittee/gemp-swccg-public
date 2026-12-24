@@ -143,7 +143,7 @@ public class Card219_024 extends AbstractUsedInterrupt {
                     }
             );
             actions.add(action);
-        }        
+        }
         return actions;
     }
 }
