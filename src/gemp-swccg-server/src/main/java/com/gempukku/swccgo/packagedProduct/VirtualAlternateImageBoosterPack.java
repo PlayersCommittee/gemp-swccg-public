@@ -199,7 +199,7 @@ public class VirtualAlternateImageBoosterPack extends BasePackagedCardProduct {
                 possibleCards.add("204_46^"); //Zam Wesell (Semi Border Break)
                 break;
             case 7:
-                possibleCards.add("224_9^"); //Balanced Attack & Darklighter Spin (Animated AI)    
+                possibleCards.add("224_9^"); //Balanced Attack & Darklighter Spin (Animated AI)
                 possibleCards.add("200_109^"); //Coarse And Rough And Irritating (AI)
                 possibleCards.add("214_3^"); //Darksaber (AI)
                 possibleCards.add("214_18^"); //Din Djarin (AI)

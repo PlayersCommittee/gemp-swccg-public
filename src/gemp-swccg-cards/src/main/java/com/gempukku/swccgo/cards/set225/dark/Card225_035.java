@@ -62,7 +62,7 @@ public class Card225_035 extends AbstractFirstOrder {
         // Check condition(s)
         if (TriggerConditions.forceDrainInitiatedBy(game, effectResult, playerId, Filters.here(self))
                 && GameConditions.hasLostPile(game, opponent)) {
-            
+
             OptionalGameTextTriggerAction action = new OptionalGameTextTriggerAction(self, playerId, gameTextSourceCardId, gameTextActionId);
 
             action.setText("Place opponent's card out of play.");
