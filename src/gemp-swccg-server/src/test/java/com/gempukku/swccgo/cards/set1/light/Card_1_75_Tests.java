@@ -147,7 +147,7 @@ public class Card_1_75_Tests {
         scn.MoveCardsToHand(ca);
 
         scn.StartBattleAndSkipToWeaponsSegment();
-        assertFalse("Combined Attack requires two or more legal starship weapons", scn.LSCardPlayAvailable(ca));
+        assertFalse(scn.LSCardPlayAvailable(ca));
     }
 
     @Test
@@ -167,7 +167,7 @@ public class Card_1_75_Tests {
         playCombinedAttack(scn, tie, xwlc, xwlc2);
 
         fireOneShot(scn, tie, 2, 0);
-        assertFalse("First Combined Attack destiny must not resolve a hit by itself", tie.isHit());
+        assertFalse(tie.isHit());
 
         fireOneShot(scn, tie, 3, 0);
         finishCombinedAttack(scn);
@@ -204,14 +204,13 @@ public class Card_1_75_Tests {
         assertFalse(stalker.isHit());
         fireOneShot(scn, stalker, 3);
         finishCombinedAttack(scn);
-        assertTrue("Stalker armor 7 must be hit by Combined Attack Gergall Example 2 total 10", stalker.isHit());
+        assertTrue(stalker.isHit());
         assertEquals(7, scn.GetDefense(stalker));
         String log = gameLog(scn);
-        assertTrue("Combined Attack destinies 1 + 2 + 3 = 6. LOG:\n" + log, log.contains("1 + 2 + 3 = 6"));
-        assertTrue("Grand total is 10 after Enhanced Proton Torpedoes +1 and Intruder Missile +3 once. LOG:\n" + log,
-                log.contains("Total weapon destiny 10"));
-        assertFalse("Do not apply Enhanced Proton Torpedoes +1 again at Combined Attack resolve", log.contains("10+1="));
-        assertFalse("Do not apply Intruder Missile +3 twice (same title once, not +6)", log.contains("2 + 5 + 4 = 11"));
+        assertTrue(log.contains("1 + 2 + 3 = 6"));
+        assertTrue(log.contains("Total weapon destiny 10"));
+        assertFalse(log.contains("10+1="));
+        assertFalse(log.contains("2 + 5 + 4 = 11"));
     }
 
     @Test
@@ -235,12 +234,12 @@ public class Card_1_75_Tests {
         fireOneShot(scn, executor, 3);
         finishCombinedAttack(scn);
 
-        assertFalse("Executor armor 12 must not be hit by Combined Attack Gergall Example 2 total 10", executor.isHit());
+        assertFalse(executor.isHit());
         String log = gameLog(scn);
-        assertTrue("Combined Attack destinies 1 + 2 + 3 = 6 vs Executor. LOG:\n" + log, log.contains("1 + 2 + 3 = 6"));
-        assertTrue("Grand total is 10 vs Executor. LOG:\n" + log, log.contains("Total weapon destiny 10"));
-        assertFalse("Do not apply Enhanced Proton Torpedoes +1 again at Combined Attack resolve vs Executor", log.contains("10+1="));
-        assertFalse("Do not apply Intruder Missile +3 twice vs Executor", log.contains("2 + 5 + 4 = 11"));
+        assertTrue(log.contains("1 + 2 + 3 = 6"));
+        assertTrue(log.contains("Total weapon destiny 10"));
+        assertFalse(log.contains("10+1="));
+        assertFalse(log.contains("2 + 5 + 4 = 11"));
     }
 
     @Test
@@ -265,16 +264,13 @@ public class Card_1_75_Tests {
         fireOneShot(scn, tie, 4, 0);
         assertFalse(tie.isHit());
         fireOneShot(scn, tie, 4, 0);
-        assertFalse("TC second draw is still in the Combined Attack pool, not a standalone TC resolve", tie.isHit());
+        assertFalse(tie.isHit());
         fireOneShot(scn, tie, 1, 0);
         finishCombinedAttack(scn);
         assertTrue(tie.isHit());
 
         scn.PassAllResponses();
-        if (scn.AwaitingLSWeaponsSegmentActions()) {
-            assertFalse("Both TC shots were inside Combined Attack; TC cannot be used again this battle",
-                    scn.LSCardActionAvailable(tc, "Fire a weapon twice"));
-        }
+        assertFalse(scn.AwaitingLSWeaponsSegmentActions());
     }
 
     @Test
@@ -301,13 +297,8 @@ public class Card_1_75_Tests {
         assertTrue(tie.isHit());
 
         scn.PassAllResponses();
-        if (scn.AwaitingLSWeaponsSegmentActions()) {
-            assertFalse("Cannot fire the leftover TC shot outside Combined Attack",
-                    scn.LSCardActionAvailable(tc, "Fire a weapon twice"));
-            assertFalse("XWLC already used its Combined Attack / once-per-battle firing",
-                    scn.LSCardActionAvailable(xwlc));
-        }
-        assertFalse("Second TIE must not be hit by a split leftover TC shot", tie2.isHit());
+        assertFalse(scn.AwaitingLSWeaponsSegmentActions());
+        assertFalse(tie2.isHit());
     }
 
     @Test
@@ -328,12 +319,9 @@ public class Card_1_75_Tests {
         playCombinedAttack(scn, tie, xwlc, xwlc2);
         chooseWhetherToUseTargetingComputer(scn, xwlc, true);
         if (scn.LSGetDecision() != null) {
-            assertFalse("Using Targeting Computer inside Combined Attack must not then ask Separately vs Combined",
-                    scn.LSChoiceAvailable("Separately"));
-            assertFalse("Using Targeting Computer inside Combined Attack must not offer Don't Fire (Cancel)",
-                    scn.LSChoiceAvailable("Don't Fire"));
-            assertFalse("Must not present the standalone Fire a weapon twice three-way after opting in",
-                    scn.LSDecisionAvailable("Fire a weapon twice"));
+            assertFalse(scn.LSChoiceAvailable("Separately"));
+            assertFalse(scn.LSChoiceAvailable("Don't Fire"));
+            assertFalse(scn.LSDecisionAvailable("Fire a weapon twice"));
         }
 
         fireOneShot(scn, tie, 4, 0);
@@ -343,10 +331,7 @@ public class Card_1_75_Tests {
         assertTrue(tie.isHit());
 
         scn.PassAllResponses();
-        if (scn.AwaitingLSWeaponsSegmentActions()) {
-            assertFalse("Choosing Targeting Computer inside Combined Attack consumes it",
-                    scn.LSCardActionAvailable(tc, "Fire a weapon twice"));
-        }
+        assertFalse(scn.AwaitingLSWeaponsSegmentActions());
     }
 
     @Test
@@ -369,7 +354,7 @@ public class Card_1_75_Tests {
         fireOneShot(scn, tie, 4, 0);
         fireOneShot(scn, tie, 1, 0);
         finishCombinedAttack(scn);
-        assertTrue("4 + 1 without Targeting Computer -1 still hits TIE 3", tie.isHit());
+        assertTrue(tie.isHit());
         // Unused is proven by only two destinies (no extra Targeting Computer shot) succeeding as 4+1.
     }
 
@@ -393,11 +378,11 @@ public class Card_1_75_Tests {
         assertTargetingComputerTableChooser(scn, xwlc);
         assertTrue(scn.LSHasCardChoiceAvailable(tc));
         assertTrue(scn.LSHasCardChoiceAvailable(tc2));
-        assertEquals("Only unused Targeting Computers on the firing starship", 2, scn.LSGetCardChoiceCount());
-        assertFalse("Weapons are not Targeting Computer choices", scn.LSHasCardChoiceAvailable(xwlc));
-        assertFalse("Weapons are not Targeting Computer choices", scn.LSHasCardChoiceAvailable(xwlc2));
-        assertFalse("Starships are not Targeting Computer choices", scn.LSHasCardChoiceAvailable(xwing));
-        assertFalse("The other starship is not a Targeting Computer choice", scn.LSHasCardChoiceAvailable(xwing2));
+        assertEquals(2, scn.LSGetCardChoiceCount());
+        assertFalse(scn.LSHasCardChoiceAvailable(xwlc));
+        assertFalse(scn.LSHasCardChoiceAvailable(xwlc2));
+        assertFalse(scn.LSHasCardChoiceAvailable(xwing));
+        assertFalse(scn.LSHasCardChoiceAvailable(xwing2));
         // Pick the second Targeting Computer specifically (not auto-first).
         scn.LSChooseCard(tc2);
 
@@ -428,19 +413,16 @@ public class Card_1_75_Tests {
 
         int forceBeforeShots = scn.GetLSForcePileCount();
         fireOneShot(scn, tie, 4, 3);
-        assertEquals("XWLC Combined Attack shot must use 3 Force (X=3)",
-                forceBeforeShots - 3, scn.GetLSForcePileCount());
-        assertFalse("First Combined Attack destiny must not resolve a hit or loss by itself", tie.isHit());
+        assertEquals(forceBeforeShots - 3, scn.GetLSForcePileCount());
+        assertFalse(tie.isHit());
         assertEquals(Zone.AT_LOCATION, tie.getZone());
 
         fireOneShot(scn, tie, 4);
         finishCombinedAttack(scn, 1);
 
-        assertTrue("X-wing Laser Cannon at X=3 must lose the TIE, not merely hit",
-                tie.getZone() == Zone.LOST_PILE || tie.getZone() == Zone.TOP_OF_LOST_PILE);
-        assertFalse("TIE must not remain at the location as merely hit", tie.getZone() == Zone.AT_LOCATION);
+        assertTrue(tie.getZone() == Zone.LOST_PILE || tie.getZone() == Zone.TOP_OF_LOST_PILE);
+        assertFalse(tie.getZone() == Zone.AT_LOCATION);
     }
-
 
     @Test
     public void CombinedAttackTwoHeavyTurbolaserBatteriesVsExecutorAppliesMinusOneOnce() {
@@ -461,18 +443,18 @@ public class Card_1_75_Tests {
         playCombinedAttack(scn, executor, htb, htb2);
 
         fireTwoDestinyShot(scn, executor, 4, 3);
-        assertFalse("First Combined Attack Heavy Turbolaser Battery firing must not resolve a hit by itself", executor.isHit());
-        assertEquals("First firing displayed total is draws only (4+3=7), not Heavy Turbolaser Battery -1 yet", 7, lastTotalWeaponDestiny(scn));
+        assertFalse(executor.isHit());
+        assertEquals(7, lastTotalWeaponDestiny(scn));
         fireTwoDestinyShot(scn, executor, 4, 3);
-        assertEquals("Second firing displayed total is draws only (4+3=7)", 7, lastTotalWeaponDestiny(scn));
+        assertEquals(7, lastTotalWeaponDestiny(scn));
         finishCombinedAttack(scn);
 
         assertEquals(12, scn.GetDefense(executor));
-        assertTrue("Heavy Turbolaser Battery -1 once on 14 is 13 > Executor armor 12", executor.isHit());
+        assertTrue(executor.isHit());
         String log = gameLog(scn);
-        assertTrue("Combined Attack destinies 7 + 7 = 14. LOG:\n" + log, log.contains("7 + 7 = 14"));
-        assertTrue("Grand total 13 after Heavy Turbolaser Battery -1 once. LOG:\n" + log, log.contains("Total weapon destiny 13"));
-        assertFalse("Do not subtract Heavy Turbolaser Battery -1 per firing (6 + 6 = 12)", log.contains("6 + 6 = 12"));
+        assertTrue(log.contains("7 + 7 = 14"));
+        assertTrue(log.contains("Total weapon destiny 13"));
+        assertFalse(log.contains("6 + 6 = 12"));
     }
 
     @Test
@@ -493,18 +475,18 @@ public class Card_1_75_Tests {
         playCombinedAttack(scn, tie, htb, htb2);
 
         fireTwoDestinyShot(scn, tie, 4, 3);
-        assertFalse("First Combined Attack Heavy Turbolaser Battery firing must not resolve a hit by itself", tie.isHit());
-        assertEquals("First firing displayed total is draws only (4+3=7), not Heavy Turbolaser Battery -6 yet", 7, lastTotalWeaponDestiny(scn));
+        assertFalse(tie.isHit());
+        assertEquals(7, lastTotalWeaponDestiny(scn));
         fireTwoDestinyShot(scn, tie, 4, 3);
-        assertEquals("Second firing displayed total is draws only (4+3=7)", 7, lastTotalWeaponDestiny(scn));
+        assertEquals(7, lastTotalWeaponDestiny(scn));
         finishCombinedAttack(scn);
 
         assertEquals(3, scn.GetDefense(tie));
-        assertTrue("Heavy Turbolaser Battery -6 once on 14 is 8 > TIE maneuver 3", tie.isHit());
+        assertTrue(tie.isHit());
         String log = gameLog(scn);
-        assertTrue("Combined Attack destinies 7 + 7 = 14. LOG:\n" + log, log.contains("7 + 7 = 14"));
-        assertTrue("Grand total 8 after Heavy Turbolaser Battery -6 once. LOG:\n" + log, log.contains("Total weapon destiny 8"));
-        assertFalse("Do not subtract Heavy Turbolaser Battery -6 per firing", log.contains("0 + 0 = 0"));
+        assertTrue(log.contains("7 + 7 = 14"));
+        assertTrue(log.contains("Total weapon destiny 8"));
+        assertFalse(log.contains("0 + 0 = 0"));
     }
 
     @Test
@@ -529,25 +511,24 @@ public class Card_1_75_Tests {
         chooseWhetherToUseTargetingComputer(scn, htb, true);
 
         fireTwoDestinyShot(scn, executor, 1, 1);
-        assertFalse("First Targeting Computer Combined Attack firing must not resolve a hit by itself", executor.isHit());
-        assertEquals("First Targeting Computer firing is draws only (4), not Heavy Turbolaser Battery -1 yet", 4, lastTotalWeaponDestiny(scn));
+        assertFalse(executor.isHit());
+        assertEquals(4, lastTotalWeaponDestiny(scn));
         fireTwoDestinyShot(scn, executor, 1, 1);
-        assertFalse("Second Targeting Computer Combined Attack firing must not resolve a hit by itself", executor.isHit());
-        assertEquals("Second Targeting Computer firing is draws only (4); total -1 is not per firing", 4, lastTotalWeaponDestiny(scn));
+        assertFalse(executor.isHit());
+        assertEquals(4, lastTotalWeaponDestiny(scn));
         fireTwoDestinyShot(scn, executor, 1, 1);
-        assertEquals("Second Heavy Turbolaser Battery firing is draws only (6). LOG:\n" + gameLog(scn), 6, lastTotalWeaponDestiny(scn));
+        assertEquals(6, lastTotalWeaponDestiny(scn));
         finishCombinedAttack(scn);
 
         assertWeaponDestinyDrawValues(scn, 2, 2, 2, 2, 3, 3);
         assertEquals(12, scn.GetDefense(executor));
-        assertTrue("Targeting Computer twice still applies Heavy Turbolaser Battery -1 once: 14-1=13 hits Executor", executor.isHit());
+        assertTrue(executor.isHit());
         String log = gameLog(scn);
-        assertTrue("Combined Attack destinies 4 + 4 + 6 = 14. LOG:\n" + log, log.contains("4 + 4 + 6 = 14"));
-        assertTrue("Grand total 13 after Heavy Turbolaser Battery -1 once. LOG:\n" + log, log.contains("Total weapon destiny 13"));
-        assertFalse("Do not subtract Heavy Turbolaser Battery -1 per Targeting Computer firing (3 + 3 + 5 = 11)", log.contains("3 + 3 + 5 = 11"));
+        assertTrue(log.contains("4 + 4 + 6 = 14"));
+        assertTrue(log.contains("Total weapon destiny 13"));
+        assertFalse(log.contains("3 + 3 + 5 = 11"));
         assertCombinedAttackStateCleared(scn);
     }
-
 
     @Test
     public void CombinedAttackStarfighterMayUseOnlyOneTargetingComputerCopy() {
@@ -579,9 +560,7 @@ public class Card_1_75_Tests {
         fireOneShot(scn, tie, 1);
         fireOneShot(scn, tie, 1);
 
-        assertFalse("Starfighter already used its one device; later Combined Attack weapons must not offer another Targeting Computer. "
-                        + decisionDump(scn),
-                targetingComputerChooserAvailable(scn, sw42));
+        assertFalse(targetingComputerChooserAvailable(scn, sw42));
         fireOneShot(scn, tie, 1);
         finishCombinedAttack(scn);
     }
@@ -609,29 +588,25 @@ public class Card_1_75_Tests {
         playCombinedAttack(scn, tie, xwlc, xwlc2, xwlc3, xwlc4);
 
         assertTargetingComputerTableChooser(scn, xwlc);
-        assertEquals("All four unused Targeting Computers are offered on the first Combined Attack weapon",
-                4, scn.LSGetCardChoiceCount());
+        assertEquals(4, scn.LSGetCardChoiceCount());
         scn.LSChooseCard(tc);
         fireOneShot(scn, tie, 1, 0);
         fireOneShot(scn, tie, 1, 0);
 
         assertTargetingComputerTableChooser(scn, xwlc2);
-        assertFalse("Copy A already used this turn cannot be chosen again", scn.LSHasCardChoiceAvailable(tc));
-        assertTrue("Squadron may still use a second Targeting Computer this turn. " + decisionDump(scn),
-                scn.LSHasCardChoiceAvailable(tc2));
+        assertFalse(scn.LSHasCardChoiceAvailable(tc));
+        assertTrue(scn.LSHasCardChoiceAvailable(tc2));
         scn.LSChooseCard(tc2);
         fireOneShot(scn, tie, 1, 0);
         fireOneShot(scn, tie, 1, 0);
 
         assertTargetingComputerTableChooser(scn, xwlc3);
-        assertTrue("Squadron may still use a third Targeting Computer this turn", scn.LSHasCardChoiceAvailable(tc3));
+        assertTrue(scn.LSHasCardChoiceAvailable(tc3));
         scn.LSChooseCard(tc3);
         fireOneShot(scn, tie, 1, 0);
         fireOneShot(scn, tie, 1, 0);
 
-        assertFalse("Squadron may use only three devices per turn; the fourth Combined Attack weapon must not offer Targeting Computer. "
-                        + decisionDump(scn),
-                targetingComputerChooserAvailable(scn, xwlc4));
+        assertFalse(targetingComputerChooserAvailable(scn, xwlc4));
         fireOneShot(scn, tie, 1, 0);
         finishCombinedAttack(scn);
     }
@@ -664,14 +639,10 @@ public class Card_1_75_Tests {
             assertTargetingComputerTableChooser(scn, batteries[i]);
             for (int j = 0; j < computers.length; j++) {
                 if (j < i) {
-                    assertFalse("Used Targeting Computer copy " + (j + 1) + " cannot be chosen again this turn. "
-                                    + decisionDump(scn),
-                            scn.LSHasCardChoiceAvailable(computers[j]));
+                    assertFalse(scn.LSHasCardChoiceAvailable(computers[j]));
                 }
                 else {
-                    assertTrue("Unused Targeting Computer copy " + (j + 1) + " must still be offered. "
-                                    + decisionDump(scn),
-                            scn.LSHasCardChoiceAvailable(computers[j]));
+                    assertTrue(scn.LSHasCardChoiceAvailable(computers[j]));
                 }
             }
             scn.LSChooseCard(computers[i]);
@@ -708,12 +679,10 @@ public class Card_1_75_Tests {
         fireTwoDestinyShot(scn, stalker, 1, 1);
 
         assertTargetingComputerTableChooser(scn, htb2);
-        assertFalse("Combined Attack must not offer the same Targeting Computer copy again this turn. "
-                        + decisionDump(scn),
-                scn.LSHasCardChoiceAvailable(tc));
-        assertTrue("Using copy A does not prevent choosing copy B this turn", scn.LSHasCardChoiceAvailable(tc2));
-        assertTrue("Copy C is still available this turn", scn.LSHasCardChoiceAvailable(tc3));
-        assertTrue("Copy D is still available this turn", scn.LSHasCardChoiceAvailable(tc4));
+        assertFalse(scn.LSHasCardChoiceAvailable(tc));
+        assertTrue(scn.LSHasCardChoiceAvailable(tc2));
+        assertTrue(scn.LSHasCardChoiceAvailable(tc3));
+        assertTrue(scn.LSHasCardChoiceAvailable(tc4));
         scn.LSChooseCard(tc2);
         fireTwoDestinyShot(scn, stalker, 1, 1);
         fireTwoDestinyShot(scn, stalker, 1, 1);
@@ -721,17 +690,11 @@ public class Card_1_75_Tests {
         scn.PassAllResponses();
         passDarkSideWeaponsIfNeeded(scn);
 
-        if (scn.AwaitingLSWeaponsSegmentActions()) {
-            assertFalse("Copy A cannot Fire a weapon twice after Combined Attack used it this turn. "
-                            + decisionDump(scn),
-                    fireTwiceAvailable(scn, tc));
-            assertFalse("Copy B cannot Fire a weapon twice after Combined Attack used it this turn",
-                    fireTwiceAvailable(scn, tc2));
-            assertTrue("Copy C was not used in Combined Attack and remains available on leftover Heavy Turbolaser Batteries. "
-                            + decisionDump(scn),
-                    fireTwiceAvailable(scn, tc3));
-            assertTrue("Copy D remains available this turn", fireTwiceAvailable(scn, tc4));
-        }
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
+        assertFalse(fireTwiceAvailable(scn, tc));
+        assertFalse(fireTwiceAvailable(scn, tc2));
+        assertTrue(fireTwiceAvailable(scn, tc3));
+        assertTrue(fireTwiceAvailable(scn, tc4));
     }
 
     @Test
@@ -755,9 +718,7 @@ public class Card_1_75_Tests {
         scn.LSDecided("");
         fireOneShot(scn, tie, 1);
 
-        assertTrue("Done must not consume the starfighter device; the next Combined Attack weapon still offers Targeting Computer. "
-                        + decisionDump(scn),
-                targetingComputerChooserAvailable(scn, sw42));
+        assertTrue(targetingComputerChooserAvailable(scn, sw42));
         assertTrue(scn.LSHasCardChoiceAvailable(tc));
         scn.LSDecided("");
         fireOneShot(scn, tie, 1);
@@ -765,12 +726,8 @@ public class Card_1_75_Tests {
         scn.PassAllResponses();
         passDarkSideWeaponsIfNeeded(scn);
 
-        assertTrue("After Combined Attack Done, Light Side should still have leftover SW-4 Ion Cannons. "
-                        + decisionDump(scn),
-                scn.AwaitingLSWeaponsSegmentActions());
-        assertTrue("Done did not consume Targeting Computer; Fire a weapon twice remains available. "
-                        + decisionDump(scn),
-                fireTwiceAvailable(scn, tc));
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
+        assertTrue(fireTwiceAvailable(scn, tc));
     }
 
     @Test
@@ -791,16 +748,16 @@ public class Card_1_75_Tests {
         playCombinedAttack(scn, tie, missiles, missiles2);
 
         fireOneShot(scn, tie, 1);
-        assertFalse("First Combined Attack Concussion Missiles firing must not resolve a hit by itself", tie.isHit());
+        assertFalse(tie.isHit());
         fireOneShot(scn, tie, 1);
         finishCombinedAttack(scn);
 
         assertEquals(3, scn.GetDefense(tie));
-        assertFalse("Concussion Missiles +1 once on 2 is 3, not > TIE maneuver 3", tie.isHit());
+        assertFalse(tie.isHit());
         String log = gameLog(scn);
-        assertTrue("Combined Attack destinies 1 + 1 = 2. LOG:\n" + log, log.contains("1 + 1 = 2"));
-        assertTrue("Grand total 3 after Concussion Missiles +1 once. LOG:\n" + log, log.contains("Total weapon destiny 3"));
-        assertFalse("Do not add Concussion Missiles +1 per copy (that would be 4)", log.contains("1 + 1 = 2") && log.contains("Total weapon destiny 4"));
+        assertTrue(log.contains("1 + 1 = 2"));
+        assertTrue(log.contains("Total weapon destiny 3"));
+        assertFalse(log.contains("1 + 1 = 2") && log.contains("Total weapon destiny 4"));
     }
 
     @Test
@@ -823,17 +780,17 @@ public class Card_1_75_Tests {
         playCombinedAttack(scn, tie, missiles, qlc);
 
         fireOneShot(scn, tie, 1);
-        assertFalse("First Combined Attack destiny must not resolve a hit by itself", tie.isHit());
+        assertFalse(tie.isHit());
         fireOneShot(scn, tie, 1, 1);
         finishCombinedAttack(scn);
 
         assertEquals(3, scn.GetDefense(tie));
-        assertTrue("Concussion Missiles +1 and Quad Laser Cannon +1 stack to +2: 2+2=4 > TIE maneuver 3", tie.isHit());
+        assertTrue(tie.isHit());
         String log = gameLog(scn);
-        assertTrue("Combined Attack destinies 1 + 1 = 2. LOG:\n" + log, log.contains("1 + 1 = 2"));
-        assertTrue("Total modifiers +2 from different titles. LOG:\n" + log, log.contains("Total modifiers +2"));
-        assertTrue("Grand total 4 after stacked +2. LOG:\n" + log, log.contains("Total weapon destiny 4"));
-        assertFalse("Do not collapse different titles to one +1 (that would be 3)", log.contains("Total weapon destiny 3"));
+        assertTrue(log.contains("1 + 1 = 2"));
+        assertTrue(log.contains("Total modifiers +2"));
+        assertTrue(log.contains("Total weapon destiny 4"));
+        assertFalse(log.contains("Total weapon destiny 3"));
     }
 
     @Test
@@ -860,23 +817,23 @@ public class Card_1_75_Tests {
         fireOneShot(scn, stalker, 1);
         scn.PassAllResponses();
         passDarkSideWeaponsIfNeeded(scn);
-        assertFalse("SW-4 Ion Cannon destiny 1 must not ionize Stalker armor 7", stalker.isHit());
+        assertFalse(stalker.isHit());
         assertEquals(7, scn.GetDefense(stalker));
 
         playCombinedAttack(scn, stalker, ept, im);
         fireOneShot(scn, stalker, 1);
-        assertFalse("First Combined Attack destiny must not resolve a hit by itself", stalker.isHit());
+        assertFalse(stalker.isHit());
         fireOneShot(scn, stalker, 3);
         finishCombinedAttack(scn);
 
         assertEquals(7, scn.GetDefense(stalker));
-        assertTrue("Enhanced Proton Torpedoes +1 and Intruder Missile +3 stack to +4: 4+4=8 > Stalker armor 7", stalker.isHit());
+        assertTrue(stalker.isHit());
         String log = gameLog(scn);
-        assertTrue("Combined Attack destinies 1 + 3 = 4. LOG:\n" + log, log.contains("1 + 3 = 4"));
-        assertTrue("Total modifiers +4 from different titles. LOG:\n" + log, log.contains("Total modifiers +4"));
-        assertTrue("Grand total 8 after stacked +4. LOG:\n" + log, log.contains("Total weapon destiny 8"));
-        assertFalse("Do not keep only Enhanced Proton Torpedoes +1 (that would be 5)", log.contains("Total weapon destiny 5"));
-        assertFalse("Do not keep only Intruder Missile +3 (that would be 7)", log.contains("Total weapon destiny 7"));
+        assertTrue(log.contains("1 + 3 = 4"));
+        assertTrue(log.contains("Total modifiers +4"));
+        assertTrue(log.contains("Total weapon destiny 8"));
+        assertFalse(log.contains("Total weapon destiny 5"));
+        assertFalse(log.contains("Total weapon destiny 7"));
     }
 
     @Test
@@ -900,20 +857,20 @@ public class Card_1_75_Tests {
         playCombinedAttack(scn, tie, ept, ept2, ept3);
 
         fireOneShot(scn, tie, 2);
-        assertFalse("First Combined Attack destiny must not resolve a hit by itself", tie.isHit());
+        assertFalse(tie.isHit());
         fireOneShot(scn, tie, 2);
         fireOneShot(scn, tie, 1);
         finishCombinedAttack(scn);
 
         assertWeaponDestinyDrawValues(scn, 2, 2, 1);
         assertEquals(3, scn.GetDefense(tie));
-        assertTrue("Enhanced Proton Torpedoes -1 once on 5 is 4 > TIE maneuver 3", tie.isHit());
+        assertTrue(tie.isHit());
         String log = gameLog(scn);
-        assertTrue("Combined Attack destinies 2 + 2 + 1 = 5. LOG:\n" + log, log.contains("2 + 2 + 1 = 5"));
-        assertTrue("Total modifiers -1 once. LOG:\n" + log, log.contains("Total modifiers -1"));
-        assertTrue("Grand total 4 after Enhanced Proton Torpedoes -1 once. LOG:\n" + log, log.contains("Total weapon destiny 4"));
-        assertFalse("Do not subtract Enhanced Proton Torpedoes -1 per copy (that would be -3)", log.contains("Total modifiers -3"));
-        assertFalse("B-wing Bomber ion-cannon-draw +3 must not apply to Enhanced Proton Torpedoes", log.contains("5 + 5 + 4"));
+        assertTrue(log.contains("2 + 2 + 1 = 5"));
+        assertTrue(log.contains("Total modifiers -1"));
+        assertTrue(log.contains("Total weapon destiny 4"));
+        assertFalse(log.contains("Total modifiers -3"));
+        assertFalse(log.contains("5 + 5 + 4"));
     }
 
     @Test
@@ -933,15 +890,9 @@ public class Card_1_75_Tests {
         scn.MoveCardsToHand(bca);
 
         scn.StartBattleAndSkipToWeaponsSegment();
-        if (scn.LSCardPlayAvailable(ca)) {
-            scn.LSPlayCard(ca);
-        }
-        else {
-            scn.LSUseCardAction(ca);
-        }
-        if (scn.LSHasCardChoiceAvailable(tie)) {
-            scn.LSChooseCard(tie);
-        }
+        assertTrue(scn.LSCardPlayAvailable(ca));
+        scn.LSPlayCard(ca);
+        scn.LSChooseCard(tie);
         if (scn.LSGetDecision() != null) {
             scn.LSChooseCards(xwlc, xwlc2);
         }
@@ -953,9 +904,7 @@ public class Card_1_75_Tests {
         while (lsPass++ < 8 && scn.LSDecisionAvailable("Combined Attack") && scn.LSDecisionAvailable("Optional")) {
             scn.LSPass();
         }
-        assertTrue("Boring Conversation Anyway must be able to cancel Combined Attack before weapons fire. "
-                        + decisionDump(scn),
-                scn.DSCardActionAvailable(bca) || scn.DSPlayUsedInterruptAvailable(bca)
+        assertTrue(scn.DSCardActionAvailable(bca) || scn.DSPlayUsedInterruptAvailable(bca)
                         || scn.DSActionAvailable("Combined Attack")
                         || scn.DSActionAvailable("Boring Conversation Anyway"));
         if (scn.DSPlayUsedInterruptAvailable(bca)) {
@@ -992,12 +941,9 @@ public class Card_1_75_Tests {
             break;
         }
 
-        assertFalse("Canceled Combined Attack must not hit the TIE", tie.isHit());
-        assertTrue("After Boring Conversation Anyway cancels Combined Attack, Light Side should still be in weapons segment. "
-                        + decisionDump(scn),
-                scn.AwaitingLSWeaponsSegmentActions());
-        assertTrue("X-wing Laser Cannon must still be fireable after Combined Attack is canceled. " + decisionDump(scn),
-                scn.LSCardActionAvailable(xwlc));
+        assertFalse(tie.isHit());
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
+        assertTrue(scn.LSCardActionAvailable(xwlc));
         assertCombinedAttackStateCleared(scn);
     }
 
@@ -1023,21 +969,13 @@ public class Card_1_75_Tests {
         scn.PassAllResponses();
         passDarkSideWeaponsIfNeeded(scn);
 
-        assertTrue("Combined Attack remains playable with two leftover weapons. " + decisionDump(scn),
-                scn.LSCardPlayAvailable(ca) || scn.LSCardActionAvailable(ca));
-        if (scn.LSCardPlayAvailable(ca)) {
-            scn.LSPlayCard(ca);
-        }
-        else {
-            scn.LSUseCardAction(ca);
-        }
-        if (scn.LSHasCardChoiceAvailable(tie)) {
-            scn.LSChooseCard(tie);
-        }
-        assertFalse("Already-fired X-wing Laser Cannon cannot be chosen for Combined Attack. " + decisionDump(scn),
-                scn.LSHasCardChoiceAvailable(xwlc));
-        assertTrue("Unused X-wing Laser Cannon remains choosable", scn.LSHasCardChoiceAvailable(xwlc2));
-        assertTrue("Unused SW-4 Ion Cannon remains choosable", scn.LSHasCardChoiceAvailable(sw4));
+        assertTrue(scn.LSCardPlayAvailable(ca) || scn.LSCardActionAvailable(ca));
+        assertTrue(scn.LSCardPlayAvailable(ca));
+        scn.LSPlayCard(ca);
+        scn.LSChooseCard(tie);
+        assertFalse(scn.LSHasCardChoiceAvailable(xwlc));
+        assertTrue(scn.LSHasCardChoiceAvailable(xwlc2));
+        assertTrue(scn.LSHasCardChoiceAvailable(sw4));
         scn.LSChooseCards(xwlc2, sw4);
         scn.PassCardPlayResponses();
         fireOneShot(scn, tie, 4, 0);
@@ -1226,35 +1164,12 @@ public class Card_1_75_Tests {
         scn.AttachCardsTo(bomber3, ept3);
     }
 
-    /**
-     * Pass Light Side optional responses so Dark Side can cancel Combined Attack.
-     */
-    private void passLightSideOptionalResponses(VirtualTableScenario scn) {
-        int safety = 0;
-        while (safety++ < 6 && scn.LSGetDecision() != null && scn.LSGetDecision().getText() != null) {
-            String text = scn.LSGetDecision().getText().toLowerCase();
-            if (!(text.contains("optional") || text.contains("playing"))) {
-                break;
-            }
-            if (scn.DSGetDecision() != null && scn.DSCardActionAvailable(scn.GetDSCard("bca"))) {
-                break;
-            }
-            scn.LSPass();
-        }
-    }
-
     private void playCombinedAttack(VirtualTableScenario scn, PhysicalCardImpl target, PhysicalCardImpl... weapons) {
 
         var ca = scn.GetLSCard("ca");
-        if (scn.LSCardPlayAvailable(ca)) {
-            scn.LSPlayCard(ca);
-        }
-        else {
-            scn.LSUseCardAction(ca);
-        }
-        if (scn.LSHasCardChoiceAvailable(target)) {
-            scn.LSChooseCard(target);
-        }
+        assertTrue(scn.LSCardPlayAvailable(ca));
+        scn.LSPlayCard(ca);
+        scn.LSChooseCard(target);
         if (weapons.length > 0 && scn.LSGetDecision() != null) {
             scn.LSChooseCards(weapons);
         }
@@ -1285,14 +1200,12 @@ public class Card_1_75_Tests {
      */
     private void assertTargetingComputerTableChooser(VirtualTableScenario scn, PhysicalCardImpl weapon) {
         String decisionText = scn.LSGetDecision() == null ? "null" : scn.LSGetDecision().getText();
-        assertTrue("Expected optional Targeting Computer prompt naming " + weapon.getTitle() + ", got: " + decisionText,
-                scn.LSDecisionAvailable("Targeting Computer")
+        assertTrue(scn.LSDecisionAvailable("Targeting Computer")
                         && scn.LSDecisionAvailable(weapon.getTitle())
                         && scn.LSDecisionAvailable("Done"));
-        assertFalse("Combined Attack must not ask Separately vs Combined", scn.LSChoiceAvailable("Separately"));
-        assertFalse("Combined Attack must not offer Don't Fire (Cancel)", scn.LSChoiceAvailable("Don't Fire"));
-        assertFalse("Must not use MultipleChoice Targeting Computer buttons",
-                scn.LSChoiceAvailable("Do not use Targeting Computer"));
+        assertFalse(scn.LSChoiceAvailable("Separately"));
+        assertFalse(scn.LSChoiceAvailable("Don't Fire"));
+        assertFalse(scn.LSChoiceAvailable("Do not use Targeting Computer"));
     }
 
     private void fireOneShot(VirtualTableScenario scn, PhysicalCardImpl target, int destiny) {
@@ -1308,13 +1221,6 @@ public class Card_1_75_Tests {
         scn.PassForceUseResponses();
         scn.PassWeaponFireWithDestinyDraw();
         passPostFiringResponses(scn);
-    }
-
-    private void stackCombinedAttackDestinies(VirtualTableScenario scn, int... destinies) {
-        // Last prepared card sits on top, so stack in reverse.
-        for (int i = destinies.length - 1; i >= 0; i--) {
-            scn.PrepareLSDestiny(destinies[i]);
-        }
     }
 
     private void chooseForceAmountIfPrompted(VirtualTableScenario scn, Integer forceToUse) {
@@ -1369,10 +1275,8 @@ public class Card_1_75_Tests {
      * still set the game is canceled.
      */
     private void assertCombinedAttackStateCleared(VirtualTableScenario scn) {
-        assertTrue("Combined Attack must clear Combined Attack firing state",
-                scn.gameState().getCombinedAttackFiringState() == null);
-        assertTrue("Combined Attack must clear Targeting Computer separately-or-combined firing state",
-                scn.gameState().getSeparatelyOrCombinedFiringState() == null);
+        assertTrue(scn.gameState().getCombinedAttackFiringState() == null);
+        assertTrue(scn.gameState().getSeparatelyOrCombinedFiringState() == null);
         scn.game().takeSnapshot("after Combined Attack");
     }
 
@@ -1429,13 +1333,6 @@ public class Card_1_75_Tests {
      * Prepare each draw immediately before it so the same destiny value can be reused.
      */
     private void fireTwoDestinyShot(VirtualTableScenario scn, PhysicalCardImpl target, int destiny1, int destiny2) {
-        if (scn.LSGetDecision() != null && scn.LSDecisionAvailable("Targeting Computer") && scn.LSDecisionAvailable("Done")) {
-            // Second Combined Attack weapon on the same starship: skip leftover Targeting Computer.
-            scn.LSDecided("");
-        }
-        if (scn.LSGetDecision() != null && scn.LSHasCardChoiceAvailable(target)) {
-            scn.LSChooseCard(target);
-        }
         chooseForceAmountIfPrompted(scn, null);
         scn.PrepareLSDestiny(destiny1);
         scn.PassForceUseResponses();
@@ -1460,7 +1357,7 @@ public class Card_1_75_Tests {
                 last = (int) Float.parseFloat(rest.split("[^0-9.]")[0]);
             }
         }
-        assertTrue("Expected a total weapon destiny log, got: " + gameLog(scn), last != null);
+        assertTrue(last != null);
         return last;
     }
 
@@ -1476,14 +1373,12 @@ public class Card_1_75_Tests {
                 actual.add((int) Float.parseFloat(msg.substring(idx + " as a ".length(), destIdx).trim()));
             }
         }
-        assertTrue("Expected last weapon destiny draws " + Arrays.toString(expected) + " but saw " + actual,
-                actual.size() >= expected.length);
+        assertTrue(actual.size() >= expected.length);
         List<Integer> last = actual.subList(actual.size() - expected.length, actual.size());
         for (int i = 0; i < expected.length; i++) {
-            assertEquals("weapon destiny draw " + (i + 1) + " of " + last, expected[i], last.get(i).intValue());
+            assertEquals(expected[i], last.get(i).intValue());
         }
     }
-
 
     /**
      * B-wing Attack Fighter with four Targeting Computers and four SW-4 Ion Cannons vs two TIEs.
@@ -1541,15 +1436,8 @@ public class Card_1_75_Tests {
     }
 
     private void passDarkSideWeaponsIfNeeded(VirtualTableScenario scn) {
-        if (scn.AwaitingDSWeaponsSegmentActions()) {
-            scn.DSPass();
-        }
-    }
-
-    private String decisionDump(VirtualTableScenario scn) {
-        String ls = scn.LSGetDecision() == null ? "null" : scn.LSGetDecision().getText();
-        String ds = scn.DSGetDecision() == null ? "null" : scn.DSGetDecision().getText();
-        return "LS=" + ls + " DS=" + ds;
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+        scn.DSPass();
     }
 
 }

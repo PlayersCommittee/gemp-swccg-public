@@ -124,7 +124,7 @@ public class Card_1_265_Tests {
         scn.MoveCardsToHand(pa);
 
         scn.DSStartBattleAndSkipToWeaponsSegment(site(scn));
-        assertFalse("Precise Attack requires two or more of your weapons that can fire at the target", scn.DSCardPlayAvailable(pa));
+        assertFalse(scn.DSCardPlayAvailable(pa));
     }
 
     @Test
@@ -144,11 +144,11 @@ public class Card_1_265_Tests {
         playPreciseAttack(scn, obi, rifle, rifle2);
 
         fireOneShot(scn, obi, 3);
-        assertFalse("First Precise Attack destiny must not resolve a hit by itself", obi.isHit());
+        assertFalse(obi.isHit());
 
         fireOneShot(scn, obi, 4);
         finishPreciseAttack(scn);
-        assertTrue("Obi-Wan Kenobi ability 6 must be hit by combined 8", obi.isHit());
+        assertTrue(obi.isHit());
         assertPreciseAttackStateCleared(scn);
     }
 
@@ -180,12 +180,12 @@ public class Card_1_265_Tests {
         finishPreciseAttack(scn);
 
         assertEquals(6, scn.GetDefense(obi));
-        assertTrue("Obi-Wan Kenobi ability 6 must be hit by Gergall Example 1 total 7", obi.isHit());
+        assertTrue(obi.isHit());
         String log = gameLog(scn);
-        assertTrue("Precise Attack destinies 1 + 2 + 3 = 6. LOG:\n" + log, log.contains("1 + 2 + 3 = 6"));
-        assertTrue("Grand total is 7 after Blaster Rifle +1 once. LOG:\n" + log, log.contains("Total weapon destiny 7"));
-        assertTrue("Log names Precise Attack, not Combined Attack. LOG:\n" + log, log.contains("Precise Attack destinies"));
-        assertFalse("Do not add Blaster Rifle +1 per copy (that would be 9)", log.contains("Total weapon destiny 9"));
+        assertTrue(log.contains("1 + 2 + 3 = 6"));
+        assertTrue(log.contains("Total weapon destiny 7"));
+        assertTrue(log.contains("Precise Attack destinies"));
+        assertFalse(log.contains("Total weapon destiny 9"));
         assertPreciseAttackStateCleared(scn);
     }
 
@@ -208,7 +208,7 @@ public class Card_1_265_Tests {
         assertFalse(speeder.isHit());
         fireOneShot(scn, speeder, 3);
         finishPreciseAttack(scn);
-        assertTrue("Luke's X-34 Landspeeder maneuver 5 must be hit by combined 6", speeder.isHit());
+        assertTrue(speeder.isHit());
         assertPreciseAttackStateCleared(scn);
     }
 
@@ -226,19 +226,12 @@ public class Card_1_265_Tests {
         scn.MoveCardsToHand(pa);
 
         scn.DSStartBattleAndSkipToWeaponsSegment(site(scn));
-        if (scn.DSCardPlayAvailable(pa)) {
-            scn.DSPlayCard(pa);
-        }
-        else {
-            scn.DSUseCardAction(pa);
-        }
-        if (scn.DSHasCardChoiceAvailable(speeder)) {
-            scn.DSChooseCard(speeder);
-        }
-        assertFalse("Dark Jedi Lightsaber cannot be chosen vs a vehicle. " + decisionDump(scn),
-                scn.DSHasCardChoiceAvailable(saber));
-        assertTrue("Blaster Rifle remains choosable vs the landspeeder", scn.DSHasCardChoiceAvailable(rifle));
-        assertTrue("Second Blaster Rifle remains choosable vs the landspeeder", scn.DSHasCardChoiceAvailable(rifle2));
+        assertTrue(scn.DSCardPlayAvailable(pa));
+        scn.DSPlayCard(pa);
+        scn.DSChooseCard(speeder);
+        assertFalse(scn.DSHasCardChoiceAvailable(saber));
+        assertTrue(scn.DSHasCardChoiceAvailable(rifle));
+        assertTrue(scn.DSHasCardChoiceAvailable(rifle2));
         scn.DSChooseCards(rifle, rifle2);
         scn.PassCardPlayResponses();
         fireOneShot(scn, speeder, 4);
@@ -267,11 +260,10 @@ public class Card_1_265_Tests {
         fireOneShot(scn, obi, 3);
         finishPreciseAttack(scn);
 
-        assertTrue("Different titles Blaster Rifle +1 and Assault Rifle +1 must both apply (total 7)", obi.isHit());
+        assertTrue(obi.isHit());
         String log = gameLog(scn);
-        assertTrue("Precise Attack destinies 2 + 3 = 5. LOG:\n" + log, log.contains("2 + 3 = 5"));
-        assertTrue("Grand total is 7 after two different total modifiers. LOG:\n" + log,
-                log.contains("Total weapon destiny 7"));
+        assertTrue(log.contains("2 + 3 = 5"));
+        assertTrue(log.contains("Total weapon destiny 7"));
         assertPreciseAttackStateCleared(scn);
     }
 
@@ -290,8 +282,7 @@ public class Card_1_265_Tests {
         fireOneShot(scn, obi, 4);
         fireOneShot(scn, obi, 4);
 
-        assertTrue("After destinies, Precise Attack must ask which weapon result applies first. " + decisionDump(scn),
-                scn.DSGetDecision() != null && scn.DSGetDecision().getText() != null
+        assertTrue(scn.DSGetDecision() != null && scn.DSGetDecision().getText() != null
                         && scn.DSGetDecision().getText().toLowerCase().contains("applies first"));
         finishPreciseAttack(scn, 1);
         assertTrue(obi.isHit());
@@ -314,15 +305,9 @@ public class Card_1_265_Tests {
         scn.MoveCardsToHand(sense);
 
         scn.DSStartBattleAndSkipToWeaponsSegment(site(scn));
-        if (scn.DSCardPlayAvailable(pa)) {
-            scn.DSPlayCard(pa);
-        }
-        else {
-            scn.DSUseCardAction(pa);
-        }
-        if (scn.DSHasCardChoiceAvailable(obi)) {
-            scn.DSChooseCard(obi);
-        }
+        assertTrue(scn.DSCardPlayAvailable(pa));
+        scn.DSPlayCard(pa);
+        scn.DSChooseCard(obi);
         if (scn.DSGetDecision() != null) {
             scn.DSChooseCards(rifle, rifle2);
         }
@@ -331,8 +316,7 @@ public class Card_1_265_Tests {
         while (dsPass++ < 8 && scn.DSDecisionAvailable("Precise Attack") && scn.DSDecisionAvailable("Optional")) {
             scn.DSPass();
         }
-        assertTrue("Sense must be able to cancel Precise Attack before weapons fire. " + decisionDump(scn),
-                scn.LSCardActionAvailable(sense) || scn.LSPlayUsedInterruptAvailable(sense)
+        assertTrue(scn.LSCardActionAvailable(sense) || scn.LSPlayUsedInterruptAvailable(sense)
                         || scn.LSActionAvailable("Precise Attack")
                         || scn.LSActionAvailable("Sense"));
         scn.PrepareLSDestiny(1);
@@ -348,9 +332,7 @@ public class Card_1_265_Tests {
         else {
             scn.LSChooseAction("Precise Attack");
         }
-        if (scn.LSHasCardChoiceAvailable(obi)) {
-            scn.LSChooseCard(obi);
-        }
+        scn.LSChooseCard(obi);
         scn.PassCardPlayResponses();
         scn.PassDestinyDrawResponses();
         int afterCancel = 0;
@@ -375,12 +357,9 @@ public class Card_1_265_Tests {
             break;
         }
 
-        assertFalse("Canceled Precise Attack must not hit Obi-Wan Kenobi", obi.isHit());
-        assertTrue("After Sense cancels Precise Attack, Dark Side should still be in weapons segment. "
-                        + decisionDump(scn),
-                scn.AwaitingDSWeaponsSegmentActions());
-        assertTrue("Blaster Rifle must still be fireable after Precise Attack is canceled. " + decisionDump(scn),
-                scn.DSCardActionAvailable(rifle));
+        assertFalse(obi.isHit());
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+        assertTrue(scn.DSCardActionAvailable(rifle));
         assertPreciseAttackStateCleared(scn);
     }
 
@@ -402,21 +381,13 @@ public class Card_1_265_Tests {
         scn.PassAllResponses();
         passLightSideWeaponsIfNeeded(scn);
 
-        assertTrue("Precise Attack remains playable with two leftover weapons. " + decisionDump(scn),
-                scn.DSCardPlayAvailable(pa) || scn.DSCardActionAvailable(pa));
-        if (scn.DSCardPlayAvailable(pa)) {
-            scn.DSPlayCard(pa);
-        }
-        else {
-            scn.DSUseCardAction(pa);
-        }
-        if (scn.DSHasCardChoiceAvailable(obi)) {
-            scn.DSChooseCard(obi);
-        }
-        assertFalse("Already-fired Blaster Rifle cannot be chosen for Precise Attack. " + decisionDump(scn),
-                scn.DSHasCardChoiceAvailable(rifle));
-        assertTrue("Unused Blaster Rifle remains choosable", scn.DSHasCardChoiceAvailable(rifle2));
-        assertTrue("Second unused Blaster Rifle remains choosable", scn.DSHasCardChoiceAvailable(rifle3));
+        assertTrue(scn.DSCardPlayAvailable(pa) || scn.DSCardActionAvailable(pa));
+        assertTrue(scn.DSCardPlayAvailable(pa));
+        scn.DSPlayCard(pa);
+        scn.DSChooseCard(obi);
+        assertFalse(scn.DSHasCardChoiceAvailable(rifle));
+        assertTrue(scn.DSHasCardChoiceAvailable(rifle2));
+        assertTrue(scn.DSHasCardChoiceAvailable(rifle3));
         scn.DSChooseCards(rifle2, rifle3);
         scn.PassCardPlayResponses();
         fireOneShot(scn, obi, 4);
@@ -447,13 +418,13 @@ public class Card_1_265_Tests {
         finishBosskPreciseAttack(scn, han, bossk);
 
         String log = gameLog(scn);
-        assertTrue("After Bossk -1 the live total must be 1. LOG:\n" + log, log.contains("total weapon destiny is 1"));
-        assertTrue("Per-firing line stays draw-only. LOG:\n" + log, log.contains("(draw modifiers only)"));
-        assertTrue("Precise Attack destinies 2 = 2. LOG:\n" + log, log.contains("2 = 2"));
-        assertTrue("Total modifiers -1 once on the grand total. LOG:\n" + log, log.contains("Total modifiers -1"));
-        assertTrue("Grand total is 1 after Bossk -1. LOG:\n" + log, log.contains("Total weapon destiny 1"));
-        assertFalse("4-LOM With Concussion Rifle does not draw destiny. LOG:\n" + log, log.contains("2 + "));
-        assertTrue("Han Solo destiny 1 must be captured by grand total 1. " + decisionDump(scn), han.isCaptive());
+        assertTrue(log.contains("total weapon destiny is 1"));
+        assertTrue(log.contains("(draw modifiers only)"));
+        assertTrue(log.contains("2 = 2"));
+        assertTrue(log.contains("Total modifiers -1"));
+        assertTrue(log.contains("Total weapon destiny 1"));
+        assertFalse(log.contains("2 + "));
+        assertTrue(han.isCaptive());
 
         assertPreciseAttackStateCleared(scn);
     }
@@ -478,10 +449,10 @@ public class Card_1_265_Tests {
         finishBosskPreciseAttack(scn, han, bossk);
 
         String log = gameLog(scn);
-        assertTrue("Precise Attack destinies 2 = 2. LOG:\n" + log, log.contains("2 = 2"));
-        assertTrue("Declining Bossk -1 leaves total 2. LOG:\n" + log, log.contains("Total weapon destiny 2"));
-        assertFalse("Declining must not add Total modifiers -1. LOG:\n" + log, log.contains("Total modifiers -1"));
-        assertFalse("Han Solo destiny 1 must not be captured by unmodified total 2", han.isCaptive());
+        assertTrue(log.contains("2 = 2"));
+        assertTrue(log.contains("Total weapon destiny 2"));
+        assertFalse(log.contains("Total modifiers -1"));
+        assertFalse(han.isCaptive());
         assertPreciseAttackStateCleared(scn);
     }
 
@@ -503,7 +474,7 @@ public class Card_1_265_Tests {
 
         scn.DSStartBattleAndSkipToWeaponsSegment(site(scn));
         emptyDarkReserveDeck(scn);
-        assertEquals("Dark Reserve Deck must be empty before Precise Attack", 0, scn.GetDSReserveDeckCount());
+        assertEquals(0, scn.GetDSReserveDeckCount());
         playPreciseAttack(scn, luke, dengar, ig88);
 
         fireFailedDestinyShot(scn, luke);
@@ -511,14 +482,13 @@ public class Card_1_265_Tests {
         finishPreciseAttack(scn);
 
         String log = gameLog(scn);
-        assertTrue("Empty Reserve must say the destiny draw failed. LOG:\n" + log,
-                log.contains("can't draw a card for weapon destiny") || log.contains("destiny draw failed"));
-        assertFalse("Failed draws must not be recorded as 0. LOG:\n" + log, log.contains("destiny 0"));
-        assertFalse("No destinies 0 + 0 total. LOG:\n" + log, log.contains("0 + 0"));
-        assertFalse("No weapon destiny total when all draws failed. LOG:\n" + log, log.contains("Total weapon destiny"));
-        assertFalse("No total modifiers without a real total. LOG:\n" + log, log.contains("Total modifiers"));
-        assertFalse("Luke Skywalker must not be captured without a destiny total", luke.isCaptive());
-        assertFalse("Luke Skywalker must not be hit without a destiny total", luke.isHit());
+        assertTrue(log.contains("can't draw a card for weapon destiny") || log.contains("destiny draw failed"));
+        assertFalse(log.contains("destiny 0"));
+        assertFalse(log.contains("0 + 0"));
+        assertFalse(log.contains("Total weapon destiny"));
+        assertFalse(log.contains("Total modifiers"));
+        assertFalse(luke.isCaptive());
+        assertFalse(luke.isHit());
         assertPreciseAttackStateCleared(scn);
     }
 
@@ -547,13 +517,13 @@ public class Card_1_265_Tests {
         chooseCaptureIfPrompted(scn, luke, dengar);
 
         String log = gameLog(scn);
-        assertTrue("Precise Attack destinies 3 + 3 = 6. LOG:\n" + log, log.contains("3 + 3 = 6"));
-        assertTrue("Different titles add +1 each, total modifiers +2. LOG:\n" + log, log.contains("Total modifiers +2"));
-        assertTrue("Dengar's Blaster Carbine +1 must be named. LOG:\n" + log, log.contains("Dengar's Blaster Carbine +1"));
-        assertTrue("riot gun +1 must be named. LOG:\n" + log, log.contains("riot gun +1"));
-        assertTrue("Grand total 8 after both +1s. LOG:\n" + log, log.contains("Total weapon destiny 8"));
-        assertFalse("Do not collapse Dengar and IG-88 +1 to a single +1. LOG:\n" + log, log.contains("Total modifiers +1."));
-        assertTrue("Luke Skywalker ability 4 must be hit or captured by combined 8. " + decisionDump(scn) + " LOG:" + log, luke.isHit() || luke.isCaptive());
+        assertTrue(log.contains("3 + 3 = 6"));
+        assertTrue(log.contains("Total modifiers +2"));
+        assertTrue(log.contains("Dengar's Blaster Carbine +1"));
+        assertTrue(log.contains("riot gun +1"));
+        assertTrue(log.contains("Total weapon destiny 8"));
+        assertFalse(log.contains("Total modifiers +1."));
+        assertTrue(luke.isHit() || luke.isCaptive());
         assertPreciseAttackStateCleared(scn);
     }
 
@@ -595,9 +565,6 @@ public class Card_1_265_Tests {
      * Fire one Precise Attack weapon when Reserve is empty. The destiny draw fails and is not 0.
      */
     private void fireFailedDestinyShot(VirtualTableScenario scn, PhysicalCardImpl target) {
-        if (scn.DSGetDecision() != null && scn.DSHasCardChoiceAvailable(target)) {
-            scn.DSChooseCard(target);
-        }
         chooseForceAmountIfPrompted(scn, null);
         scn.PassForceUseResponses();
         scn.PassWeaponFireWithDestinyDraw();
@@ -644,9 +611,6 @@ public class Card_1_265_Tests {
      * Fire 4-LOM With Concussion Rifle. Printed text cancels game text and does not draw destiny.
      */
     private void fireFourLomNoDestiny(VirtualTableScenario scn, PhysicalCardImpl target) {
-        if (scn.DSGetDecision() != null && scn.DSHasCardChoiceAvailable(target)) {
-            scn.DSChooseCard(target);
-        }
         chooseForceAmountIfPrompted(scn, null);
         scn.PassForceUseResponses();
         scn.PassWeaponFireWithDestinyDraw(0);
@@ -670,10 +634,8 @@ public class Card_1_265_Tests {
             scn.LSPass();
         }
         if (takeMinusOne) {
-            assertTrue("Bossk With Mortar Gun optional -1 must be offered after the draw. " + decisionDump(scn),
-                    scn.DSDecisionAvailable("Just completed drawing weapon destiny - Optional responses"));
-            assertTrue("Bossk With Mortar Gun must offer Subtract 1. " + decisionDump(scn),
-                    scn.DSCardActionAvailable(bossk, "Subtract 1"));
+            assertTrue(scn.DSDecisionAvailable("Just completed drawing weapon destiny - Optional responses"));
+            assertTrue(scn.DSCardActionAvailable(bossk, "Subtract 1"));
             scn.DSUseCardAction(bossk, "Subtract 1");
         }
         else if (scn.DSGetDecision() != null && scn.DSCardActionAvailable(bossk, "Subtract 1")) {
@@ -725,11 +687,6 @@ public class Card_1_265_Tests {
             }
             if (text.contains("escort") && bossk != null && scn.DSHasCardChoiceAvailable(bossk)) {
                 scn.DSChooseCard(bossk);
-                acted = true;
-                continue;
-            }
-            if ((text.contains("capture") || text.contains("captured") || text.contains("escort")) && scn.DSHasCardChoiceAvailable(han)) {
-                scn.DSChooseCard(han);
                 acted = true;
                 continue;
             }
@@ -859,15 +816,9 @@ public class Card_1_265_Tests {
 
     private void playPreciseAttack(VirtualTableScenario scn, PhysicalCardImpl target, PhysicalCardImpl... weapons) {
         var pa = scn.GetDSCard("pa");
-        if (scn.DSCardPlayAvailable(pa)) {
-            scn.DSPlayCard(pa);
-        }
-        else {
-            scn.DSUseCardAction(pa);
-        }
-        if (scn.DSHasCardChoiceAvailable(target)) {
-            scn.DSChooseCard(target);
-        }
+        assertTrue(scn.DSCardPlayAvailable(pa));
+        scn.DSPlayCard(pa);
+        scn.DSChooseCard(target);
         if (weapons.length > 0 && scn.DSGetDecision() != null) {
             scn.DSChooseCards(weapons);
         }
@@ -931,10 +882,8 @@ public class Card_1_265_Tests {
     }
 
     private void assertPreciseAttackStateCleared(VirtualTableScenario scn) {
-        assertTrue("Precise Attack must clear Combined Attack firing state",
-                scn.gameState().getCombinedAttackFiringState() == null);
-        assertTrue("Precise Attack must clear Targeting Computer separately-or-combined firing state",
-                scn.gameState().getSeparatelyOrCombinedFiringState() == null);
+        assertTrue(scn.gameState().getCombinedAttackFiringState() == null);
+        assertTrue(scn.gameState().getSeparatelyOrCombinedFiringState() == null);
         scn.game().takeSnapshot("after Precise Attack");
     }
 
@@ -960,18 +909,12 @@ public class Card_1_265_Tests {
     }
 
     private void passLightSideWeaponsIfNeeded(VirtualTableScenario scn) {
-        if (scn.AwaitingLSWeaponsSegmentActions()) {
-            scn.LSPass();
-        }
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
+        scn.LSPass();
     }
 
     private String gameLog(VirtualTableScenario scn) {
         return String.join("\n", scn.gameState().getLastMessages());
     }
 
-    private String decisionDump(VirtualTableScenario scn) {
-        String ls = scn.LSGetDecision() == null ? "null" : scn.LSGetDecision().getText();
-        String ds = scn.DSGetDecision() == null ? "null" : scn.DSGetDecision().getText();
-        return "LS=" + ls + " DS=" + ds;
-    }
 }
