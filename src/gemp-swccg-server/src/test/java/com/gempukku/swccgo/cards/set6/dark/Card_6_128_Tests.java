@@ -179,6 +179,7 @@ public class Card_6_128_Tests {
         scn.StartGame();
         scn.MoveLocationToTable(farm);
         scn.MoveCardsToLocation(scn.GetLSStartingLocation(), scn.GetDSCard("velken"));
+        scn.MoveCardsToLocation(marketplace, seeker);
         scn.MoveCardsToOpponentLocation(marketplace, seeker);
         scn.MoveCardsToLocation(farm, scn.GetLSCard("alien"), scn.GetLSCard("alien2"));
         scn.SkipToLSTurn(Phase.MOVE);
@@ -357,6 +358,7 @@ public class Card_6_128_Tests {
         scn.StartGame();
         scn.MoveLocationToTable(farm);
         scn.MoveCardsToLocation(farm, velken);
+        scn.MoveCardsToLocation(marketplace, taggeSeeker);
         scn.MoveCardsToOpponentLocation(marketplace, taggeSeeker);
         scn.SkipToDSTurn(Phase.MOVE);
         scn.DSPass();

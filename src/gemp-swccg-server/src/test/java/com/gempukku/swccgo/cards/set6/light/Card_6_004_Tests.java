@@ -199,6 +199,7 @@ public class Card_6_004_Tests {
         scn.StartGame();
         scn.MoveLocationToTable(farm);
         scn.MoveCardsToLocation(marketplace, scn.GetLSCard("attark"));
+        scn.MoveCardsToLocation(marketplace, seeker);
         scn.MoveCardsToOpponentLocation(marketplace, seeker);
         scn.MoveCardsToLocation(farm, scn.GetDSCard("pilot"), scn.GetDSCard("pilot2"));
         scn.SkipToPhase(Phase.MOVE);
@@ -366,6 +367,7 @@ public class Card_6_004_Tests {
         scn.StartGame();
         scn.MoveLocationToTable(farm);
         scn.MoveCardsToLocation(farm, attark);
+        scn.MoveCardsToLocation(marketplace, hanSeeker);
         scn.MoveCardsToOpponentLocation(marketplace, hanSeeker);
         scn.SkipToLSTurn(Phase.MOVE);
         scn.LSPass();

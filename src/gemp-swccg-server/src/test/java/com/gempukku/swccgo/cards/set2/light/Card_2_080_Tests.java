@@ -110,6 +110,7 @@ public class Card_2_080_Tests {
 
         scn.StartGame();
         scn.MoveLocationToTable(farm);
+        scn.MoveCardsToLocation(marketplace, seeker);
         scn.MoveCardsToOpponentLocation(marketplace, seeker);
 
         scn.SkipToLSTurn(Phase.MOVE);
@@ -138,6 +139,7 @@ public class Card_2_080_Tests {
 
         scn.StartGame();
         scn.MoveLocationToTable(farm);
+        scn.MoveCardsToLocation(marketplace, seeker);
         scn.MoveCardsToOpponentLocation(marketplace, seeker);
         scn.MoveCardsToLocation(farm, pilot, pilot2, trooper, vader);
         scn.LSActivateForceCheat(1);
