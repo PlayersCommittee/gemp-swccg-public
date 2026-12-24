@@ -47,11 +47,11 @@ public class BattlePowerSegmentAction extends SystemQueueAction {
                         String playerId = battleState.getPlayerInitiatedBattle();
                         String opponent = game.getOpponent(playerId);
 
-                        // Draw destinies to power only (gated: battle may end mid-power-segment)
+                        // Draw destinies to power only
                         appendEffect(new ContinuePowerSegmentEffect(_action, new DrawDestinyToPowerOnlyEffect(_action, playerId)));
                         appendEffect(new ContinuePowerSegmentEffect(_action, new DrawDestinyToPowerOnlyEffect(_action, opponent)));
 
-                        // Draw battle destinies (gated like weapons-segment canContinue checks)
+                        // Draw battle destinies
                         appendEffect(new ContinuePowerSegmentEffect(_action, new TriggeringResultEffect(_action, new BeforeBattleDestinyDrawsResult(playerId))));
                         appendEffect(new ContinuePowerSegmentEffect(_action, new CheckToDrawBattleDestinyEffect(_action, playerId)));
                         appendEffect(new ContinuePowerSegmentEffect(_action, new TriggeringResultEffect(_action, new BattleDestinyDrawsCompleteForPlayerResult(playerId))));
@@ -72,9 +72,8 @@ public class BattlePowerSegmentAction extends SystemQueueAction {
 
 
     /**
-     * Runs a queued power-segment step only if the battle can still continue
-     * (mirrors BattleCheckIfWeaponsSegmentFinishedEffect canContinue gating).
-     * Presence can be removed mid-segment (e.g. Program Trap exploding after a destiny draw).
+     * A private effect that performs a step of the power segment only if the battle can still continue, since a side can
+     * lose presence during the power segment (e.g. Program Trap exploding after a destiny draw).
      */
     private class ContinuePowerSegmentEffect extends PassthruEffect {
         private final StandardEffect _effect;

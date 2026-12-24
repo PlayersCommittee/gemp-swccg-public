@@ -1,12 +1,18 @@
 package com.gempukku.swccgo.cards.set2.dark;
 
+import com.gempukku.swccgo.common.Uniqueness;
+import com.gempukku.swccgo.common.Side;
+import com.gempukku.swccgo.common.Rarity;
+import com.gempukku.swccgo.common.Icon;
+import com.gempukku.swccgo.common.ExpansionSet;
+import com.gempukku.swccgo.common.CardType;
 import com.gempukku.swccgo.common.Phase;
 import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
-import com.gempukku.swccgo.game.PhysicalCardImpl;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 
 import static com.gempukku.swccgo.framework.Assertions.assertInZone;
@@ -14,9 +20,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Regression for Program Trap exploding mid-power-segment must stop remaining battle destiny draws.
- */
 public class Card_2_124_Tests {
 	protected VirtualTableScenario GetScenario() {
 		return new VirtualTableScenario(
@@ -59,11 +62,22 @@ public class Card_2_124_Tests {
 		var scn = GetScenario();
 		var card = scn.GetDSCard("trap").getBlueprint();
 		assertEquals("Program Trap", card.getTitle());
+		assertEquals(Uniqueness.UNIQUE, card.getUniqueness());
+		assertEquals(Side.DARK, card.getSide());
 		assertEquals(4, card.getDestiny(), scn.epsilon);
+		scn.BlueprintCardTypeCheck(card, new ArrayList<>() {{
+			add(CardType.EFFECT);
+		}});
+		scn.BlueprintIconCheck(card, new ArrayList<>() {{
+			add(Icon.EFFECT);
+			add(Icon.A_NEW_HOPE);
+		}});
+		assertEquals(ExpansionSet.A_NEW_HOPE, card.getExpansionSet());
+		assertEquals(Rarity.U1, card.getRarity());
 	}
 
 	@Test
-	public void ProgramTrapExplodingMidPowerSegmentStopsFurtherBattleDestinyDraws() {
+	public void ProgramTrapExplodingDuringPowerSegmentStopsFurtherBattleDestinyDraws() {
 		var scn = GetScenario();
 
 		var luke = scn.GetLSCard("luke");
@@ -95,65 +109,19 @@ public class Card_2_124_Tests {
 		scn.PassResponses("ABOUT_TO_DRAW_DESTINY_CARD");
 		scn.PassResponses("EXPLODING_PROGRAM_TRAP");
 
-		resolveProgramTrapCharacterLosses(scn, luke, vader, septoid, trap);
+		scn.PassAllResponses();
+		assertTrue(scn.DSDecisionAvailable("Choose card to be lost"));
+		scn.DSChooseCard(vader);
+		scn.PassAllResponses();
+		scn.DSChooseCard(septoid);
+		scn.PassAllResponses();
+		assertTrue(scn.DSDecisionAvailable("Choose card to put on Lost Pile"));
+		scn.DSChooseCard(septoid);
+		scn.PassAllResponses();
 
 		assertInZone(Zone.LOST_PILE, luke, vader, septoid, trap);
 
 		assertFalse(scn.LSDecisionAvailable("battle destiny?"));
 		assertFalse(scn.IsActiveBattle());
-	}
-
-	private void resolveProgramTrapCharacterLosses(VirtualTableScenario scn, PhysicalCardImpl... cards) {
-		for (int safety = 0; safety < 25; safety++) {
-			if (allInLostPile(cards)) {
-				return;
-			}
-
-			if (scn.DSDecisionAvailable("Choose card to be lost")) {
-				scn.DSChooseCard(firstChoosable(scn, true, cards));
-				scn.PassAllResponses();
-				continue;
-			}
-			if (scn.LSDecisionAvailable("Choose card to be lost")) {
-				scn.LSChooseCard(firstChoosable(scn, false, cards));
-				scn.PassAllResponses();
-				continue;
-			}
-			if (scn.DSDecisionAvailable("Choose card to put on Lost Pile")) {
-				scn.DSChooseCard(firstChoosable(scn, true, cards));
-				scn.PassAllResponses();
-				continue;
-			}
-			if (scn.LSDecisionAvailable("Choose card to put on Lost Pile")) {
-				scn.LSChooseCard(firstChoosable(scn, false, cards));
-				scn.PassAllResponses();
-				continue;
-			}
-			if (scn.GetCurrentDecision() != null
-					&& scn.GetCurrentDecision().getText().toLowerCase().contains("optional")) {
-				scn.PassResponses("optional");
-				continue;
-			}
-			return;
-		}
-	}
-
-	private boolean allInLostPile(PhysicalCardImpl... cards) {
-		for (PhysicalCardImpl card : cards) {
-			if (card.getZone() != Zone.LOST_PILE && card.getZone() != Zone.TOP_OF_LOST_PILE) {
-				return false;
-			}
-		}
-		return true;
-	}
-
-	private PhysicalCardImpl firstChoosable(VirtualTableScenario scn, boolean dark, PhysicalCardImpl... cards) {
-		for (PhysicalCardImpl card : cards) {
-			boolean available = dark ? scn.DSHasCardChoiceAvailable(card) : scn.LSHasCardChoiceAvailable(card);
-			if (available) {
-				return card;
-			}
-		}
-		throw new AssertionError("No choosable card among Program Trap losers");
 	}
 }
