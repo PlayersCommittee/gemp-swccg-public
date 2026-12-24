@@ -129,7 +129,7 @@ public class Card204_021 extends AbstractUsedOrLostInterrupt {
             CancelCardActionBuilder.buildCancelCardAction(action, Filters.The_Phantom_Menace, Title.The_Phantom_Menace);
             actions.add(action);
         }
-        
+
         return actions;
     }
 
