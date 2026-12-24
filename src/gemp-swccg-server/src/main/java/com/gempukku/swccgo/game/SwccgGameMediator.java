@@ -213,16 +213,21 @@ public class SwccgGameMediator {
     }
 
     /**
-     * True while this player still has a game client polling.
-     * Channels are dropped after {@code _playerDecisionTimeoutPeriod} (5 minutes by default)
-     * of no poll, including when action timers are paused. Rejoin creates a new channel.
+     * Gets the players and spectators whose game client is still polling this game.
+     * A client that has not polled for the decision timeout period no longer counts, even if the game clocks are paused.
+     * @return the names of the connected players
      */
-    public boolean hasLiveClientConnection(String playerId) {
-        GameCommunicationChannel channel = _communicationChannels.get(playerId);
-        if (channel == null) {
-            return false;
+    public Set<String> getConnectedPlayers() {
+        Set<String> connectedPlayers = new HashSet<String>();
+        long oldestAccess = System.currentTimeMillis() - _playerDecisionTimeoutPeriod;
+        synchronized (_communicationChannels) {
+            for (Map.Entry<String, GameCommunicationChannel> channel : _communicationChannels.entrySet()) {
+                if (channel.getValue().getLastAccessed() >= oldestAccess) {
+                    connectedPlayers.add(channel.getKey());
+                }
+            }
         }
-        return System.currentTimeMillis() <= channel.getLastAccessed() + _playerDecisionTimeoutPeriod;
+        return connectedPlayers;
     }
 
     private boolean isBotGame() {

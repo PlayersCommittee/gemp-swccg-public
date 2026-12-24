@@ -120,15 +120,14 @@ public class ChatRoomMediator {
     }
 
     public void cleanup() {
-        cleanup(playerId -> false);
+        cleanup(Collections.emptySet());
     }
 
     /**
-     * Drops idle listeners, except players matching {@code keepInRoom}.
-     * Game Hall uses this so Unity clients that stop polling while in a table
-     * still appear in the lobby, matching the classic two-window client.
+     * Removes the players who stopped polling the room, except those specified.
+     * @param playersToKeep the players to keep in the room even if they stopped polling it
      */
-    public void cleanup(java.util.function.Predicate<String> keepInRoom) {
+    public void cleanup(Set<String> playersToKeep) {
         _lock.writeLock().lock();
         try {
             long currentTime = System.currentTimeMillis();
@@ -136,10 +135,8 @@ public class ChatRoomMediator {
             for (Map.Entry<String, ChatCommunicationChannel> playerListener : copy.entrySet()) {
                 String playerId = playerListener.getKey();
                 ChatCommunicationChannel listener = playerListener.getValue();
-                if (currentTime > (listener.getLastAccessed() + _channelInactivityTimeoutPeriod)) {
-                    if (keepInRoom != null && keepInRoom.test(playerId)) {
-                        continue;
-                    }
+                if (currentTime > (listener.getLastAccessed() + _channelInactivityTimeoutPeriod)
+                        && !playersToKeep.contains(playerId)) {
                     _chatRoom.partChatRoom(playerId);
                     _listeners.remove(playerId);
                 }

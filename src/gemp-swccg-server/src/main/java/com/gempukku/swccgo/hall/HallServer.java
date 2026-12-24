@@ -154,31 +154,27 @@ public class HallServer extends AbstractServer {
 
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         sdf.setTimeZone(TimeZone.getTimeZone("GMT"));
-        _chatServer.setGameHallKeepAlive(this::isConnectedToRunningGame);
+        _chatServer.setPlayersToKeepInGameHall(this::getPlayersConnectedToRunningGames);
     }
 
     /**
-     * Keep Game Hall presence only while a game client is still polling.
-     * Seat at a running table is not enough: a closed Epic Duel client, or a
-     * paused game after the 5-minute channel drop, must leave the lobby list.
-     * Rejoin creates a new game channel and presence returns.
+     * Gets the players whose client is still connected to a running game. They stay listed in the Game Hall even if their
+     * client stops polling the hall chat during a game. Being seated is not enough: a closed client must leave the list.
      */
-    private boolean isConnectedToRunningGame(String playerId) {
+    private Set<String> getPlayersConnectedToRunningGames() {
+        Set<String> connectedPlayers = new HashSet<String>();
         _hallDataAccessLock.readLock().lock();
         try {
             for (RunningTable table : _runningTables.values()) {
                 SwccgGameMediator mediator = table.getSwccgoGameMediator();
-                if (mediator == null || mediator.isDestroyed()) {
-                    continue;
-                }
-                if (mediator.hasLiveClientConnection(playerId)) {
-                    return true;
+                if (mediator != null && !mediator.isDestroyed()) {
+                    connectedPlayers.addAll(mediator.getConnectedPlayers());
                 }
             }
-            return false;
         } finally {
             _hallDataAccessLock.readLock().unlock();
         }
+        return connectedPlayers;
     }
 
     private void hallChanged() {
