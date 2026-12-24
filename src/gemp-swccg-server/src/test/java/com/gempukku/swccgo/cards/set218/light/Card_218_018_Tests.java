@@ -17,6 +17,8 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertAtLocation;
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -26,12 +28,13 @@ public class Card_218_018_Tests {
         return new VirtualTableScenario(
                 new HashMap<>() {{
                     put("walkway", "218_018");
-                    put("slug", "200_42");
+                    put("slug", "200_042"); // K'lor'slug (V)
                     put("luke", "1_019");
                     put("leia", "1_017");
                 }},
                 new HashMap<>() {{
                     put("vader", "1_168");
+                    put("ngok", "201_032"); // Ng'ok War Beast
                 }},
                 10,
                 10,
@@ -90,66 +93,115 @@ public class Card_218_018_Tests {
     }
 
     @Test
-    public void DeathStarIITurboliftWalkwayLightMustLoseOneWhenTwoCharactersHere() {
+    public void DeathStarIITurboliftWalkwayLightMustLoseOneOfTwoCharactersHere() {
         var scn = GetScenario();
         var walkway = scn.GetLSCard("walkway");
-        var luke = scn.GetLSCard("luke");
-        var leia = scn.GetLSCard("leia");
-
-        scn.StartGame();
-        scn.MoveLocationToTable(walkway);
-        scn.MoveCardsToLocation(walkway, luke, leia);
-        try {
-            scn.SkipToLSTurn(Phase.CONTROL);
-        } catch (RuntimeException ignored) {
-            // Required Walkway trigger is expected to interrupt the skip.
-        }
-
-        assertTrue("Walkway must force a Light character lost; got: " + decisionText(scn),
-                scn.LSDecisionAvailable("Choose a character to be lost"));
-        scn.LSChooseCard(luke);
-        scn.PassAllResponses();
-
-        assertTrue("Luke must be lost; zone=" + luke.getZone(),
-                luke.getZone() == Zone.LOST_PILE || luke.getZone() == Zone.TOP_OF_LOST_PILE);
-        assertTrue("Leia stays at Walkway; zone=" + leia.getZone(),
-                leia.getZone() == Zone.AT_LOCATION);
-    }
-
-    @Test
-    public void DeathStarIITurboliftWalkwayLossCannotBeDelayedByKlorslugDuringBattle() {
-        var scn = GetScenario();
-        var walkway = scn.GetLSCard("walkway");
-        var slug = scn.GetLSCard("slug");
         var luke = scn.GetLSCard("luke");
         var leia = scn.GetLSCard("leia");
         var vader = scn.GetDSCard("vader");
 
         scn.StartGame();
         scn.MoveLocationToTable(walkway);
-        scn.MoveCardsToLSSideOfTable(slug);
-        scn.MoveCardsToLocation(walkway, leia, vader);
+        scn.MoveCardsToLocation(walkway, luke, vader);
+        scn.MoveCardsToLSHand(leia);
+        scn.LSActivateForceCheat(5);
+        scn.SkipToLSTurn(Phase.DEPLOY);
+        assertAtLocation(walkway, luke, vader);
 
-        scn.SkipToLSTurn(Phase.BATTLE);
-        scn.MoveCardsToLocation(walkway, luke);
-        assertTrue(scn.LSCanInitiateBattle(walkway));
-        scn.LSUseCardAction(walkway, "Initiate battle");
-        scn.PassForceUseResponses();
-
-        assertTrue("Walkway still forces a Light character lost during battle with K'lor'slug; got: " + decisionText(scn),
-                scn.LSDecisionAvailable("Choose a character to be lost"));
+        scn.LSDeployCard(leia);
+        scn.LSChooseCard(walkway);
+        scn.PassAllResponses();
+        assertTrue(scn.LSDecisionAvailable("Choose a character to be lost"));
+        assertTrue(scn.LSHasCardChoicesAvailable(luke, leia));
+        assertFalse(scn.LSHasCardChoiceAvailable(vader));
         scn.LSChooseCard(luke);
         scn.PassAllResponses();
-        assertTrue("Walkway loss cannot be delayed by K'lor'slug; Luke zone=" + luke.getZone(),
-                luke.getZone() == Zone.LOST_PILE || luke.getZone() == Zone.TOP_OF_LOST_PILE);
-        assertTrue("Leia remains; zone=" + leia.getZone(),
-                leia.getZone() == Zone.AT_LOCATION);
-        assertFalse("Walkway must not keep asking after one Light character remains",
-                scn.LSDecisionAvailable("Choose a character to be lost"));
+
+        assertInZone(Zone.LOST_PILE, luke);
+        assertAtLocation(walkway, leia, vader);
+        assertTrue(scn.AwaitingDSDeployPhaseActions());
     }
 
-    private static String decisionText(VirtualTableScenario scn) {
-        var d = scn.GetCurrentDecision();
-        return d == null ? "null" : d.getText();
+    @Test
+    public void DeathStarIITurboliftWalkwayDarkMustLoseOneOfThreeCharactersHere() {
+        var scn = GetScenario();
+        var walkway = scn.GetLSCard("walkway");
+        var vader = scn.GetDSCard("vader");
+        var trooper1 = scn.GetDSFiller(1);
+        var trooper2 = scn.GetDSFiller(2);
+
+        scn.StartGame();
+        scn.MoveLocationToTable(walkway);
+        scn.MoveCardsToLocation(walkway, trooper1, trooper2);
+        scn.MoveCardsToDSHand(vader);
+        scn.DSActivateForceCheat(8);
+        scn.SkipToDSTurn(Phase.DEPLOY);
+        assertAtLocation(walkway, trooper1, trooper2);
+
+        scn.DSDeployCard(vader);
+        scn.DSChooseCard(walkway);
+        scn.PassAllResponses();
+        assertTrue(scn.DSDecisionAvailable("Choose a character to be lost"));
+        scn.DSChooseCard(trooper1);
+        scn.PassAllResponses();
+
+        assertInZone(Zone.LOST_PILE, trooper1);
+        assertAtLocation(walkway, vader, trooper2);
+        assertTrue(scn.AwaitingLSDeployPhaseActions());
+    }
+
+    @Test
+    public void DeathStarIITurboliftWalkwayLightLossCannotBeDelayedByKlorslugDuringBattle() {
+        var scn = GetScenario();
+        var walkway = scn.GetLSCard("walkway");
+        var luke = scn.GetLSCard("luke");
+        var leia = scn.GetLSCard("leia");
+        var vader = scn.GetDSCard("vader");
+
+        scn.StartGame();
+        scn.MoveLocationToTable(walkway);
+        scn.MoveCardsToLSSideOfTable(scn.GetLSCard("slug"));
+        scn.MoveCardsToLocation(walkway, leia, vader);
+        scn.SkipToLSTurn(Phase.BATTLE);
+        scn.MoveCardsToLocation(walkway, luke);
+
+        scn.LSUseCardAction(walkway, "Initiate battle");
+        scn.PassForceUseResponses();
+        assertTrue(scn.LSDecisionAvailable("Choose a character to be lost"));
+        scn.LSChooseCard(luke);
+        scn.PassAllResponses();
+
+        assertTrue(scn.IsActiveBattle());
+        assertInZone(Zone.LOST_PILE, luke);
+        assertAtLocation(walkway, leia, vader);
+        assertFalse(scn.LSDecisionAvailable("Choose a character to be lost"));
+    }
+
+    @Test
+    public void DeathStarIITurboliftWalkwayDarkLossCannotBeDelayedByNgokWarBeastDuringBattle() {
+        var scn = GetScenario();
+        var walkway = scn.GetLSCard("walkway");
+        var leia = scn.GetLSCard("leia");
+        var vader = scn.GetDSCard("vader");
+        var trooper1 = scn.GetDSFiller(1);
+        var trooper2 = scn.GetDSFiller(2);
+
+        scn.StartGame();
+        scn.MoveLocationToTable(walkway);
+        scn.MoveCardsToDSSideOfTable(scn.GetDSCard("ngok"));
+        scn.MoveCardsToLocation(walkway, leia, vader, trooper1);
+        scn.SkipToDSTurn(Phase.BATTLE);
+        scn.MoveCardsToLocation(walkway, trooper2);
+
+        scn.DSUseCardAction(walkway, "Initiate battle");
+        scn.PassForceUseResponses();
+        assertTrue(scn.DSDecisionAvailable("Choose a character to be lost"));
+        scn.DSChooseCard(trooper1);
+        scn.PassAllResponses();
+
+        assertTrue(scn.IsActiveBattle());
+        assertInZone(Zone.LOST_PILE, trooper1);
+        assertAtLocation(walkway, leia, vader, trooper2);
+        assertFalse(scn.DSDecisionAvailable("Choose a character to be lost"));
     }
 }
