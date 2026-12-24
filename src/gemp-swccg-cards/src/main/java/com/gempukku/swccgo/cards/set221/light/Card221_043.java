@@ -62,7 +62,7 @@ public class Card221_043 extends AbstractLostInterrupt {
     @Override
     protected List<PlayInterruptAction> getGameTextTopLevelActions(final String playerId, final SwccgGame game, final PhysicalCard self) {
         List<PlayInterruptAction> actions = new LinkedList<>();
-        
+
         TargetingReason targetingReason = TargetingReason.TO_BE_STOLEN;
 
         // Check condition(s)
@@ -105,7 +105,7 @@ public class Card221_043 extends AbstractLostInterrupt {
                                     );
                             }
                         });
-                    
+
                 actions.add(action);
             }
         }

@@ -46,7 +46,7 @@ public class Card226_027 extends AbstractLostOrStartingInterrupt {
     @Override
     protected PlayInterruptAction getGameTextStartingAction(final String playerId, final SwccgGame game, final PhysicalCard self) {
         Filter requiredStartingLocation = Filters.Skywalker_Hut;
-        
+
         // Check condition(s)
         final PhysicalCard startingLocation = game.getModifiersQuerying().getStartingLocation(playerId);
         if (startingLocation != null && requiredStartingLocation.accepts(game, startingLocation)) {
@@ -79,7 +79,7 @@ public class Card226_027 extends AbstractLostOrStartingInterrupt {
 
     @Override
     protected List<PlayInterruptAction> getGameTextTopLevelActions(final String playerId, final SwccgGame game, final PhysicalCard self) {
-        List<PlayInterruptAction> actions = new LinkedList<>();    
+        List<PlayInterruptAction> actions = new LinkedList<>();
 
         // Check condition(s)
         if (GameConditions.canSpot(game, self, Filters.Prophecy_Of_The_Force)) {

@@ -56,7 +56,7 @@ public class Card208_022 extends AbstractUsedInterrupt {
             CancelCardActionBuilder.buildCancelCardAction(action, Filters.Too_Cold_For_Speeders, Title.Too_Cold_For_Speeders);
             actions.add(action);
         }
-        
+
         // Check condition(s)
         if (!GameConditions.canSpot(game, self, Filters.and(Filters.opponents(self), Filters.or(Filters.AT_AT, Filters.AT_ST), Filters.at(Filters.battleground_site)))) {
             final int numToRetrieve = Math.min(3, Filters.countTopLocationsOnTable(game, Filters.and(Filters.Rebel_Base_location, Filters.controls(playerId), Filters.canBeTargetedBy(self))));
