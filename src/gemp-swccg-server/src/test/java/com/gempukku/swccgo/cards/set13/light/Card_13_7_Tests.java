@@ -272,7 +272,7 @@ public class Card_13_7_Tests {
 
 		scn.SkipToDSTurn(Phase.BATTLE);
 		scn.DSInitiateBattle(site);
-		scn.PrepareDSDestiny(0);
+		scn.MoveCardsToTopOfDSReserveDeck(scn.GetDSFiller(1));
 		scn.PrepareDSDestiny(0);
 		scn.DSUseCardAction(saber, "Fire");
 		scn.DSChooseCard(obi);
@@ -297,7 +297,7 @@ public class Card_13_7_Tests {
 
 		scn.SkipToDSTurn(Phase.BATTLE);
 		scn.DSInitiateBattle(site);
-		scn.PrepareDSDestiny(0);
+		scn.MoveCardsToTopOfDSReserveDeck(scn.GetDSFiller(1));
 		scn.PrepareDSDestiny(0);
 		scn.DSUseCardAction(saber, "Fire");
 		scn.DSChooseCard(obi);
@@ -326,7 +326,7 @@ public class Card_13_7_Tests {
 
 		scn.SkipToDSTurn(Phase.BATTLE);
 		scn.DSInitiateBattle(site);
-		scn.PrepareDSDestiny(0);
+		scn.MoveCardsToTopOfDSReserveDeck(scn.GetDSFiller(1));
 		scn.PrepareDSDestiny(0);
 		scn.DSUseCardAction(saber, "Fire");
 		scn.DSChooseCard(obi);
@@ -350,7 +350,7 @@ public class Card_13_7_Tests {
 
 		scn.SkipToDSTurn(Phase.BATTLE);
 		scn.DSInitiateBattle(site);
-		scn.PrepareDSDestiny(0);
+		scn.MoveCardsToTopOfDSReserveDeck(scn.GetDSFiller(1));
 		scn.PrepareDSDestiny(0);
 		scn.DSUseCardAction(saber, "Fire");
 		scn.DSChooseCard(obi);
