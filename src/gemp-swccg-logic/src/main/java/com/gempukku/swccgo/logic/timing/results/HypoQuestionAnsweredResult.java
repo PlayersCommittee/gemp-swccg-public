@@ -20,7 +20,7 @@ public class HypoQuestionAnsweredResult extends EffectResult {
         }
 
         public String getHumanReadable() {
-            return _humanReadable;    
+            return _humanReadable;
         }
     }
 
