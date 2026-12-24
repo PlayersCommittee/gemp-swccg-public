@@ -34,6 +34,8 @@ public class BattleState implements Snapshotable<BattleState> {
     private Set<PhysicalCard> _lightCardsParticipants = new HashSet<PhysicalCard>();
     private Set<PhysicalCard> _darkCardsParticipantsWhenResultDetermined = new HashSet<PhysicalCard>();
     private Set<PhysicalCard> _lightCardsParticipantsWhenResultDetermined = new HashSet<PhysicalCard>();
+    private String _playerToTakeFirstWeaponsSegmentActions;
+    private boolean _takingFirstTwoWeaponsSegmentActions;
     private boolean _battleStarted;
     private boolean _reachedPowerSegment;
     private boolean _baseAttritionCalculated;
@@ -97,6 +99,8 @@ public class BattleState implements Snapshotable<BattleState> {
         for (PhysicalCard card : _lightCardsParticipantsWhenResultDetermined) {
             snapshot._lightCardsParticipantsWhenResultDetermined.add(snapshotData.getDataForSnapshot(card));
         }
+        snapshot._playerToTakeFirstWeaponsSegmentActions = _playerToTakeFirstWeaponsSegmentActions;
+        snapshot._takingFirstTwoWeaponsSegmentActions = _takingFirstTwoWeaponsSegmentActions;
         snapshot._battleStarted = _battleStarted;
         snapshot._reachedPowerSegment = _reachedPowerSegment;
         if (_reachedPowerSegment) {
@@ -156,6 +160,34 @@ public class BattleState implements Snapshotable<BattleState> {
 
     public String getPlayerInitiatedBattle() {
         return _playerInitiatedBattle;
+    }
+
+    /**
+     * Sets the player to take the first (or first two) weapons segment actions. Replaces any earlier player set, so the
+     * most recent card to resolve determines who goes first.
+     * @param playerId the player
+     * @param firstTwo true if the player takes the first two actions, otherwise false
+     */
+    public void setPlayerToTakeFirstWeaponsSegmentActions(String playerId, boolean firstTwo) {
+        _playerToTakeFirstWeaponsSegmentActions = playerId;
+        _takingFirstTwoWeaponsSegmentActions = firstTwo;
+    }
+
+    /**
+     * Gets the player a card caused to take the first weapons segment action.
+     * @return the player, or null if no card did so
+     */
+    public String getPlayerToTakeFirstWeaponsSegmentActions() {
+        return _playerToTakeFirstWeaponsSegmentActions;
+    }
+
+    /**
+     * Determines if a card caused the player to take the first two weapons segment actions.
+     * @param playerId the player
+     * @return true or false
+     */
+    public boolean isTakingFirstTwoWeaponsSegmentActions(String playerId) {
+        return _takingFirstTwoWeaponsSegmentActions && playerId.equals(_playerToTakeFirstWeaponsSegmentActions);
     }
 
     public PhysicalCard getBattleLocation() {
