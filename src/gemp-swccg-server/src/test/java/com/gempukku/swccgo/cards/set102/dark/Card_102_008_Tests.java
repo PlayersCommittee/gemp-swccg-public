@@ -38,8 +38,8 @@ public class Card_102_008_Tests {
                     put("kessel", "1_288");
                     put("barrier", "1_249"); // Imperial Barrier
                 }},
-                10,
-                10,
+                20,
+                20,
                 StartingSetup.DefaultLSSpaceSystem,
                 StartingSetup.DefaultDSSpaceSystem,
                 StartingSetup.NoLSStartingInterrupts,
