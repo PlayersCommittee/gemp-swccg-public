@@ -11,9 +11,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Tests for Hoth 3_156 Blizzard Scout 1, including move-as-react embark timing (#872).
- */
 public class Card_3_156_Tests {
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(
@@ -77,11 +74,10 @@ public class Card_3_156_Tests {
         scn.DSChooseCard(ice);
         scn.PassForceUseResponses();
 
-        assertNull("Trooper must still be at the site until the react survives cancel", trooper.getAttachedTo());
+        assertNull(trooper.getAttachedTo());
         assertTrue(scn.CardsAtLocation(ridge, trooper, scout));
         assertFalse(scn.DSDecisionAvailable("Perform a movement before regular move of the 'react'"));
-        assertTrue("Cancel 'react' should be offered before embark. Decision=" + scn.GetCurrentDecision().getText(),
-                scn.LSCardPlayAvailable(cancelReact));
+        assertTrue(scn.LSCardPlayAvailable(cancelReact));
     }
 
     @Test
@@ -99,8 +95,13 @@ public class Card_3_156_Tests {
         scn.LSPass();
         scn.DSPass();
 
-        assertTrue("Embark should be offered after the cancel window. Decision=" + scn.GetCurrentDecision().getText(),
-                scn.DSDecisionAvailable("Perform a movement before regular move of the 'react'"));
+        assertTrue(scn.DSDecisionAvailable("Perform a movement before regular move of the 'react'"));
+        scn.DSPass();
+
+        //'react' may not be responded to a second time when the regular move is made
+        assertFalse(scn.LSCardPlayAvailable(scn.GetLSCard("cancelReact")));
+        scn.PassAllResponses();
+        assertTrue(scn.CardsAtLocation(ice, scout));
     }
 
     @Test
