@@ -12,6 +12,8 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInHand;
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -236,12 +238,9 @@ public class Card_13_88_Tests {
 		scn.SkipToLSTurn(Phase.DEPLOY);
 		assertTrue(scn.LSCardPlayAvailable(luke));
 		scn.LSPlayCard(luke);
-		if (scn.LSHasCardChoiceAvailable(lsSite)) {
-			scn.LSChooseCard(lsSite);
-		}
+		scn.LSChooseCard(lsSite);
 
-		assertFalse("Imperial Barrier stacked as a combat card cannot play on just deployed",
-				scn.DSCardPlayAvailable(barrier));
+		assertFalse(scn.DSCardPlayAvailable(barrier));
 	}
 
 	@Test
@@ -299,5 +298,62 @@ public class Card_13_88_Tests {
 			scn.PassForceDrainStartResponses();
 			scn.PassForceDrainEndResponses();
 		}
+	}
+
+	/** Maul duels Qui-Gon Jinn at Marketplace; both players draw 2 destiny. */
+	private void DuelQuiGon(VirtualTableScenario scn) {
+		var maul = scn.GetDSCard("maul");
+		scn.StartGame();
+		scn.MoveCardsToLocation(scn.GetDSStartingLocation(), maul, scn.GetLSCard("obi"));
+		scn.MoveCardsToDSHand(scn.GetDSCard("ebb"));
+		scn.SkipToPhase(Phase.CONTROL);
+		scn.PrepareDSDestiny(1);
+		scn.PrepareDSDestiny(1);
+		scn.PrepareLSDestiny(1);
+		scn.PrepareLSDestiny(1);
+		scn.DSUseCardAction(maul, "Duel");
+		scn.DSChooseCard(scn.GetLSCard("obi"));
+		scn.PassAllResponses();
+		scn.DSPayForceLossFromForcePile();
+	}
+
+	private void PassUntilDuelDestinyJustDrawnBy(VirtualTableScenario scn, String player) {
+		for (int i = 0; i < 40 && !(scn.GetDecidingPlayer().equals(player)
+				&& scn.GetCurrentDecision().getText().contains("for duel destiny")); i++) {
+			scn.PlayerPass(scn.GetDecidingPlayer());
+		}
+	}
+
+	@Test
+	public void TheEbbOfBattleAddsOneToYourJustDrawnDuelDestiny() {
+		var scn = GetScenario();
+		var ebb = scn.GetDSCard("ebb");
+		DuelQuiGon(scn);
+		var duel = scn.gameState().getDuelState();
+		PassUntilDuelDestinyJustDrawnBy(scn, scn.DS);
+		scn.DSPlayCard(ebb, "Add 1 to duel destiny");
+		scn.PassAllResponses();
+		scn.PassAllResponses();
+		assertInZone(Zone.USED_PILE, ebb);
+		assertEquals(3, duel.getFinalDuelTotal(scn.DS), scn.epsilon);
+		assertEquals(2, duel.getFinalDuelTotal(scn.LS), scn.epsilon);
+		assertInZone(Zone.LOST_PILE, scn.GetLSCard("obi"));
+	}
+
+	@Test
+	public void TheEbbOfBattleDoesNotAddToOpponentsDuelDestiny() {
+		var scn = GetScenario();
+		var ebb = scn.GetDSCard("ebb");
+		DuelQuiGon(scn);
+		// both of Dark Side's draws
+		PassUntilDuelDestinyJustDrawnBy(scn, scn.DS);
+		scn.DSPass();
+		PassUntilDuelDestinyJustDrawnBy(scn, scn.DS);
+		scn.DSPass();
+		// Light Side's draws are never offered
+		scn.PassAllResponses();
+		scn.PassAllResponses();
+		assertInHand(ebb);
+		assertTrue(scn.AwaitingLSControlPhaseActions());
 	}
 }

@@ -35,7 +35,7 @@ import java.util.List;
 public class Card13_088 extends AbstractUsedInterrupt {
     public Card13_088() {
         super(Side.DARK, 5, "The Ebb Of Battle", Uniqueness.UNIQUE, ExpansionSet.REFLECTIONS_III, Rarity.PM);
-        setLore("Lightsaber confrontations are a complex dance of feints, strikes, parries and footwork. Mistakes are rarely forgiven.");
+        setLore("Lightsaber confrontations are a complex dance of feints, strikes, parries, and footwork. Mistakes are rarely forgiven.");
         setGameText("Activate 1 Force. OR Add 1 to your just-drawn duel destiny. OR If under your Dark Jedi as one of that character's combat cards, reveal to opponent and place in your Lost Pile to cancel an opponent's Force drain. (Immune to Sense.)");
         addIcons(Icon.REFLECTIONS_III, Icon.EPISODE_I);
     }
