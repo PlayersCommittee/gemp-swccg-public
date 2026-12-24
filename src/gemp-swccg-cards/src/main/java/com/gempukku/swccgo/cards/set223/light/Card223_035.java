@@ -88,7 +88,7 @@ public class Card223_035 extends AbstractRebel {
                     new OncePerGameEffect(action));
             action.appendEffect(
                     new DeployCardFromHandEffect(action, playerId, Filters.blaster, 0));
-            actions.add(action); 
+            actions.add(action);
         }
 
         return actions;
