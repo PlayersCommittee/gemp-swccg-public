@@ -125,5 +125,5 @@ public class Card226_004 extends AbstractAlienImperial {
         }
         return null;
     }
-    
+
 }

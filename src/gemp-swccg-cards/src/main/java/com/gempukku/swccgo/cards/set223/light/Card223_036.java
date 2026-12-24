@@ -83,7 +83,7 @@ public class Card223_036 extends AbstractSite {
     protected List<RequiredGameTextTriggerAction> getGameTextDarkSideRequiredAfterTriggers(String playerOnDarkSideOfLocation, SwccgGame game, EffectResult effectResult, PhysicalCard self, int gameTextSourceCardId) {
         Filter restrainingBoltHere = Filters.and(Filters.Restraining_Bolt, Filters.here(self));
         // Check conditions(s)
-        if (TriggerConditions.isTableChanged(game, effectResult) 
+        if (TriggerConditions.isTableChanged(game, effectResult)
                 && GameConditions.canTargetToCancel(game, self, restrainingBoltHere)) {
             RequiredGameTextTriggerAction action = new RequiredGameTextTriggerAction(self, gameTextSourceCardId);
             CancelCardActionBuilder.buildCancelCardAction(action, restrainingBoltHere, "Cancel Restraining Bolt");
