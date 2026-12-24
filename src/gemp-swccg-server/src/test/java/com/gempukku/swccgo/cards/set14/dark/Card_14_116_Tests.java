@@ -12,6 +12,7 @@ import com.gempukku.swccgo.common.Side;
 import com.gempukku.swccgo.common.Uniqueness;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
+import com.gempukku.swccgo.game.PhysicalCardImpl;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -79,8 +80,11 @@ public class Card_14_116_Tests {
         assertEquals(Rarity.U, card.getRarity());
     }
 
-    /** Dark Side is limited to one battle destiny by Captain Madakor piloting Radiant VII. */
-    private void StartToDrawBattleDestiny(VirtualTableScenario scn) {
+    /**
+     * Dark Side is limited to one battle destiny by Captain Madakor piloting Radiant VII, and will draw a 2 and then a 6.
+     * @return the card with destiny 6
+     */
+    private PhysicalCardImpl StartToDrawBattleDestiny(VirtualTableScenario scn) {
         var madakor = scn.GetLSCard("madakor");
         var radiant = scn.GetLSCard("radiant");
         var dfs1015 = scn.GetDSCard("dfs1015");
@@ -96,6 +100,7 @@ public class Card_14_116_Tests {
 
         scn.SkipToPhase(Phase.BATTLE);
         scn.PrepareDSDestiny(6);
+        var destinySix = scn.GetTopOfDSReserveDeck();
         scn.PrepareDSDestiny(2);
         scn.DSInitiateBattle(system);
         scn.SkipToPowerSegment();
@@ -104,6 +109,7 @@ public class Card_14_116_Tests {
         scn.DSChooseYes();
         scn.PassResponses("COST_TO_DRAW_DESTINY_CARD");
         scn.LSPass(); //ABOUT_TO_DRAW_DESTINY_CARD - Optional responses
+        return destinySix;
     }
 
     @Test
@@ -114,11 +120,15 @@ public class Card_14_116_Tests {
         var scn = GetScenario();
         var dfs1015 = scn.GetDSCard("dfs1015");
 
-        StartToDrawBattleDestiny(scn);
+        var destinySix = StartToDrawBattleDestiny(scn);
         assertTrue(scn.DSCardActionAvailable(dfs1015, "Draw two and choose one")); //test1
         scn.DSUseCardAction(dfs1015, "Draw two and choose one");
         scn.PassAllResponses();
-        System.err.println("DBG "+scn.GetCurrentDecision().getText()+"|"+scn.GetDecidingPlayer()+scn.GetCurrentDecision().getDecisionParameters().keySet()+scn.DSGetCardChoices()+scn.DSGetBPChoices());
+        assertTrue(scn.DSDecisionAvailable("Choose 1 destiny")); //test2
+        scn.DSChooseCard(destinySix);
+        scn.PassAllResponses();
+
+        assertEquals(7, scn.GetDSTotalDestiny()); //test3: 6 + 1 from Vader
     }
 
     @Test
@@ -130,6 +140,6 @@ public class Card_14_116_Tests {
         assertTrue(scn.DSCardActionAvailable(dfs1015, "Draw two and choose one"));
         scn.PassAllResponses();
 
-        assertEquals(2, scn.GetDSTotalDestiny());
+        assertEquals(3, scn.GetDSTotalDestiny()); //2 + 1 from Vader
     }
 }
