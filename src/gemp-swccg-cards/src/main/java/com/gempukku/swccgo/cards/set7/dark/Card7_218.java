@@ -80,7 +80,7 @@ public class Card7_218 extends AbstractNormalEffect {
     @Override
     protected List<Modifier> getGameTextWhileActiveInPlayModifiers(SwccgGame game, final PhysicalCard self) {
         Condition cancelsOpponentsForceDrainModifiersEverywhere = new GameTextModificationCondition(self, ModifyGameTextType.A_BRIGHT_CENTER_TO_THE_UNIVERSE__CANCELS_OPPONENTS_FORCE_DRAIN_MODIFIERS_EVERYWHERE);
-        
+
         List<Modifier> modifiers = new LinkedList<Modifier>();
         modifiers.add(new CancelOpponentsForceDrainModifiersModifier(self, new NotCondition(cancelsOpponentsForceDrainModifiersEverywhere), Filters.relatedLocationTo(self, Filters.targetedByCardOnTableAsTargetId(self, TargetId.EFFECT_TARGET_1))));
         modifiers.add(new CancelOpponentsForceDrainModifiersModifier(self, cancelsOpponentsForceDrainModifiersEverywhere));

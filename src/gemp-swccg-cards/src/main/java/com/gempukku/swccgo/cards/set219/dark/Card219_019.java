@@ -65,7 +65,7 @@ public class Card219_019 extends AbstractDarkJediMasterImperial {
         String playerId = self.getOwner();
         String opponent = game.getOpponent(playerId);
         Condition agentsOfBlackSunOnTable = new OnTableCondition(self, Filters.Agents_Of_Black_Sun);
-        
+
         List<Modifier> modifiers = new LinkedList<>();
         modifiers.add(new SpecialFlagModifier(self, ModifierFlag.MAY_NOT_RETRIEVE_FORCE_FOR_INITIATING_BATTLE, playerId));
         modifiers.add(new SpecialFlagModifier(self, ModifierFlag.MAY_NOT_RETRIEVE_FORCE_FOR_INITIATING_BATTLE, opponent));
