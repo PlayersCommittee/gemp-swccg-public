@@ -18,6 +18,7 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -77,6 +78,27 @@ public class Card_4_61_Tests {
         }
     }
 
+    private void DSPassResponse(VirtualTableScenario scn, String trigger) {
+        assertTrue(scn.LSGetDecision() == null);
+        assertTrue(scn.DSDecisionAvailable(trigger + " - Optional responses"));
+        scn.DSPass();
+    }
+
+    private void LSPassResponse(VirtualTableScenario scn, String trigger) {
+        assertTrue(scn.DSGetDecision() == null);
+        assertTrue(scn.LSDecisionAvailable(trigger + " - Optional responses"));
+        scn.LSPass();
+    }
+
+    private void PassBothResponses(VirtualTableScenario scn, String trigger) {
+        DSPassResponse(scn, trigger);
+        LSPassResponse(scn, trigger);
+    }
+
+    private void PassDestinyDrawUntilAddTwoAvailable(VirtualTableScenario scn) {
+        PassUntilAddTwoAvailable(scn, scn.GetLSCard("crazy"));
+    }
+
     private void PlayTheydBeCrazyOnTieDuringDsControl(VirtualTableScenario scn) {
         var crazy = scn.GetLSCard("crazy");
         var corvette = scn.GetLSCard("corvette");
@@ -92,7 +114,9 @@ public class Card_4_61_Tests {
         scn.LSPass();
         scn.SkipToDSTurn(Phase.ACTIVATE);
         scn.MoveCardsToLocation(asteroid, corvette, tie);
+        scn.LSActivateForceCheat(2);
         scn.SkipToPhase(Phase.CONTROL);
+        assertTrue(scn.AwaitingDSControlPhaseActions());
         scn.DSPass();
 
         assertTrue(scn.LSCardPlayAvailable(crazy));
@@ -138,7 +162,7 @@ public class Card_4_61_Tests {
         scn.PrepareLSDestiny(2);
         assertTrue(scn.LSCardActionAvailable(tie, "asteroid"));
         scn.LSUseCardAction(tie, "asteroid");
-        PassUntilAddTwoAvailable(scn, crazy);
+        PassDestinyDrawUntilAddTwoAvailable(scn);
         assertTrue(AddTwoAvailable(scn, crazy));
         scn.LSUseCardAction(crazy, "Add 2");
         scn.PassAllResponses();
@@ -159,7 +183,7 @@ public class Card_4_61_Tests {
 
         scn.PrepareLSDestiny(2);
         scn.LSUseCardAction(tie, "asteroid");
-        PassUntilAddTwoAvailable(scn, crazy);
+        PassDestinyDrawUntilAddTwoAvailable(scn);
         assertTrue(AddTwoAvailable(scn, crazy));
         scn.LSPass();
         scn.PassAllResponses();
@@ -188,6 +212,7 @@ public class Card_4_61_Tests {
         scn.MoveCardsToLocation(asteroid, xwing, tie);
         scn.AttachCardsTo(xwing, cannon);
         scn.LSActivateForceCheat(3);
+        scn.LSActivateForceCheat(3);
         scn.SkipToPhase(Phase.CONTROL);
         assertTrue(scn.LSCardPlayAvailable(crazy));
         scn.LSPlayCard(crazy);
@@ -204,10 +229,11 @@ public class Card_4_61_Tests {
         assertTrue(scn.LSCardActionAvailable(cannon));
         scn.LSUseCardAction(cannon);
         scn.LSChooseCard(tie);
-        if (scn.LSDecisionAvailable("Choose number for X")) {
-            scn.LSDecided(0);
-        }
-        PassUntilAddTwoAvailable(scn, crazy);
+        assertTrue(scn.LSDecisionAvailable("Choose number for X"));
+        scn.LSDecided(0);
+        PassBothResponses(scn, "Use 0 Force");
+        PassBothResponses(scn, "Fire X-wing Laser Cannon");
+        PassDestinyDrawUntilAddTwoAvailable(scn);
         assertTrue(AddTwoAvailable(scn, crazy));
         scn.LSUseCardAction(crazy, "Add 2");
         scn.PassAllResponses();
@@ -256,9 +282,7 @@ public class Card_4_61_Tests {
         assertTrue(scn.LSCardActionAvailable(cannon));
         scn.LSUseCardAction(cannon);
         scn.LSChooseCard(tie);
-        if (scn.LSDecisionAvailable("Choose number for X")) {
-            scn.LSDecided(0);
-        }
+        scn.LSDecided(0);
         PassUntilAddTwoAvailable(scn, crazy);
         assertTrue(AddTwoAvailable(scn, crazy));
         scn.LSUseCardAction(crazy, "Add 2");
@@ -309,9 +333,7 @@ public class Card_4_61_Tests {
         assertTrue(scn.LSCardActionAvailable(cannon));
         scn.LSUseCardAction(cannon);
         scn.LSChooseCard(tie);
-        if (scn.LSDecisionAvailable("Choose number for X")) {
-            scn.LSDecided(0);
-        }
+        scn.LSDecided(0);
         for (int i = 0; i < 20 && !(scn.DSGetDecision() != null && scn.DSCardPlayAvailable(scn.GetDSCard("maneuvers"))); i++) {
             if (scn.LSGetDecision() != null) { assertFalse(AddTwoAvailable(scn, crazy)); scn.LSPass(); }
             else scn.DSPass();
@@ -450,9 +472,10 @@ public class Card_4_61_Tests {
         scn.MoveCardsToLSHand(crazy);
         scn.MoveLocationToTable(kessel);
         scn.MoveLocationToTable(asteroid);
-        scn.MoveCardsToLocation(asteroid, corvette, tie);
 
         scn.SkipToPhase(Phase.CONTROL);
+        scn.MoveCardsToLocation(asteroid, corvette, tie);
+        assertTrue(scn.AwaitingDSControlPhaseActions());
         scn.DSPass();
 
         scn.PrepareLSDestiny(2);
@@ -461,5 +484,103 @@ public class Card_4_61_Tests {
 
         assertTrue(scn.CardsAtLocation(asteroid, tie));
         assertEquals(0, scn.GetDSLostPileCount());
+    }
+
+    @Test
+    public void TheydBeCrazyToFollowUsTargetsAnyStarshipAtAsteroidSectorUsingOneForce() {
+        var scn = GetScenario();
+        var crazy = scn.GetLSCard("crazy");
+        var xwing = scn.GetLSCard("xwing");
+        var corvette = scn.GetLSCard("corvette");
+        var kessel = scn.GetLSCard("kessel");
+        var asteroid = scn.GetLSCard("asteroid");
+        var tie = scn.GetDSCard("tie");
+
+        scn.StartGame();
+        scn.MoveCardsToLSHand(crazy);
+        scn.MoveLocationToTable(kessel);
+        scn.MoveLocationToTable(asteroid);
+        scn.SkipToLSTurn(Phase.DEPLOY);
+        scn.MoveCardsToLocation(asteroid, xwing, tie);
+        scn.MoveCardsToLocation(kessel, corvette);
+        scn.SkipToPhase(Phase.BATTLE);
+
+        int force = scn.GetLSForcePileCount();
+        scn.LSPlayCard(crazy);
+        assertTrue(scn.LSHasCardChoicesAvailable(xwing, tie));
+        assertFalse(scn.LSHasCardChoiceAvailable(corvette));
+        scn.LSChooseCard(xwing);
+        scn.PassAllResponses();
+        assertEquals(force - 1, scn.GetLSForcePileCount());
+        assertInZone(Zone.USED_PILE, crazy);
+    }
+
+    @Test
+    public void TheydBeCrazyToFollowUsTargetsStarshipAtBlownAwaySystem() {
+        var scn = GetScenario();
+        var crazy = scn.GetLSCard("crazy");
+        var kessel = scn.GetLSCard("kessel");
+        var tie = scn.GetDSCard("tie");
+
+        scn.StartGame();
+        scn.MoveCardsToLSHand(crazy);
+        scn.MoveLocationToTable(kessel);
+        scn.SkipToLSTurn(Phase.DEPLOY);
+        scn.MoveCardsToLocation(kessel, tie);
+        assertFalse(scn.LSCardPlayAvailable(crazy));
+
+        kessel.setBlownAway(true);
+        scn.LSPass();
+        scn.DSPass();
+        scn.SkipToPhase(Phase.BATTLE);
+        assertTrue(scn.LSCardPlayAvailable(crazy));
+    }
+
+    @Test
+    public void TheydBeCrazyToFollowUsNotPlayableWithoutForce() {
+        var scn = GetScenario();
+        var crazy = scn.GetLSCard("crazy");
+        var asteroid = scn.GetLSCard("asteroid");
+
+        scn.StartGame();
+        scn.MoveCardsToLSHand(crazy);
+        scn.MoveLocationToTable(scn.GetLSCard("kessel"));
+        scn.MoveLocationToTable(asteroid);
+        scn.SkipToLSTurn(Phase.DEPLOY);
+        scn.LSUseForceCheat(scn.GetLSForcePileCount());
+        scn.MoveCardsToLocation(asteroid, scn.GetDSCard("tie"));
+        scn.LSPass();
+        scn.DSPass();
+        scn.SkipToPhase(Phase.BATTLE);
+        assertFalse(scn.LSCardPlayAvailable(crazy));
+    }
+
+    @Test
+    public void TheydBeCrazyToFollowUsLastsOnlyForRemainderOfTurn() {
+        var scn = GetScenario();
+        var crazy = scn.GetLSCard("crazy");
+        var tie = scn.GetDSCard("tie");
+        var asteroid = scn.GetLSCard("asteroid");
+
+        scn.StartGame();
+        scn.MoveCardsToLSHand(crazy);
+        scn.MoveLocationToTable(scn.GetLSCard("kessel"));
+        scn.MoveLocationToTable(asteroid);
+        scn.SkipToLSTurn(Phase.DEPLOY);
+        scn.MoveCardsToLocation(asteroid, scn.GetLSCard("corvette"), tie);
+        scn.SkipToPhase(Phase.MOVE);
+        scn.LSPlayCard(crazy);
+        scn.LSChooseCard(tie);
+        scn.PassAllResponses();
+
+        scn.SkipToDSTurn(Phase.CONTROL);
+        scn.DSPass();
+        scn.PrepareLSDestiny(2);
+        scn.LSUseCardAction(tie, "asteroid");
+        for (int i = 0; i < 20 && scn.GetDecidingPlayer() != null && scn.GetCurrentDecision().getText().contains("ptional response"); i++) {
+            assertFalse(scn.LSAnyDecisionsAvailable() && AddTwoAvailable(scn, crazy));
+            scn.PlayerPass(scn.GetDecidingPlayer());
+        }
+        assertTrue(scn.CardsAtLocation(asteroid, tie));
     }
 }
