@@ -240,19 +240,14 @@ public class FireSingleWeaponAction extends AbstractFireWeaponAction {
         }
 
         // If weapon firing completed, check if weapon can repeatedly fire.
-        // Do not require wasCarriedOut(): Generator Core (and similar) can prevent the hit
-        // effect after a successful fire (about-to-be-hit -> Used Pile), which makes
-        // wasCarriedOut() false and would incorrectly skip the repeat-fire prompt.
-        // Require FiredWeaponResult emission so canceled firings (e.g. Blaster Deflection)
-        // do not offer repeatedly fire.
+        // The weapon does not need to have hit (e.g. the hit may have been prevented), but the firing must not have been canceled.
         if (!_checkedToFireRepeatedly && _weaponFired && _emitFiredWeaponResult && !isAnyCostFailed()
                 && (_respondableEffect == null || !_respondableEffect.isCanceled())) {
             _checkedToFireRepeatedly = true;
 
             final String playerId = getPerformingPlayer();
             if (game.getModifiersQuerying().mayFireWeaponRepeatedly(game.getGameState(), _weaponToFire)) {
-                // Create the repeat FireWeaponAction when the player accepts, after weapon
-                // firing state has finished — avoids null action during mid-fire Used-Pile divert.
+                // The action to fire again is created when the player accepts, after this firing has finished
                 appendAfterEffect(
                         new PlayoutDecisionEffect(this, playerId,
                                 new YesNoDecision("Do you want to repeatedly fire " + GameUtils.getCardLink(_weaponToFire) + " again?") {
