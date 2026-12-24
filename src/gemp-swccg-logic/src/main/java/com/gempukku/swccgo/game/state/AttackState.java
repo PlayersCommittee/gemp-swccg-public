@@ -256,7 +256,7 @@ public class AttackState implements Snapshotable<AttackState> {
         Collection<PhysicalCard> currentDefendingCards = Filters.filter(_defendingCards, _game, Filters.onTable);
         _defendingCards.clear();
         _defendingCards.addAll(currentDefendingCards);
-        
+
         return !Filters.filter(_attackingCards, _game, Filters.or(Filters.character, Filters.creature, Filters.starship, Filters.vehicle)).isEmpty()
                 && !Filters.filter(_defendingCards, _game, Filters.or(Filters.character, Filters.creature, Filters.starship, Filters.vehicle)).isEmpty();
     }

@@ -72,7 +72,7 @@ public class LongPollingSystem {
                 synchronized (_waitingActions) {
                     resourcesCopy = new HashSet<ResourceWaitingRequest>(_waitingActions);
                 }
-                
+
                 long now = System.currentTimeMillis();
                 Iterator<ResourceWaitingRequest> iterator = resourcesCopy.iterator();
                 while (iterator.hasNext()) {
