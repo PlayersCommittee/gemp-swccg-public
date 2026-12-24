@@ -59,9 +59,8 @@ public class Card_112_018_Tests {
         scn.DSPlayCard(skiff);
         scn.PassAllResponses();
 
-        if (scn.DSDecisionAvailable("Do you want to simultaneously deploy a driver")) {
-            scn.DSChooseYes();
-        }
+        assertTrue(scn.DSDecisionAvailable("Do you want to simultaneously deploy a driver"));
+        scn.DSChooseYes();
         assertTrue(scn.DSHasCardChoiceAvailable(pilot));
         scn.DSChooseCard(pilot);
 

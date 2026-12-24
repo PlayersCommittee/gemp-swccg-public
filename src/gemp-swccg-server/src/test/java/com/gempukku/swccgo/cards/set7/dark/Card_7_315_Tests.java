@@ -21,10 +21,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Patrol Craft (7_315) — simultaneous driver only when destination requires a pilot (cloud sector).
- * Closes .
- */
 public class Card_7_315_Tests {
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(
@@ -32,7 +28,6 @@ public class Card_7_315_Tests {
                 {{
                     put("rebel", "1_028"); // Rebel Trooper (LS filler / drain presence)
                     put("ls_cloud_car", "5_088"); // Cloud Car with permanent pilot (presence at cloud sector)
-                    put("ls_bespin", "5_076"); // Bespin system
                 }},
                 new HashMap<>()
                 {{
@@ -141,7 +136,6 @@ public class Card_7_315_Tests {
         var scn = GetScenario();
 
         var lsCloudCar = scn.GetLSCard("ls_cloud_car");
-        var lsBespin = scn.GetLSCard("ls_bespin");
         var patrol = scn.GetDSCard("patrol_craft");
         var pilot = scn.GetDSCard("mercenary_pilot");
         var cloudCity = scn.GetDSCard("bespin_cloud_city");
@@ -151,7 +145,6 @@ public class Card_7_315_Tests {
 
         scn.MoveLocationToTable(bespin);
         scn.MoveLocationToTable(cloudCity);
-        scn.MoveLocationToTable(lsBespin); // ensure system present if needed
         scn.MoveCardsToLocation(cloudCity, lsCloudCar);
         scn.MoveCardsToDSHand(patrol, pilot);
         scn.DSActivateForceCheat(5);
@@ -247,7 +240,7 @@ public class Card_7_315_Tests {
 
     @Test
     public void BanthaNormalSiteDeployStillWorksWithoutSimultaneousDriverPrompt() {
-        // Smoke check: other vehicles that do not use the cloud-sector simultaneous path still deploy to sites.
+        // Other vehicles that do not use the cloud-sector simultaneous path still deploy to sites.
         var scn = GetScenario();
 
         var bantha = scn.GetDSCard("bantha");
