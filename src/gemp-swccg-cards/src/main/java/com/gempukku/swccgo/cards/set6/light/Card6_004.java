@@ -31,7 +31,7 @@ import java.util.List;
 public class Card6_004 extends AbstractAlien {
     public Card6_004() {
         super(Side.LIGHT, 3, 3, 2, 2, 2, "Attark", Uniqueness.UNIQUE, ExpansionSet.JABBAS_PALACE, Rarity.R);
-        setLore("From a mysterious species known as Hoovers. Possesses tremendous technical abilities. Small size allows him to easy manipulate detailed electronic equipment.");
+        setLore("From a mysterious species known only as Hoovers. Possesses tremendous technical abilities. Small size allows him to easily manipulate detailed electronic equipment.");
         setGameText("When at a site you control, allows your Seekers to deploy free there. Attark also allows your Seekers to move for free and to ignore any or all potential target(s) whenever you choose.");
         addIcons(Icon.JABBAS_PALACE);
         setSpecies(Species.HOOVER);

@@ -29,13 +29,16 @@ public class Card_6_128_Tests {
                 {{
                     put("alien", "1_012");
                     put("alien2", "1_012");
+                    put("alien3", "1_012");
+                    put("trooper", "1_028");
+                    put("luke", "1_019");
+                    put("taggeSeeker", "1_160");
                     put("farm", "1_132");
                 }},
                 new HashMap<>()
                 {{
                     put("velken", "6_128");
                     put("hanSeeker", "1_316");
-                    put("trooper", "1_194");
                 }},
                 10,
                 10,
@@ -164,174 +167,231 @@ public class Card_6_128_Tests {
                 scn.game().getGameState(), ModifierFlag.SEEKERS_MAY_IGNORE_TARGETS, scn.DS));
     }
 
-
-
-
-
-    private boolean TakeIfAvailable(VirtualTableScenario scn, String player, String needle) {
-        if (!scn.AnyDecisionsAvailable(player)) {
-            return false;
-        }
-        java.util.List<String> actions = scn.GetADParamAsList(player, "actionText");
-        if (actions != null && actions.stream().anyMatch(
-                a -> a != null && a.toLowerCase().contains(needle.toLowerCase()))) {
-            scn.ChooseAction(player, needle);
-            return true;
-        }
-        return false;
-    }
-
-    /** Pass control so START_OF_DEPLOY required responses offer Ignore all, then take it. */
-    private void IgnoreAllViaTableChanged(VirtualTableScenario scn) {
-        boolean taken = false;
-        for (int i = 0; i < 40 && !taken; i++) {
-            if (TakeIfAvailable(scn, scn.DS, "Ignore all")) {
-                taken = true;
-                break;
-            }
-            var decision = scn.GetCurrentDecision();
-            if (decision == null || decision.getText() == null) {
-                break;
-            }
-            String lower = decision.getText().toLowerCase();
-            if (lower.contains("optional")) {
-                scn.PassResponses("optional");
-            } else if (lower.contains("required")) {
-                break;
-            } else if (lower.contains("action")) {
-                String decider = scn.GetDecidingPlayer();
-                if (decider != null) {
-                    scn.PlayerPass(decider);
-                } else {
-                    break;
-                }
-            } else {
-                break;
-            }
-        }
-        assertTrue("Ignore all potential targets should have been offered", taken);
-        if (scn.GetCurrentDecision() != null && scn.GetCurrentDecision().getText() != null
-                && scn.GetCurrentDecision().getText().toLowerCase().contains("optional")) {
-            scn.PassResponses("optional");
-        }
-    }
-
-    @Test
-    public void VelkenSeekerIgnoreAllThenStopIgnoringImmediatelyMakesTargetLost() {
-        var scn = GetScenario();
-
-        var velken = scn.GetDSCard("velken");
+    /**
+     * A Seeker moves like an undercover spy (during opponent's move phase). Velken Tezeri is at a distant site (he is
+     * himself an alien of ability < 3) and the Seeker moves onto a site holding two aliens.
+     */
+    private void MoveSeekerOntoAliens(VirtualTableScenario scn) {
         var seeker = scn.GetDSCard("hanSeeker");
-        var alien = scn.GetLSCard("alien");
         var farm = scn.GetLSCard("farm");
-        var dsSite = scn.GetDSStartingLocation();
+        var marketplace = scn.GetDSStartingLocation();
 
         scn.StartGame();
         scn.MoveLocationToTable(farm);
-        scn.MoveCardsToLocation(dsSite, velken);
-        scn.MoveCardsToLocation(farm, seeker);
-        scn.SkipToDSTurn(Phase.CONTROL);
-        scn.MoveCardsToLocation(farm, alien);
-
-        IgnoreAllViaTableChanged(scn);
-        assertTrue(scn.DSCardActionAvailable(seeker, "Stop ignoring potential targets")
-                || scn.DSActionAvailable("Stop ignoring potential targets"));
-
-        scn.DSUseCardAction(seeker, "Stop ignoring potential targets");
-        assertTrue("Stop ignoring must immediately require choosing a target",
-                scn.DSHasCardChoiceAvailable(alien)
-                        || (scn.GetCurrentDecision() != null && scn.GetCurrentDecision().getText() != null
-                        && scn.GetCurrentDecision().getText().toLowerCase().contains("make lost")));
-        if (scn.DSHasCardChoiceAvailable(alien)) {
-            scn.DSChooseCard(alien);
-        }
+        scn.MoveCardsToLocation(scn.GetLSStartingLocation(), scn.GetDSCard("velken"));
+        scn.MoveCardsToOpponentLocation(marketplace, seeker);
+        scn.MoveCardsToLocation(farm, scn.GetLSCard("alien"), scn.GetLSCard("alien2"));
+        scn.SkipToLSTurn(Phase.MOVE);
+        scn.LSPass();
+        scn.DSMoveCard(seeker, farm);
         scn.PassAllResponses();
-        assertInZone(Zone.LOST_PILE, alien);
-        assertInZone(Zone.LOST_PILE, seeker);
+    }
+
+    /**
+     * Dark Side has no Force to activate, so its Activate phase is passed by hand.
+     */
+    private void PlayDarkSideTurnThenSkipToLSTurn(VirtualTableScenario scn, Phase phase) {
+        scn.SkipToDSTurn();
+        scn.DSPass();
+        scn.DSChooseYes();
+        scn.LSPass();
+        scn.SkipToLSTurn(phase);
+    }
+
+    private void MoveSeekerOntoAliensAndIgnoreThem(VirtualTableScenario scn) {
+        MoveSeekerOntoAliens(scn);
+        scn.DSChooseYes();
+        scn.PassAllResponses();
     }
 
     @Test
-    public void VelkenSeekerIgnoreListClearsWhenSeekerRelocatedAwayFromTarget() {
+    public void VelkenTezeriSeekerMovesForFreeOntoTargetsAndMayIgnoreAllOfThem() {
         var scn = GetScenario();
 
-        var velken = scn.GetDSCard("velken");
         var seeker = scn.GetDSCard("hanSeeker");
         var alien = scn.GetLSCard("alien");
+        var alien2 = scn.GetLSCard("alien2");
         var farm = scn.GetLSCard("farm");
-        var dsSite = scn.GetDSStartingLocation();
 
-        scn.StartGame();
-        scn.MoveLocationToTable(farm);
-        scn.MoveCardsToLocation(dsSite, velken);
-        scn.MoveCardsToLocation(farm, seeker);
-        scn.SkipToDSTurn(Phase.CONTROL);
-        scn.MoveCardsToLocation(farm, alien);
+        MoveSeekerOntoAliens(scn);
+        assertAtLocation(farm, seeker);
+        assertEquals(0, scn.GetDSUsedPileCount());
+        assertTrue(scn.DSDecisionAvailable("ignore all potential targets?"));
+        assertFalse(scn.LSAnyDecisionsAvailable());
 
-        IgnoreAllViaTableChanged(scn);
-        // Han Seeker would target Velken (alien ability < 3) at dsSite; leave seeker at an empty site
-        scn.MoveCardsToLocation(scn.GetLSStartingLocation(), seeker);
-        scn.SkipToPhase(Phase.MOVE);
-        assertFalse(scn.DSCardActionAvailable(seeker, "Stop ignoring potential targets"));
-        assertFalse(scn.DSActionAvailable("Stop ignoring potential targets"));
+        scn.DSChooseYes();
+        scn.PassAllResponses();
+        assertAtLocation(farm, seeker, alien, alien2);
+        assertTrue(scn.AwaitingLSMovePhaseActions());
     }
 
     @Test
-    public void VelkenSeekerNewTargetNotCoveredByExistingIgnoreList() {
+    public void VelkenTezeriSeekerIsNotAskedAgainAboutIgnoredTargets() {
+        var scn = GetScenario();
+
+        var seeker = scn.GetDSCard("hanSeeker");
+        var alien = scn.GetLSCard("alien");
+        var alien2 = scn.GetLSCard("alien2");
+        var trooper = scn.GetLSCard("trooper");
+        var farm = scn.GetLSCard("farm");
+
+        MoveSeekerOntoAliensAndIgnoreThem(scn);
+
+        // a non-alien arriving on Light Side's turn is not a potential target
+        scn.MoveCardsToLSHand(trooper);
+        PlayDarkSideTurnThenSkipToLSTurn(scn, Phase.DEPLOY);
+        scn.LSDeployCardAndPassResponses(trooper, farm);
+        assertTrue(scn.AwaitingDSDeployPhaseActions());
+        assertAtLocation(farm, seeker, alien, alien2, trooper);
+    }
+
+    @Test
+    public void VelkenTezeriSeekerMayStillMakeATargetLost() {
+        var scn = GetScenario();
+
+        var seeker = scn.GetDSCard("hanSeeker");
+        var alien = scn.GetLSCard("alien");
+        var alien2 = scn.GetLSCard("alien2");
+        var farm = scn.GetLSCard("farm");
+
+        MoveSeekerOntoAliens(scn);
+        scn.DSChooseNo();
+        assertTrue(scn.DSHasCardChoicesAvailable(alien, alien2));
+        scn.DSChooseCard(alien2);
+        scn.LSChooseCard(alien2);
+        scn.PassAllResponses();
+
+        assertInZone(Zone.LOST_PILE, alien2, seeker);
+        assertAtLocation(farm, alien);
+        assertTrue(scn.AwaitingLSMovePhaseActions());
+    }
+
+    @Test
+    public void VelkenTezeriSeekerMayStopIgnoringDuringOpponentsTurn() {
+        var scn = GetScenario();
+
+        var seeker = scn.GetDSCard("hanSeeker");
+        var alien = scn.GetLSCard("alien");
+        var alien2 = scn.GetLSCard("alien2");
+        var farm = scn.GetLSCard("farm");
+
+        MoveSeekerOntoAliensAndIgnoreThem(scn);
+
+        PlayDarkSideTurnThenSkipToLSTurn(scn, Phase.CONTROL);
+        assertTrue(scn.AwaitingLSControlPhaseActions());
+        assertFalse(scn.LSActionAvailable("Stop ignoring"));
+        scn.LSPass();
+        assertTrue(scn.AwaitingDSControlPhaseActions());
+        scn.DSUseCardAction(seeker, "Stop ignoring potential targets");
+        assertTrue(scn.DSHasCardChoicesAvailable(alien, alien2));
+        scn.DSChooseCard(alien);
+        scn.DSChooseCard(alien);
+        scn.PassAllResponses();
+
+        assertInZone(Zone.LOST_PILE, alien, seeker);
+        assertAtLocation(farm, alien2);
+    }
+
+    @Test
+    public void VelkenTezeriSeekerIsAskedAboutANewTargetOnly() {
+        var scn = GetScenario();
+
+        var seeker = scn.GetDSCard("hanSeeker");
+        var alien = scn.GetLSCard("alien");
+        var alien2 = scn.GetLSCard("alien2");
+        var alien3 = scn.GetLSCard("alien3");
+        var farm = scn.GetLSCard("farm");
+
+        MoveSeekerOntoAliensAndIgnoreThem(scn);
+
+        scn.MoveCardsToLSHand(alien3);
+        PlayDarkSideTurnThenSkipToLSTurn(scn, Phase.DEPLOY);
+        scn.LSDeployCardAndPassResponses(alien3, farm);
+        assertTrue(scn.DSDecisionAvailable("ignore all potential targets?"));
+        scn.DSChooseNo();
+        scn.LSChooseCard(alien3);
+        scn.PassAllResponses();
+        assertInZone(Zone.LOST_PILE, alien3, seeker);
+        assertAtLocation(farm, alien, alien2);
+    }
+
+    @Test
+    public void VelkenTezeriLostInBattleMakesIgnoringSeekerTakeATarget() {
         var scn = GetScenario();
 
         var velken = scn.GetDSCard("velken");
         var seeker = scn.GetDSCard("hanSeeker");
         var alien = scn.GetLSCard("alien");
         var alien2 = scn.GetLSCard("alien2");
+        var trooper = scn.GetLSCard("trooper");
         var farm = scn.GetLSCard("farm");
-        var dsSite = scn.GetDSStartingLocation();
+        var walkway = scn.GetLSStartingLocation();
+
+        MoveSeekerOntoAliensAndIgnoreThem(scn);
+
+        scn.MoveCardsToLocation(walkway, trooper, scn.GetLSCard("luke"));
+        PlayDarkSideTurnThenSkipToLSTurn(scn, Phase.BATTLE);
+        scn.LSInitiateBattle(walkway);
+        scn.SkipToDamageSegment(false);
+        scn.DSPayBattleDamageFromCardInPlay(velken);
+        scn.PassAllResponses();
+
+        assertInZone(Zone.LOST_PILE, velken);
+        assertTrue(scn.DSHasCardChoicesAvailable(alien, alien2));
+        scn.DSChooseCard(alien);
+        scn.LSChooseCard(alien);
+        scn.PassAllResponses();
+        assertInZone(Zone.LOST_PILE, alien, seeker);
+        assertAtLocation(farm, alien2);
+    }
+
+    @Test
+    public void VelkenTezeriDoesNotAffectOpponentsSeekers() {
+        var scn = GetScenario();
+
+        var velken = scn.GetDSCard("velken");
+        var taggeSeeker = scn.GetLSCard("taggeSeeker");
+        var farm = scn.GetLSCard("farm");
+        var marketplace = scn.GetDSStartingLocation();
 
         scn.StartGame();
         scn.MoveLocationToTable(farm);
-        scn.MoveCardsToLocation(dsSite, velken);
-        scn.MoveCardsToLocation(farm, seeker);
-        scn.SkipToDSTurn(Phase.CONTROL);
-        scn.MoveCardsToLocation(farm, alien);
+        scn.MoveCardsToLocation(farm, velken);
+        scn.MoveCardsToOpponentLocation(marketplace, taggeSeeker);
+        scn.SkipToDSTurn(Phase.MOVE);
+        scn.DSPass();
+        assertEquals(0, scn.GetLSUsedPileCount());
+        scn.LSMoveCard(taggeSeeker, farm);
+        scn.PassAllResponses();
+        scn.DSChooseCard(velken);
+        scn.PassAllResponses();
 
-        IgnoreAllViaTableChanged(scn);
-        scn.MoveCardsToLocation(farm, alien2);
-
-        boolean sawNewTarget = false;
-        for (int i = 0; i < 40 && !sawNewTarget; i++) {
-            java.util.List<String> actions = scn.AnyDecisionsAvailable(scn.DS)
-                    ? scn.GetADParamAsList(scn.DS, "actionText") : null;
-            if (actions != null && actions.stream().anyMatch(a -> a != null
-                    && (a.toLowerCase().contains("ignore all")
-                    || a.toLowerCase().contains("make a character lost")))) {
-                sawNewTarget = true;
-                break;
-            }
-            if (scn.AnyDecisionsAvailable(scn.DS) && scn.DSHasCardChoiceAvailable(alien2)) {
-                sawNewTarget = true;
-                break;
-            }
-            var decision = scn.GetCurrentDecision();
-            if (decision == null || decision.getText() == null) {
-                break;
-            }
-            String lower = decision.getText().toLowerCase();
-            if (lower.contains("optional")) {
-                scn.PassResponses("optional");
-            } else if (lower.contains("required")) {
-                break;
-            } else if (lower.contains("action")) {
-                String decider = scn.GetDecidingPlayer();
-                if (decider != null) {
-                    scn.PlayerPass(decider);
-                } else {
-                    break;
-                }
-            } else {
-                break;
-            }
-        }
-        assertTrue("A new eligible target must be offered after Ignore all", sawNewTarget);
-        assertAtLocation(farm, alien);
+        assertEquals(1, scn.GetLSUsedPileCount());
+        assertInZone(Zone.LOST_PILE, velken, taggeSeeker);
     }
 
+    @Test
+    public void VelkenTezeriSeekerForgetsIgnoredTargetsOnceItMovesAway() {
+        var scn = GetScenario();
+
+        var seeker = scn.GetDSCard("hanSeeker");
+        var farm = scn.GetLSCard("farm");
+        var marketplace = scn.GetDSStartingLocation();
+
+        MoveSeekerOntoAliensAndIgnoreThem(scn);
+
+        PlayDarkSideTurnThenSkipToLSTurn(scn, Phase.MOVE);
+        scn.LSPass();
+        scn.DSMoveCard(seeker, marketplace);
+        scn.PassAllResponses();
+        assertAtLocation(marketplace, seeker);
+        scn.LSPass();
+        assertFalse(scn.DSCardActionAvailable(seeker, "Stop ignoring"));
+
+        PlayDarkSideTurnThenSkipToLSTurn(scn, Phase.MOVE);
+        scn.LSPass();
+        scn.DSMoveCard(seeker, farm);
+        scn.PassAllResponses();
+        assertTrue(scn.DSDecisionAvailable("ignore all potential targets?"));
+    }
 }
