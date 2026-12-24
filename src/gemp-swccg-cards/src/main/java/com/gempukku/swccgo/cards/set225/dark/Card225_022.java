@@ -66,16 +66,16 @@ public class Card225_022 extends AbstractDarkJediMasterImperialRepublic {
     @Override
     protected List<TopLevelGameTextAction> getGameTextTopLevelActions(final String playerId, SwccgGame game, final PhysicalCard self, int gameTextSourceCardId) {
         List<TopLevelGameTextAction> actions = new LinkedList<TopLevelGameTextAction>();
-        
+
         GameTextActionId gameTextActionId = GameTextActionId.OTHER_CARD_ACTION_1;
 
         // Check condition(s)
         if (GameConditions.isOnceDuringYourPhase(game, self, playerId, gameTextSourceCardId, gameTextActionId, Phase.MOVE)
                 && GameConditions.isOnSystem(game, self, Title.Coruscant)
                 && GameConditions.canTarget(game, self, Filters.and(Filters.Sith_Apprentice))) {
-            
+
             Filter siteToRelocateTo = Filters.and(Filters.sameLocationAs(self, Filters.Sith_Apprentice), Filters.site, Filters.locationCanBeRelocatedTo(self, false, 1));
-            
+
             // Check more condition(s)
             if (GameConditions.canSpotLocation(game, siteToRelocateTo)) {
                 final TopLevelGameTextAction action = new TopLevelGameTextAction(self, gameTextSourceCardId, gameTextActionId);
@@ -105,7 +105,7 @@ public class Card225_022 extends AbstractDarkJediMasterImperialRepublic {
                                 );
                             }
                         }
-                );            
+                );
                 actions.add(action);
             }
         }
