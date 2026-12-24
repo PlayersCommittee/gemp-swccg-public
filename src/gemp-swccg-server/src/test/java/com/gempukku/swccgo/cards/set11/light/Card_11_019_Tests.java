@@ -17,6 +17,7 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInHand;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -72,41 +73,31 @@ public class Card_11_019_Tests {
         var scn = GetScenario();
         var obi = scn.GetLSCard("obi");
         var icbhg = scn.GetLSCard("icbhg");
-        var hs = scn.GetLSCard("hs");
-        var vader = scn.GetDSCard("vader");
-        var site = scn.GetLSStartingLocation();
 
-        scn.StartGame();
-        scn.MoveCardsToLSHand(icbhg, hs);
-        scn.MoveCardsToLocation(site, obi, vader);
-        scn.LSActivateForceCheat(2);
+        ForfeitObiWanAndDeployHeroicSacrifice(scn);
 
-        scn.SkipToDSTurn(Phase.BATTLE);
-        scn.DSInitiateBattle(site);
-        scn.SkipToDamageSegment(false);
-        assertTrue(scn.DSWonBattle());
-        assertTrue(scn.AwaitingLSBattleDamagePayment());
-        assertTrue(scn.LSHasCardChoiceAvailable(obi));
-        scn.LSChooseCard(obi);
-        passUntilLsCanPlay(scn, hs);
-
-        assertTrue("Heroic Sacrifice deploys after forfeiting Obi-Wan", lsCanPlay(scn, hs));
-        scn.LSPlayCard(hs);
-        scn.LSChooseCard(site);
-        scn.PassResponses("Deploying");
-        confirmRequiredJustDeployed(scn);
-        if (scn.GetCurrentDecision() != null && scn.GetCurrentDecision().getText().toLowerCase().contains("place out of play")) {
-            scn.LSChooseCard(obi);
-        }
-        passUntilLsCanPlay(scn, icbhg);
-
-        assertTrue("I Can't Believe He's Gone deploys when Heroic Sacrifice places Obi-Wan out of play",
-                lsCanPlay(scn, icbhg));
+        assertEquals(Zone.OUT_OF_PLAY, obi.getZone());
+        assertTrue(scn.LSCardPlayAvailable(icbhg));
+        int forcePile = scn.GetLSForcePileCount();
         scn.LSPlayCard(icbhg);
         scn.PassAllResponses();
 
         assertEquals(Zone.SIDE_OF_TABLE, icbhg.getZone());
-        assertEquals(Zone.OUT_OF_PLAY, obi.getZone());
+        assertEquals(forcePile - 1, scn.GetLSForcePileCount());
+    }
+
+    @Test
+    public void ICantBelieveHesGoneMayBeDeclinedWhenObiWanPlacedOutOfPlay() {
+        var scn = GetScenario();
+        var icbhg = scn.GetLSCard("icbhg");
+
+        ForfeitObiWanAndDeployHeroicSacrifice(scn);
+
+        assertTrue(scn.LSCardPlayAvailable(icbhg));
+        scn.LSPass();
+        scn.PassAllResponses();
+
+        assertInHand(icbhg);
     }
 
     @Test
@@ -115,83 +106,54 @@ public class Card_11_019_Tests {
         var obi = scn.GetLSCard("obi");
         var icbhg = scn.GetLSCard("icbhg");
         var skull = scn.GetLSCard("skull");
-        var vader = scn.GetDSCard("vader");
-        var rebel = scn.GetLSFiller(1);
         var site = scn.GetLSStartingLocation();
 
         scn.StartGame();
         scn.MoveCardsToLSHand(icbhg, skull);
         scn.MoveCardsToTopOfLSLostPile(obi);
-        scn.MoveCardsToLocation(site, rebel, vader);
+        scn.MoveCardsToLocation(site, scn.GetLSFiller(1), scn.GetDSCard("vader"));
         scn.LSActivateForceCheat(2);
 
         scn.SkipToDSTurn(Phase.BATTLE);
         scn.DSInitiateBattle(site);
-        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
         scn.DSPass();
-        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
-        assertTrue(scn.LSCardPlayAvailable(skull));
         scn.LSPlayCard(skull);
-        passOptionalUntil(scn, "place out of play");
-        if (scn.GetCurrentDecision() != null && scn.GetCurrentDecision().getText().toLowerCase().contains("place out of play")) {
-            scn.LSChooseCard(obi);
-        }
-        passUntilLsCanPlay(scn, icbhg);
-
-        assertFalse("I Can't Believe He's Gone does not deploy for generic Lost Pile out of play",
-                lsCanPlay(scn, icbhg));
+        scn.PassCardPlayResponses();
+        scn.LSChooseCard(obi);
         assertEquals(Zone.OUT_OF_PLAY, obi.getZone());
-        assertEquals(Zone.HAND, icbhg.getZone());
-    }
 
-    private static boolean lsCanPlay(VirtualTableScenario scn, PhysicalCardImpl card) {
-        return scn.LSAnyActionsAvailable() && scn.LSCardPlayAvailable(card);
-    }
-
-    private static void confirmRequiredJustDeployed(VirtualTableScenario scn) {
-        var decision = scn.GetCurrentDecision();
-        if (decision == null || !decision.getText().toLowerCase().contains("required")) {
-            return;
-        }
-        String[] texts = decision.getDecisionParameters().get("actionText");
-        String[] actionIds = decision.getDecisionParameters().get("actionId");
-        if (texts != null && actionIds != null) {
-            for (int i = 0; i < texts.length; i++) {
-                if (texts[i] != null && texts[i].toLowerCase().contains("place")) {
-                    scn.PlayerDecided(scn.GetDecidingPlayer(), actionIds[i]);
-                    return;
-                }
-            }
-        }
-        scn.PlayerDecided(scn.GetDecidingPlayer(), "0");
-    }
-
-    private static void passOptionalUntil(VirtualTableScenario scn, String textFragment) {
-        String needle = textFragment.toLowerCase();
-        for (int i = 0; i < 15; i++) {
-            var decision = scn.GetCurrentDecision();
-            if (decision == null) {
-                return;
-            }
-            if (decision.getText().toLowerCase().contains(needle)) {
-                return;
-            }
-            if (!decision.getText().toLowerCase().contains("optional")) {
-                return;
-            }
+        while (scn.GetCurrentDecision().getText().contains("ptional responses")) {
+            assertFalse(scn.LSAnyDecisionsAvailable() && scn.LSCardPlayAvailable(icbhg));
             scn.PlayerPass(scn.GetDecidingPlayer());
         }
+        assertInHand(icbhg);
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
     }
 
-    private static void passUntilLsCanPlay(VirtualTableScenario scn, PhysicalCardImpl card) {
-        for (int i = 0; i < 15; i++) {
-            if (lsCanPlay(scn, card)) {
-                return;
-            }
-            var decision = scn.GetCurrentDecision();
-            if (decision == null || !decision.getText().toLowerCase().contains("optional")) {
-                return;
-            }
+    private void ForfeitObiWanAndDeployHeroicSacrifice(VirtualTableScenario scn) {
+        var obi = scn.GetLSCard("obi");
+        var hs = scn.GetLSCard("hs");
+        var site = scn.GetLSStartingLocation();
+
+        scn.StartGame();
+        scn.MoveCardsToLSHand(scn.GetLSCard("icbhg"), hs);
+        scn.MoveCardsToLocation(site, obi, scn.GetDSCard("vader"));
+        scn.LSActivateForceCheat(2);
+
+        scn.SkipToDSTurn(Phase.BATTLE);
+        scn.DSInitiateBattle(site);
+        scn.SkipToDamageSegment(false);
+        scn.LSPayBattleDamageFromCardInPlay(obi);
+        PassUntilLSMayPlay(scn, hs);
+        scn.LSPlayCard(hs);
+        scn.LSChooseCard(site);
+        PassUntilLSMayPlay(scn, scn.GetLSCard("icbhg"));
+    }
+
+    /** Passes optional responses until Light may play the card; fails if the responses end first. */
+    private void PassUntilLSMayPlay(VirtualTableScenario scn, PhysicalCardImpl card) {
+        while (!scn.LSAnyActionsAvailable() || !scn.LSCardPlayAvailable(card)) {
+            assertTrue(scn.GetCurrentDecision().getText().contains("ptional responses"));
             scn.PlayerPass(scn.GetDecidingPlayer());
         }
     }
