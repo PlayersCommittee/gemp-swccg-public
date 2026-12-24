@@ -71,7 +71,7 @@ public class Card221_059 extends AbstractUsedInterrupt {
                 && GameConditions.canTarget(game, self, tatooineAnakinPresentAtBGSite)) {
 
             final PlayInterruptAction action = new PlayInterruptAction(game, self, gameTextActionId);
-            
+
             int totalDarkIconsAccumulator = 0;
             PhysicalCard tatooineAnakin = Filters.findFirstActive(game, self, Filters.and(Icon.TATOOINE, Filters.Anakin));
             for (PhysicalCard card : Filters.filterActive(game, self, Filters.here(tatooineAnakin))) {

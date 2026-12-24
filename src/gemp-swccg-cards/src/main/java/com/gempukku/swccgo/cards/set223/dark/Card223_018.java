@@ -60,7 +60,7 @@ public class Card223_018 extends AbstractImperial {
         if (TriggerConditions.justDeployedToLocation(game, effectResult, playerId, Filters.Darksaber, Filters.here(self))) {
             final OptionalGameTextTriggerAction action = new OptionalGameTextTriggerAction(self, gameTextSourceCardId);
             action.setText("Take a card from Used Pile into Hand");
-            
+
             // Perform result(s)
             action.appendEffect(
                     new TakeCardIntoHandFromUsedPileEffect(action, playerId, true));
