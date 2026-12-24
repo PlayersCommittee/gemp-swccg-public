@@ -9912,9 +9912,6 @@ public class Filters {
             if (physicalCard.getBlueprint().getCardCategory()!=CardCategory.LOCATION)
                 return false;
 
-            if (physicalCard.getBlueprint().isFrontOfDoubleSidedCard())
-                return false;
-
             if (!deployable(physicalCard, null, false, 0).accepts(gameState, modifiersQuerying, physicalCard))
                 return false;
 
@@ -10966,7 +10963,7 @@ public class Filters {
     public static final Filter mayNotBeBattled = new Filter() {
         @Override
         public boolean accepts(GameState gameState, ModifiersQuerying modifiersQuerying, PhysicalCard physicalCard) {
-            return modifiersQuerying.mayBeBattled(gameState, physicalCard);
+            return modifiersQuerying.mayNotBeBattled(gameState, physicalCard);
         }
     };
     /**
