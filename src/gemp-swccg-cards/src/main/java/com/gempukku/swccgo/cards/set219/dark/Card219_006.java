@@ -66,7 +66,7 @@ public class Card219_006 extends AbstractAlien {
     @Override
     protected List<TopLevelGameTextAction> getGameTextTopLevelActions(final String playerId, SwccgGame game, final PhysicalCard self, int gameTextSourceCardId) {
         GameTextActionId gameTextActionId = GameTextActionId.FENNEC_SHAND__FIRE_WEAPON;
-        
+
         // Check condition(s)
         if (GameConditions.isOncePerGame(game, self, gameTextActionId)
                     && GameConditions.isDuringYourPhase(game, self, Phase.CONTROL)
@@ -99,7 +99,7 @@ public class Card219_006 extends AbstractAlien {
                         }
                 );
                 return Collections.singletonList(action);
-            
+
         }
         return null;
     }
