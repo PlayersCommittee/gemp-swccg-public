@@ -34,7 +34,7 @@ public class Card_8_062_Tests {
     }
 
     @Test
-    public void AbsolutelyRightCannotPlayWithOnlyFalconAtBattleground() {
+    public void ThisIsAbsolutelyRightCannotPlayWhenHanIsOnlyAPermanentPilot() {
         var scn = GetScenario();
 
         var absolutely = scn.GetLSCard("absolutely");
@@ -53,7 +53,7 @@ public class Card_8_062_Tests {
     }
 
     @Test
-    public void AbsolutelyRightCanPlayWithCharacterHanAndLeiaPresent() {
+    public void ThisIsAbsolutelyRightCanPlayWithCharacterHanAndLeiaPresent() {
         var scn = GetScenario();
 
         var absolutely = scn.GetLSCard("absolutely");

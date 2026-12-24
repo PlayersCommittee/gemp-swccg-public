@@ -34,7 +34,7 @@ public class Card_6_154_Tests {
     }
 
     @Test
-    public void HiddenWeaponsCannotPlayWithBobaFettInSlaveIAtDockingBay() {
+    public void HiddenWeaponsCannotPlayWhenBobaFettIsOnlyAPermanentPilot() {
         var scn = GetScenario();
 
         var trooper = scn.GetLSFiller(1);

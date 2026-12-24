@@ -34,7 +34,7 @@ public class Card_1_091_Tests {
     }
 
     @Test
-    public void BadFeelingDoublesNotTriplesWithOnlyFalconInBattle() {
+    public void IveGotABadFeelingAboutThisDoublesWithHanOnlyAsPermanentPilot() {
         var scn = GetScenario();
 
         var badFeeling = scn.GetLSCard("badFeeling");
@@ -59,7 +59,7 @@ public class Card_1_091_Tests {
     }
 
     @Test
-    public void BadFeelingTriplesWithCharacterHanPresentInBattle() {
+    public void IveGotABadFeelingAboutThisTriplesWithCharacterHanPresentInBattle() {
         var scn = GetScenario();
 
         var badFeeling = scn.GetLSCard("badFeeling");

@@ -34,7 +34,7 @@ public class Card_5_141_Tests {
     }
 
     @Test
-    public void FocusedAttackCannotPlayWithOnlyDSASInBattle() {
+    public void FocusedAttackCannotPlayWhenVaderIsOnlyAPermanentPilot() {
         var scn = GetScenario();
 
         var trooper = scn.GetLSFiller(1);

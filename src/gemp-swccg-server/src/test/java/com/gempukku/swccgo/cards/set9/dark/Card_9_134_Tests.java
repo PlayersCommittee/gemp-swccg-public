@@ -32,7 +32,7 @@ public class Card_9_134_Tests {
     }
 
     @Test
-    public void YourDestinyDoesNotLoseForceWhenOnlyDSASAtBattleground() {
+    public void YourDestinyDoesNotLoseForceWhenVaderIsOnlyAPermanentPilot() {
         var scn = GetScenario();
 
         var dsas = scn.GetDSCard("dsas");

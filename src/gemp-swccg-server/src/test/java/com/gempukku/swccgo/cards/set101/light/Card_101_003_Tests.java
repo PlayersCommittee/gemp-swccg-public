@@ -35,7 +35,7 @@ public class Card_101_003_Tests {
     }
 
     @Test
-    public void RunLukeRunKeepsPowerBonusWhenDeathStarAssaultSquadronAtBattleSite() {
+    public void RunLukeRunKeepsPowerBonusWhenVaderIsOnlyAPermanentPilotAtBattleSite() {
         var scn = GetScenario();
 
         var luke = scn.GetLSCard("luke");
