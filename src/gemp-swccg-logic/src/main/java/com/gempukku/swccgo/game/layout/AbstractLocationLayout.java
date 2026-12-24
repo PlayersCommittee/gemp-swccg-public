@@ -143,7 +143,7 @@ public abstract class AbstractLocationLayout implements LocationLayout {
             for (LocationGroup group : locationGroup) {
                 List<PhysicalCard> cardsInGroup = group.getTopCardsInGroup();
 
-                boolean cardMatchesGroup = group.getFilters().accepts(game, cardToDeploy) && group.isGroupEnabled(gameState, modifiersQuerying);
+                boolean cardMatchesGroup = group.getFilters().accepts(game, cardToDeploy) && group.isOpen(gameState, modifiersQuerying);
 
                 if (cardsInGroup.isEmpty()) {
                     // If card matches this group, then a LocationPlacement will be created for it.
@@ -440,7 +440,7 @@ public abstract class AbstractLocationLayout implements LocationLayout {
         // Just using the first possible group order since we are just looking for the group
         for (LocationGroup group : getPossibleGroupOrders(forCheckingOnly).iterator().next()) {
 
-            boolean cardMatchesFilters = group.getFilters().accepts(game.getGameState(), modifiersQuerying, cardToDeploy) && group.isGroupEnabled(game.getGameState(), modifiersQuerying);
+            boolean cardMatchesFilters = group.getFilters().accepts(game.getGameState(), modifiersQuerying, cardToDeploy) && group.isOpen(game.getGameState(), modifiersQuerying);
 
             if (cardMatchesFilters) {
                 // Check if card should be placed in first available spot
@@ -455,11 +455,11 @@ public abstract class AbstractLocationLayout implements LocationLayout {
                 for (int j = 0; j < cardsInGroup.size(); ++j) {
                     if (Filters.sameCardId(cardsInGroup.get(j)).accepts(game, locationPlacement.getOtherCard())) {
                         if (locationPlacement.getDirection().isLeftOf()) {
-                            group.addLocation(j, cardToDeploy);
+                            group.addLocation(j, cardToDeploy, false);
                             return;
                         }
                         else if (locationPlacement.getDirection().isRightOf()) {
-                            group.addLocation(j + 1, cardToDeploy);
+                            group.addLocation(j + 1, cardToDeploy, true);
                             return;
                         }
                         else {
@@ -468,11 +468,26 @@ public abstract class AbstractLocationLayout implements LocationLayout {
                         }
                     }
                 }
+                // Deploy next to a between-sites card in this group: treat the whole gap as the slot.
+                for (int g = 0; g < group.getBetweenGaps().size(); g++) {
+                    for (PhysicalCard gate : group.getBetweenGaps().get(g)) {
+                        if (Filters.sameCardId(gate).accepts(game, locationPlacement.getOtherCard())) {
+                            if (locationPlacement.getDirection().isLeftOf()) {
+                                group.addLocation(g + 1, cardToDeploy, true);
+                                return;
+                            }
+                            if (locationPlacement.getDirection().isRightOf()) {
+                                group.addLocation(g + 1, cardToDeploy, false);
+                                return;
+                            }
+                        }
+                    }
+                }
 
                 // If we get here then the other location is not in this group, so if the placement is "left of", put card
                 // in the last spot in the group. If placement is "right of", put card in first spot in this group.
                 if (locationPlacement.getDirection().isLeftOf()) {
-                    group.addLocation(Integer.MAX_VALUE, cardToDeploy);
+                    group.addLocation(Integer.MAX_VALUE, cardToDeploy, false);
                     return;
                 }
                 else if (locationPlacement.getDirection().isRightOf()) {
@@ -610,5 +625,29 @@ public abstract class AbstractLocationLayout implements LocationLayout {
         }
 
         return locationsInOrder;
+    }
+    /**
+     * Finds the location group that currently contains the given location card
+     * (top or converted).
+     * @param card a location on the table
+     * @return the group, or null if this layout does not contain the card
+     */
+    public final LocationGroup findGroupContaining(PhysicalCard card) {
+        if (card == null) {
+            return null;
+        }
+        for (LocationGroup group : getExistingGroupsInOrder()) {
+            for (List<PhysicalCard> stack : group.getCardsInGroup()) {
+                for (PhysicalCard location : stack) {
+                    if (location.getCardId() == card.getCardId()) {
+                        return group;
+                    }
+                }
+            }
+            if (group.containsBetweenSiteCard(card)) {
+                return group;
+            }
+        }
+        return null;
     }
 }
