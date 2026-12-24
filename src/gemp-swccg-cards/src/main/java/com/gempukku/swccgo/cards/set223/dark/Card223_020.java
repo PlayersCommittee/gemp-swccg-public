@@ -155,7 +155,7 @@ public class Card223_020 extends AbstractUsedOrLostInterrupt {
                     }
                 );
                 actions.add(action);
-            } 
+            }
         }
         return actions;
     }
