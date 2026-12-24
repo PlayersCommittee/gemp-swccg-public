@@ -171,7 +171,7 @@ public class Card_2_109_Tests {
         scn.DSChooseCard(septoid);
         scn.PassCardLeavingTable();
         assertInZone(Zone.LOST_PILE, septoid);
-        assertTrue("Unpaid attrition must keep the battle active", scn.IsActiveBattle());
+        assertTrue(scn.IsActiveBattle());
         assertEquals(1, scn.GetUnpaidDSAttrition());
     }
 
@@ -193,7 +193,7 @@ public class Card_2_109_Tests {
         scn.DSPayBattleDamageFromCardInPlay(septoid);
         scn.PassCardLeavingTable();
         assertInZone(Zone.LOST_PILE, septoid);
-        assertTrue("Unpaid battle damage must keep the battle active", scn.IsActiveBattle());
+        assertTrue(scn.IsActiveBattle());
         assertEquals(1, scn.GetUnpaidDSBattleDamage());
     }
 }
