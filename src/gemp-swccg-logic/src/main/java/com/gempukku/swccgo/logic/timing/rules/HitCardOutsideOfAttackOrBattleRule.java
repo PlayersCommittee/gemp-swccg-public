@@ -41,13 +41,13 @@ public class HitCardOutsideOfAttackOrBattleRule implements Rule {
 
                         Filter hitOutsideBattleOrAttack = Filters.and(Filters.hit, Filters.not(Filters.or(Filters.participatingInAttack, Filters.participatingInBattle)));
                         List<PhysicalCard> hitAndNotInAttackOrBattle = new LinkedList<PhysicalCard>();
+                        boolean justHit = TriggerConditions.justHit(game, effectResult, Filters.any);
 
-                        // A nested hit (Baze firing while already about to be lost from Sniper) must lose only the
-                        // newly hit card. Re-losing every hit card on table re-emits about-to-be-lost on the original
-                        // card and lets "if about to be lost" fire again.
-                        if (TriggerConditions.justHit(game, effectResult, Filters.any)) {
+                        // A card just 'hit' is lost by itself. Any other 'hit' card is already about to be lost, and must
+                        // not be made lost a second time (which would let it respond to being about to be lost again).
+                        if (justHit) {
                             PhysicalCard hitCard = ((HitResult) effectResult).getCardHit();
-                            if (hitCard != null && hitOutsideBattleOrAttack.accepts(game, hitCard)) {
+                            if (hitOutsideBattleOrAttack.accepts(game, hitCard)) {
                                 hitAndNotInAttackOrBattle.add(hitCard);
                             }
                         } else if (effectResult.getType() == EffectResult.Type.ATTACK_CANCELED
@@ -64,7 +64,8 @@ public class HitCardOutsideOfAttackOrBattleRule implements Rule {
 
                         if (!hitAndNotInAttackOrBattle.isEmpty()) {
                             RequiredRuleTriggerAction action = new RequiredRuleTriggerAction(_that);
-                            action.setSingletonTrigger(true);
+                            // Each 'hit' makes its own card lost, but the other results all make the same cards lost
+                            action.setSingletonTrigger(!justHit);
                             action.appendEffect(
                                     new LoseCardsFromTableSimultaneouslyEffect(action, hitAndNotInAttackOrBattle, false, true));
                             return Collections.singletonList((TriggerAction) action);

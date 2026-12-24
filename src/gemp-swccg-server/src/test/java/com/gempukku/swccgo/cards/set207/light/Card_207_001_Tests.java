@@ -17,6 +17,8 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertAtLocation;
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -96,106 +98,94 @@ public class Card_207_001_Tests {
     }
 
     @Test
-    public void BazeMalbusWithCannonFiresOnceWhenAboutToBeLostFromSniper() {
+    public void BazeMalbusWithCannonFiresOnlyOnceWhenAboutToBeLostFromSniper() {
         var scn = GetScenario();
         var baze = scn.GetLSCard("baze");
         var eppVader = scn.GetDSCard("eppVader");
         var trooper = scn.GetDSCard("trooper");
-        var sniper = scn.GetDSCard("sniper");
+
+        HitBazeWithSniper(scn);
+        assertTrue(scn.LSCardActionAvailable(baze, "Fire Baze's Cannon"));
+        scn.PrepareLSDestiny(6);
+        scn.LSUseCardAction(baze, "Fire Baze's Cannon");
+        scn.LSChooseCard(trooper);
+        scn.PassWeaponFireWithDestinyDraw();
+        assertTrue(trooper.isHit());
+
+        // Trooper is about to be lost, but Baze is not about to be lost again
+        while (scn.GetCurrentDecision().getText().contains("ABOUT_TO_BE_LOST")) {
+            assertFalse(scn.LSAnyDecisionsAvailable() && scn.LSCardActionAvailable(baze));
+            scn.PlayerPass(scn.GetDecidingPlayer());
+        }
+        scn.PassAllResponses();
+
+        assertInZone(Zone.LOST_PILE, baze, trooper);
+        assertAtLocation(scn.GetLSStartingLocation(), eppVader);
+        assertTrue(scn.AwaitingLSControlPhaseActions());
+    }
+
+    @Test
+    public void BazeMalbusWithCannonIsLostWithoutFiringWhenResponseDeclined() {
+        var scn = GetScenario();
+        var baze = scn.GetLSCard("baze");
+        var eppVader = scn.GetDSCard("eppVader");
+        var trooper = scn.GetDSCard("trooper");
+
+        HitBazeWithSniper(scn);
+        assertTrue(scn.LSCardActionAvailable(baze, "Fire Baze's Cannon"));
+        scn.LSPass();
+        scn.PassAllResponses();
+
+        assertInZone(Zone.LOST_PILE, baze);
+        assertAtLocation(scn.GetLSStartingLocation(), eppVader, trooper);
+    }
+
+    @Test
+    public void BazeMalbusWithCannonHitCharacterIsStillLostWhenBattleEnds() {
+        var scn = GetScenario();
+        var baze = scn.GetLSCard("baze");
+        var trooper = scn.GetDSCard("trooper");
         var site = scn.GetLSStartingLocation();
 
         scn.StartGame();
-        scn.MoveCardsToLocation(site, baze, eppVader, trooper);
-        scn.MoveCardsToDSHand(sniper);
+        scn.MoveCardsToLocation(site, baze, trooper);
+        scn.SkipToLSTurn(Phase.BATTLE);
+        scn.LSInitiateBattle(site);
+        scn.PrepareLSDestiny(6);
+        scn.LSUseCardAction(baze, "Fire");
+        scn.LSChooseCard(trooper);
+        scn.PassWeaponFireWithDestinyDraw();
+        assertTrue(trooper.isHit());
+        assertAtLocation(site, trooper);
 
+        scn.SkipToDamageSegment(false);
+        scn.DSPayRemainingBattleDamageFromReserveDeck();
+        scn.PassAllResponses();
+        scn.PassDamageSegmentActions();
+        scn.PassAllResponses();
+
+        assertFalse(scn.IsActiveBattle());
+        assertInZone(Zone.LOST_PILE, trooper);
+        assertAtLocation(site, baze);
+    }
+
+    /** Vader fires his lightsaber at Baze with Sniper; ends with Light deciding whether Baze responds to being about to be lost. */
+    private void HitBazeWithSniper(VirtualTableScenario scn) {
+        var sniper = scn.GetDSCard("sniper");
+        var eppVader = scn.GetDSCard("eppVader");
+
+        scn.StartGame();
+        scn.MoveCardsToLocation(scn.GetLSStartingLocation(), scn.GetLSCard("baze"), eppVader, scn.GetDSCard("trooper"));
+        scn.MoveCardsToDSHand(sniper);
         scn.SkipToPhase(Phase.CONTROL);
         scn.PrepareDSDestiny(6);
         scn.PrepareDSDestiny(7);
-        scn.PrepareLSDestiny(6);
 
         scn.DSPlayCard(sniper);
         scn.DSChooseCard(eppVader);
-        scn.LSPass();
+        scn.PassCardPlayResponses();
+        scn.PassWeaponFireWithDestinyDraw(2);
+        assertTrue(scn.GetLSCard("baze").isHit());
         scn.DSPass();
-        // Only Baze is a legal saber target, so the fire target is auto-chosen.
-        passUntilLsAboutToBeLost(scn);
-
-        assertTrue("Baze may fire when about to be lost from Sniper; got: " + decisionText(scn)
-                        + " lsActions=" + scn.GetLSAvailableActions(),
-                scn.LSDecisionAvailable("ABOUT_TO_BE_LOST")
-                        || scn.LSDecisionAvailable("About to lose")
-                        || scn.LSDecisionAvailable("Fire Baze")
-                        || bazeFireOffered(scn));
-        takeBazeFire(scn);
-        passUntilCardChoiceOrIdle(scn);
-        if (scn.LSHasCardChoiceAvailable(trooper)) {
-            scn.LSChooseCard(trooper);
-        }
-        passUntilLsAboutToBeLost(scn);
-
-        assertFalse("Baze must not fire again after the nested hit; got: " + decisionText(scn)
-                        + " lsActions=" + scn.GetLSAvailableActions(),
-                bazeFireOffered(scn));
-        scn.PassAllResponses();
-
-        assertTrue("Baze is lost after the one fire-back; zone=" + baze.getZone(),
-                baze.getZone() == Zone.LOST_PILE || baze.getZone() == Zone.TOP_OF_LOST_PILE);
-        assertTrue("Trooper hit by Baze is lost; zone=" + trooper.getZone(),
-                trooper.getZone() == Zone.LOST_PILE || trooper.getZone() == Zone.TOP_OF_LOST_PILE);
-        assertEquals("Vader stays; zone=" + eppVader.getZone(), Zone.AT_LOCATION, eppVader.getZone());
-    }
-
-    private static boolean bazeFireOffered(VirtualTableScenario scn) {
-        return scn.GetLSAvailableActions().stream().anyMatch(a -> a != null && a.toLowerCase().contains("fire"));
-    }
-
-    private static void takeBazeFire(VirtualTableScenario scn) {
-        if (bazeFireOffered(scn)) {
-            scn.LSChooseAction("Fire");
-            return;
-        }
-        scn.LSChooseYes();
-    }
-
-    private static void passUntilLsAboutToBeLost(VirtualTableScenario scn) {
-        for (int i = 0; i < 40; i++) {
-            if (scn.LSDecisionAvailable("ABOUT_TO_BE_LOST")
-                    || scn.LSDecisionAvailable("About to lose")
-                    || scn.LSDecisionAvailable("Fire Baze")
-                    || bazeFireOffered(scn)) {
-                return;
-            }
-            var decision = scn.GetCurrentDecision();
-            if (decision == null) {
-                return;
-            }
-            String text = decision.getText();
-            if (text == null || !text.toLowerCase().contains("optional response")) {
-                return;
-            }
-            scn.PlayerPass(scn.GetDecidingPlayer());
-        }
-    }
-
-    private static void passUntilCardChoiceOrIdle(VirtualTableScenario scn) {
-        for (int i = 0; i < 30; i++) {
-            var decision = scn.GetCurrentDecision();
-            if (decision == null) {
-                return;
-            }
-            String text = decision.getText();
-            if (text != null && (text.toLowerCase().contains("choose") || text.toLowerCase().contains("target"))) {
-                return;
-            }
-            if (text == null || !text.toLowerCase().contains("optional response")) {
-                return;
-            }
-            scn.PlayerPass(scn.GetDecidingPlayer());
-        }
-    }
-
-    private static String decisionText(VirtualTableScenario scn) {
-        var d = scn.GetCurrentDecision();
-        return d == null ? "null" : d.getText();
     }
 }
