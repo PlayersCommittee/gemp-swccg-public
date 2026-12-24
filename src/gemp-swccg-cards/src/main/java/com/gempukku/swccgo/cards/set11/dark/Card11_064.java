@@ -132,7 +132,7 @@ public class Card11_064 extends AbstractDroid {
                 //the player whose turn it is chooses a location to enforce the limit
                 String currentPlayerId = gm.getGameState().getCurrentPlayerId();
 
-                action.insertEffect(new ChooseCardEffect (action,currentPlayerId,"Choose a location to enforce limit of 1 Sith Probe Droid",
+                action.insertEffect(new ChooseCardEffect(action,currentPlayerId,"Choose a location to enforce limit of 1 Sith Probe Droid",
                         locationsToEnforceLimit) {
 
                     protected void cardSelected(PhysicalCard selectedCard) {

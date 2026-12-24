@@ -64,7 +64,7 @@ public class Card11_025 extends AbstractEpicEventDeployable {
         GameTextActionId gameTextActionId = GameTextActionId.I_DID_IT__RETRIEVE_FORCE;
         TargetingReason targetingReason = TargetingReason.TO_BE_PLACED_OUT_OF_PLAY;
         Filter podraceFilter = Filters.and(Filters.your(self), Filters.Boonta_Eve_Podrace);
-        
+
         // Check condition(s)
         if (GameConditions.isOncePerGame(game, self, gameTextActionId)
                 && GameConditions.canTarget(game, self, targetingReason, podraceFilter)) {

@@ -72,7 +72,7 @@ public class Card225_031 extends AbstractImmediateEffect {
                 && GameConditions.canTarget(game, self, Filters.and(Filters.bounty_hunter, Filters.here(self)))
                 && GameConditions.hasReserveDeck(game, playerId)
                 && GameConditions.hasReserveDeck(game, opponent)) {
-            
+
             final TopLevelGameTextAction action = new TopLevelGameTextAction(self, playerId, gameTextSourceCardId, gameTextActionId);
             action.setText("Reveal top card of Reserve Decks");
             action.setActionMsg("Reveal top card of each player's Reserve Deck");
