@@ -47,11 +47,11 @@ public class Card5_158 extends AbstractLostInterrupt {
         final Filter deployFilter = Filters.or(Filters.TIE, Filters.pilot);
 
         // Check condition(s)
-        if (TriggerConditions.forceDrainInitiatedBy(game, effectResult, opponent, locationFilter)
-                && GameConditions.hasInHand(game, playerId, deployFilter)) {
+        if (TriggerConditions.forceDrainInitiatedBy(game, effectResult, opponent, locationFilter)) {
 
             final PhysicalCard forceDrainLocation = game.getGameState().getForceDrainLocation();
-            if (forceDrainLocation == null) {
+            if (forceDrainLocation == null
+                    || !GameConditions.hasInHand(game, playerId, fullyDeployableAsReactFilter(self, deployFilter, Filters.sameCardId(forceDrainLocation)))) {
                 return null;
             }
 

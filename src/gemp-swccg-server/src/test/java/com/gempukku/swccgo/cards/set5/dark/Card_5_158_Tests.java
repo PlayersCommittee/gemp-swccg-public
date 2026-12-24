@@ -116,10 +116,6 @@ public class Card_5_158_Tests {
         assertTrue(scn.DSCardPlayAvailable(sentry));
         scn.DSPlayCard(sentry);
         scn.PassAllResponses();
-        if (scn.DSAnyDecisionsAvailable() && scn.DSHasCardChoiceAvailable(tie)) {
-            scn.DSChooseCard(tie);
-        }
-        scn.PassAllResponses();
 
         assertAtLocation(system, tie);
         assertInZone(Zone.LOST_PILE, sentry);
@@ -147,9 +143,7 @@ public class Card_5_158_Tests {
         assertTrue(scn.DSCardPlayAvailable(sentry));
         scn.DSPlayCard(sentry);
         scn.PassAllResponses();
-        if (scn.DSAnyDecisionsAvailable() && scn.DSHasCardChoiceAvailable(tie)) {
-            scn.DSChooseCard(tie);
-        }
+        scn.DSChooseCard(tie);
         scn.PassAllResponses();
 
         assertTrue(scn.DSAnyDecisionsAvailable());
@@ -180,31 +174,18 @@ public class Card_5_158_Tests {
         scn.MoveCardsToDSHand(sentry, tie, ds612, ds613);
 
         scn.SkipToLSTurn(Phase.CONTROL);
-        int currentForce = scn.GetDSForcePileCount();
-        if (currentForce > 2) {
-            scn.DSUseForceCheat(currentForce - 2);
-        } else if (currentForce < 2) {
-            scn.DSActivateForceCheat(2 - currentForce);
-        }
+        scn.DSActivateForceCheat(2);
+        scn.DSUseForceCheat(scn.GetDSForcePileCount() - 2);
 
         assertTrue(scn.LSForceDrainAvailable(system));
         scn.LSForceDrainAt(system);
         assertTrue(scn.DSCardPlayAvailable(sentry));
         scn.DSPlayCard(sentry);
         scn.PassAllResponses();
-        if (scn.DSAnyDecisionsAvailable() && scn.DSHasCardChoiceAvailable(tie)) {
-            scn.DSChooseCard(tie);
-        }
-        scn.PassAllResponses();
 
         assertEquals(1, scn.GetDSForcePileCount());
         assertFalse(scn.DSAnyDecisionsAvailable() && scn.DSHasCardChoiceAvailable(ds612));
         assertFalse(scn.DSAnyDecisionsAvailable() && scn.DSHasCardChoiceAvailable(ds613));
-        if (scn.DSAnyDecisionsAvailable()
-                && scn.DSGetDecision().getText().toLowerCase().contains("done")) {
-            scn.DSPass();
-            scn.PassAllResponses();
-        }
 
         assertAtLocation(system, tie);
         assertInHand(ds612);
@@ -229,31 +210,18 @@ public class Card_5_158_Tests {
         scn.MoveCardsToDSHand(sentry, tie, black2, ds612);
 
         scn.SkipToLSTurn(Phase.CONTROL);
-        int currentForce = scn.GetDSForcePileCount();
-        if (currentForce > 2) {
-            scn.DSUseForceCheat(currentForce - 2);
-        } else if (currentForce < 2) {
-            scn.DSActivateForceCheat(2 - currentForce);
-        }
+        scn.DSActivateForceCheat(2);
+        scn.DSUseForceCheat(scn.GetDSForcePileCount() - 2);
 
         assertTrue(scn.LSForceDrainAvailable(system));
         scn.LSForceDrainAt(system);
         assertTrue(scn.DSCardPlayAvailable(sentry));
         scn.DSPlayCard(sentry);
         scn.PassAllResponses();
-        if (scn.DSAnyDecisionsAvailable() && scn.DSHasCardChoiceAvailable(tie)) {
-            scn.DSChooseCard(tie);
-        }
-        scn.PassAllResponses();
 
         assertEquals(1, scn.GetDSForcePileCount());
         assertFalse(scn.DSAnyDecisionsAvailable() && scn.DSHasCardChoiceAvailable(black2));
         assertFalse(scn.DSAnyDecisionsAvailable() && scn.DSHasCardChoiceAvailable(ds612));
-        if (scn.DSAnyDecisionsAvailable()
-                && scn.DSGetDecision().getText().toLowerCase().contains("done")) {
-            scn.DSPass();
-            scn.PassAllResponses();
-        }
 
         assertAtLocation(system, tie);
         assertInHand(black2);
@@ -277,21 +245,15 @@ public class Card_5_158_Tests {
         scn.MoveCardsToDSHand(sentry, tie, tie2);
 
         scn.SkipToLSTurn(Phase.CONTROL);
-        int currentForce = scn.GetDSForcePileCount();
-        if (currentForce > 2) {
-            scn.DSUseForceCheat(currentForce - 2);
-        } else if (currentForce < 2) {
-            scn.DSActivateForceCheat(2 - currentForce);
-        }
+        scn.DSActivateForceCheat(2);
+        scn.DSUseForceCheat(scn.GetDSForcePileCount() - 2);
 
         assertTrue(scn.LSForceDrainAvailable(system));
         scn.LSForceDrainAt(system);
         assertTrue(scn.DSCardPlayAvailable(sentry));
         scn.DSPlayCard(sentry);
         scn.PassAllResponses();
-        if (scn.DSAnyDecisionsAvailable() && scn.DSHasCardChoiceAvailable(tie)) {
-            scn.DSChooseCard(tie);
-        }
+        scn.DSChooseCard(tie);
         scn.PassAllResponses();
 
         assertEquals(1, scn.GetDSForcePileCount());
@@ -329,10 +291,6 @@ public class Card_5_158_Tests {
         assertTrue(scn.DSCardPlayAvailable(sentry));
         scn.DSPlayCard(sentry);
         scn.PassAllResponses();
-        if (scn.DSAnyDecisionsAvailable() && scn.DSHasCardChoiceAvailable(tie)) {
-            scn.DSChooseCard(tie);
-        }
-        scn.PassAllResponses();
 
         assertAtLocation(clouds, tie);
         assertInZone(Zone.LOST_PILE, sentry);
@@ -360,10 +318,6 @@ public class Card_5_158_Tests {
         scn.LSForceDrainAt(bigOne);
         assertTrue(scn.DSCardPlayAvailable(sentry));
         scn.DSPlayCard(sentry);
-        scn.PassAllResponses();
-        if (scn.DSAnyDecisionsAvailable() && scn.DSHasCardChoiceAvailable(tie)) {
-            scn.DSChooseCard(tie);
-        }
         scn.PassAllResponses();
 
         assertAtLocation(bigOne, tie);
@@ -406,6 +360,25 @@ public class Card_5_158_Tests {
         scn.SkipToLSTurn(Phase.CONTROL);
         assertTrue(scn.LSForceDrainAvailable(site));
         scn.LSForceDrainAt(site);
+        assertFalse(scn.DSAnyDecisionsAvailable() && scn.DSCardPlayAvailable(sentry));
+    }
+
+    @Test
+    public void TIESentryShipsNotPlayableWhenNothingInHandCanBePaidFor() {
+        var scn = GetScenario();
+
+        var sentry = scn.GetDSCard("sentry");
+        var tie = scn.GetDSCard("tie");
+        var xwing = scn.GetLSCard("xwing");
+        var system = scn.GetLSStartingLocation();
+
+        scn.StartGame();
+        scn.MoveCardsToLocation(system, xwing);
+        scn.MoveCardsToDSHand(sentry, tie);
+
+        scn.SkipToLSTurn(Phase.CONTROL);
+        scn.DSUseForceCheat(scn.GetDSForcePileCount());
+        scn.LSForceDrainAt(system);
         assertFalse(scn.DSAnyDecisionsAvailable() && scn.DSCardPlayAvailable(sentry));
     }
 }
