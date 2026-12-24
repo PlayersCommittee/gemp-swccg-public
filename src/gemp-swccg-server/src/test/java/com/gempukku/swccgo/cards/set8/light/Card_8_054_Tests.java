@@ -18,6 +18,8 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertAtLocation;
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -32,12 +34,18 @@ public class Card_8_054_Tests {
                     put("c3po", "1_5");
                     put("r2", "2_14");
                     put("trap", "5_55");
+                    put("wolfman", "1_30");
+                    put("blaster", "1_153");
+                    put("farm", "1_132");
                 }},
                 new HashMap<>() {{
                     put("counterattack", "8_138");
                     put("vader", "1_168");
                     put("st", "1_194");
                     put("retwin", "5_93");
+                    put("speederbike", "8_169");
+                    put("bikerscout", "8_92");
+                    put("sense", "1_267");
                 }},
                 10,
                 10,
@@ -246,9 +254,7 @@ public class Card_8_054_Tests {
         PlayHwgaAndStartRebattle(scn);
 
         // LS initiated the re-battle, so LS weapons segment is first; pass it so DS Hide can be checked.
-        if (scn.AwaitingLSWeaponsSegmentActions()) {
-            scn.LSPass();
-        }
+        scn.LSPass();
         assertTrue(scn.AwaitingDSWeaponsSegmentActions());
         assertFalse(scn.DSCardActionAvailable(retwin, "Hide"));
     }
@@ -288,21 +294,9 @@ public class Card_8_054_Tests {
 
         FinishBattlePayingDamage(scn);
         scn.DSActivateForceCheat(2);
-        boolean found = false;
-        for (int i = 0; i < 8; i++) {
-            if (scn.DSAnyDecisionsAvailable()) {
-                if (scn.DSCardPlayAvailable(counterattack)) {
-                    found = true;
-                    break;
-                }
-                scn.DSPass();
-            } else if (scn.LSAnyDecisionsAvailable()) {
-                scn.LSPass();
-            } else {
-                break;
-            }
+        for (int i = 0; i < 20 && !(scn.DSAnyDecisionsAvailable() && scn.DSCardPlayAvailable(counterattack)); i++) {
+            scn.PlayerPass(scn.GetDecidingPlayer());
         }
-        assertTrue(found);
         scn.DSPlayCard(counterattack);
         scn.PassAllResponses();
         scn.PassForceUseResponses();
@@ -311,5 +305,116 @@ public class Card_8_054_Tests {
         assertNotNull(scn.gameState().getBattleState());
         assertEquals(scn.DS, scn.gameState().getBattleState().getPlayerInitiatedBattle());
         assertTrue(scn.IsParticipatingInBattle(luke, st));
+    }
+
+    @Test
+    public void HereWeGoAgainWithoutDroidAddsNoBattleDestiny() {
+        var scn = GetScenario();
+        SetupSiteBattle(scn);
+        scn.SkipToDSTurn(Phase.BATTLE);
+        scn.DSInitiateBattle(scn.GetLSStartingLocation());
+        FinishBattlePayingDamage(scn);
+        PlayHwgaAndStartRebattle(scn);
+
+        scn.SkipToPowerSegment();
+        assertEquals(1, scn.GetLSBattleDestinyCount());
+    }
+
+    @Test
+    public void HereWeGoAgainNotPlayableWithoutForceToInitiateBattle() {
+        var scn = GetScenario();
+        SetupSiteBattle(scn);
+        scn.SkipToDSTurn(Phase.BATTLE);
+        scn.LSUseForceCheat(scn.GetLSForcePileCount());
+        scn.DSInitiateBattle(scn.GetLSStartingLocation());
+        FinishBattlePayingDamage(scn);
+
+        assertTrue(scn.AwaitingLSBattlePhaseActions());
+        assertFalse(scn.LSCardPlayAvailable(scn.GetLSCard("hwga")));
+    }
+
+    @Test
+    public void HereWeGoAgainWeaponFiredInFirstBattleMayFireAgain() {
+        var scn = GetScenario();
+        var site = scn.GetLSStartingLocation();
+        var blaster = scn.GetLSCard("blaster");
+        SetupSiteBattle(scn, scn.GetDSCard("vader"));
+        scn.AttachCardsTo(scn.GetLSCard("luke"), blaster);
+        scn.LSActivateForceCheat(6);
+
+        scn.SkipToDSTurn(Phase.BATTLE);
+        scn.DSInitiateBattle(site);
+        scn.DSPass();
+        scn.PrepareLSDestiny(0);
+        scn.LSUseCardAction(blaster, "Fire");
+        scn.LSChooseCard(scn.GetDSCard("st"));
+        scn.PassAllResponses();
+        scn.DSPass();
+        assertFalse(scn.LSCardActionAvailable(blaster, "Fire"));
+        FinishBattlePayingDamage(scn);
+
+        PlayHwgaAndStartRebattle(scn);
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
+        assertTrue(scn.LSCardActionAvailable(blaster, "Fire"));
+    }
+
+    @Test
+    public void HereWeGoAgainSensedDoesNotStartBattle() {
+        var scn = GetScenario();
+        var sense = scn.GetDSCard("sense");
+        SetupSiteBattle(scn, scn.GetDSCard("vader"));
+        scn.MoveCardsToDSHand(sense);
+
+        scn.SkipToDSTurn(Phase.BATTLE);
+        scn.DSInitiateBattle(scn.GetLSStartingLocation());
+        FinishBattlePayingDamage(scn);
+        scn.LSPlayCard(scn.GetLSCard("hwga"));
+        scn.PrepareDSDestiny(0);
+        scn.DSPlayCard(sense);
+        scn.DSChooseCard(scn.GetDSCard("vader"));
+        scn.PassAllResponses();
+
+        assertInZone(Zone.LOST_PILE, scn.GetLSCard("hwga"));
+        assertFalse(scn.IsActiveBattle());
+    }
+
+    @Test
+    public void HereWeGoAgainLetsOnlyOpponentReactToNewBattle() {
+        var scn = GetScenario();
+        var marketplace = scn.GetDSStartingLocation();
+        var farm = scn.GetLSCard("farm");
+        var wolfman = scn.GetLSCard("wolfman");
+        var speederbike = scn.GetDSCard("speederbike");
+        var bikerscout = scn.GetDSCard("bikerscout");
+
+        scn.StartGame();
+        scn.MoveCardsToLSHand(scn.GetLSCard("hwga"));
+        scn.MoveLocationToTable(farm);
+        scn.MoveCardsToLocation(marketplace, scn.GetLSCard("luke"), scn.GetDSCard("st"));
+        scn.MoveCardsToLocation(farm, wolfman, speederbike);
+        scn.BoardAsPilot(speederbike, bikerscout);
+        scn.LSActivateForceCheat(3);
+        scn.DSActivateForceCheat(3);
+
+        scn.SkipToPhase(Phase.BATTLE);
+        scn.DSInitiateBattle(marketplace);
+        // first battle: Light Side may 'react', Dark Side may not
+        assertTrue(scn.LSCardActionAvailable(wolfman, "react"));
+        scn.LSPass();
+        FinishBattlePayingDamage(scn);
+
+        scn.LSPlayCard(scn.GetLSCard("hwga"));
+        scn.PassCardAndForceUseResponses();
+        assertTrue(scn.DSCardActionAvailable(speederbike, "react"));
+        scn.DSUseCardAction(speederbike, "react");
+        scn.DSChooseCard(marketplace);
+        scn.PassAllResponses();
+        // no further movement (such as disembarking) after the 'react'
+        scn.DSPass();
+        scn.PassAllResponses();
+
+        assertTrue(scn.IsParticipatingInBattle(speederbike, bikerscout));
+        assertAtLocation(farm, wolfman);
+        assertTrue(scn.AwaitingLSWeaponsSegmentActions());
     }
 }
