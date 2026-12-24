@@ -72,7 +72,6 @@ public class Card_204_049_Tests {
         var imi = scn.GetLSCard("imi");
         initiateBattle(scn, true);
 
-        scn.DSPass();
         playAndPassResponses(scn, imi);
         playAndPassResponses(scn, freeze);
         scn.PassBattleStartResponses();
@@ -89,6 +88,7 @@ public class Card_204_049_Tests {
         var imi = scn.GetLSCard("imi");
         initiateBattle(scn, true);
 
+        scn.LSPass();
         playAndPassResponses(scn, freeze);
         playAndPassResponses(scn, imi);
         scn.PassBattleStartResponses();
@@ -105,6 +105,7 @@ public class Card_204_049_Tests {
         var scn = GetScenario();
         initiateBattle(scn, true);
 
+        scn.LSPass();
         playAndPassResponses(scn, scn.GetDSCard("freeze"));
         scn.PassBattleStartResponses();
 
@@ -118,7 +119,6 @@ public class Card_204_049_Tests {
         var scn = GetScenario();
         initiateBattle(scn, false);
 
-        scn.LSPass();
         playAndPassResponses(scn, scn.GetDSCard("freeze"));
         scn.PassBattleStartResponses();
 
@@ -132,7 +132,6 @@ public class Card_204_049_Tests {
         var scn = GetScenario();
         initiateBattle(scn, true);
 
-        scn.DSPass();
         playAndPassResponses(scn, scn.GetLSCard("imi"));
         scn.PassBattleStartResponses();
 
