@@ -83,7 +83,6 @@ public class Card_213_033_Tests {
         assertEquals(Rarity.V, card.getRarity());
     }
 
-    // associated issue: https://github.com/PlayersCommittee/gemp-swccg-public/issues/827
     @Test
     public void BlackSunBlasterMayActivateForceAfterObjectiveRecirculates() {
         var scn = GetScenario();
