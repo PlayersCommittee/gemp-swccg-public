@@ -663,7 +663,7 @@ public abstract class AbstractInterrupt extends AbstractSwccgCardBlueprint {
      * @param playerId the player
      * @param game the game
      * @param self the card
-     * @param gameTextSourceCardId the card id of the game text for this action comes from (when copied from another card) 
+     * @param gameTextSourceCardId the card id of the game text for this action comes from (when copied from another card)
      * @return the actions, or null
      */
     protected List<TopLevelGameTextAction> getGameTextTopLevelInHandActions(String playerId, SwccgGame game, PhysicalCard self, int gameTextSourceCardId) {

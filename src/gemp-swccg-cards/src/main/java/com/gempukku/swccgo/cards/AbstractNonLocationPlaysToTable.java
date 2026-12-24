@@ -888,7 +888,7 @@ public abstract class AbstractNonLocationPlaysToTable extends AbstractSwccgCardB
         // Actions from game text
         if (self.getZone().isInPlay()) {
             boolean inPlayActive = game.getGameState().isCardInPlayActive(self, false, false, false, false, false, false, false, false);
-            
+
             if (!game.getModifiersQuerying().isGameTextCanceled(game.getGameState(), self)) {
                 if (inPlayActive) {
                     List<TopLevelGameTextAction> gameTextActions = getOpponentsCardGameTextTopLevelActions(playerId, game, self, self.getCardId());
@@ -1281,7 +1281,7 @@ public abstract class AbstractNonLocationPlaysToTable extends AbstractSwccgCardB
                     }
                 }
             }
-        } 
+        }
         // End of checking for 'react' actions
 
         return actions;
