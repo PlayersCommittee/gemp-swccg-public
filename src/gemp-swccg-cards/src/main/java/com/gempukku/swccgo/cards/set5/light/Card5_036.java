@@ -13,12 +13,11 @@ import com.gempukku.swccgo.game.state.GameState;
 import com.gempukku.swccgo.logic.GameUtils;
 import com.gempukku.swccgo.logic.actions.InitiateBattleAction;
 import com.gempukku.swccgo.logic.actions.PlayInterruptAction;
-import com.gempukku.swccgo.logic.effects.*;
-import com.gempukku.swccgo.logic.effects.choose.ChooseCardOnTableEffect;
 import com.gempukku.swccgo.logic.conditions.Condition;
 import com.gempukku.swccgo.logic.conditions.InBattleCondition;
-import com.gempukku.swccgo.logic.conditions.NotCondition;
 import com.gempukku.swccgo.logic.conditions.OrCondition;
+import com.gempukku.swccgo.logic.effects.*;
+import com.gempukku.swccgo.logic.effects.choose.ChooseCardOnTableEffect;
 import com.gempukku.swccgo.logic.modifiers.*;
 import com.gempukku.swccgo.logic.modifiers.querying.ModifiersQuerying;
 import com.gempukku.swccgo.logic.timing.Action;
@@ -179,7 +178,7 @@ public class Card5_036 extends AbstractUsedOrLostInterrupt {
                 modifiers.add(new MayNotUseWeaponsModifier(self, Filters.in(chosenCaptives)));
                 modifiers.add(new MayNotUseDevicesModifier(self, Filters.in(chosenCaptives)));
                 // Hit captives may always be forfeited. Non-hit captives may not be forfeited
-                // unless mandatory (non-ignorable) attrition remains and they are the only remaining way to satisfy it (#951).
+                // unless mandatory (non-ignorable) attrition remains and there is no other card to forfeit.
                 Condition otherForfeitableExists = new InBattleCondition(self, Filters.and(Filters.your(playerId),
                         Filters.mayBeForfeited, Filters.not(Filters.in(chosenCaptives))));
                 Condition noMandatoryAttritionRemaining = new Condition() {

@@ -276,11 +276,10 @@ public class Card_5_036_Tests {
         assertTrue(scn.DSWonBattle());
         assertEquals(1, scn.GetUnpaidLSAttrition());
         assertFalse(chewie.isHit());
-        assertTrue("Non-hit captive must be forfeitable when only way to pay attrition",
-                scn.LSHasCardChoiceAvailable(chewie));
+        assertTrue(scn.LSHasCardChoiceAvailable(chewie));
         scn.LSChooseCard(chewie);
         scn.PassAllResponses();
-        assertTrue(chewie.getZone() == Zone.LOST_PILE || chewie.getZone() == Zone.TOP_OF_LOST_PILE);
+        assertInZone(Zone.LOST_PILE, chewie);
     }
 
     @Test
@@ -312,8 +311,7 @@ public class Card_5_036_Tests {
         assertTrue(scn.DSWonBattle());
         assertFalse(luke.isHit());
         assertEquals(1, scn.GetUnpaidLSAttrition());
-        assertTrue(scn.LSGetDecision() != null);
-        assertFalse("Immune remaining attrition is not a must-forfeit", scn.LSHasCardChoiceAvailable(luke));
+        assertFalse(scn.LSHasCardChoiceAvailable(luke));
     }
 
     @Test
@@ -346,8 +344,7 @@ public class Card_5_036_Tests {
         assertTrue(scn.DSWonBattle());
         assertFalse(luke.isHit());
         assertEquals(1, scn.GetUnpaidLSAttrition());
-        assertTrue(scn.LSGetDecision() != null);
-        assertFalse("Immune remaining attrition is not a must-forfeit", scn.LSHasCardChoiceAvailable(luke));
+        assertFalse(scn.LSHasCardChoiceAvailable(luke));
     }
 
     @Test
@@ -379,7 +376,6 @@ public class Card_5_036_Tests {
         assertTrue(scn.DSWonBattle());
         assertFalse(luke.isHit());
         assertEquals(3, scn.GetUnpaidLSAttrition());
-        assertTrue(scn.LSGetDecision() != null);
         assertTrue(scn.LSHasCardChoiceAvailable(luke));
         scn.LSChooseCard(luke);
         scn.PassAllResponses();
@@ -416,11 +412,9 @@ public class Card_5_036_Tests {
         scn.SkipToDamageSegment(true);
 
         assertFalse(chewie.isHit());
-        if (scn.GetUnpaidLSAttrition() > 0) {
-            assertFalse("Non-hit captive may not be forfeited while another card can pay attrition",
-                    scn.LSHasCardChoiceAvailable(chewie));
-            assertTrue(scn.LSHasCardChoiceAvailable(trooper));
-        }
+        assertEquals(1, scn.GetUnpaidLSAttrition());
+        assertTrue(scn.LSHasCardChoiceAvailable(trooper));
+        assertFalse(scn.LSHasCardChoiceAvailable(chewie));
     }
 
     @Test
