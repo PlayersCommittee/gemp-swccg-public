@@ -9,10 +9,8 @@ import com.gempukku.swccgo.common.Phase;
 import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Side;
 import com.gempukku.swccgo.common.Uniqueness;
-import com.gempukku.swccgo.filters.Filters;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
-import com.gempukku.swccgo.logic.modifiers.MayNotBeFiredModifier;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -22,9 +20,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Tests for Set 22 222_023 I'm Ready For Anything.
- */
 public class Card_222_023_Tests {
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(
@@ -75,94 +70,72 @@ public class Card_222_023_Tests {
         assertEquals(Rarity.V, card.getRarity());
     }
 
-    @Test
-    public void ImReadyForAnythingAllowsIG88sPulseCannonVToFireRepeatedly() {
-        var scn = GetScenario();
-
+    /** I'm Ready For Anything is played, then Light Side initiates battle at Cantina and passes the first weapons segment action. */
+    private void StartBattleAtCantina(VirtualTableScenario scn) {
         var irfa = scn.GetLSCard("irfa");
-        var luke = scn.GetLSCard("luke");
-        var trooper2 = scn.GetLSCard("trooper2");
-
         var ig88 = scn.GetDSCard("ig88");
-        var pulse = scn.GetDSCard("pulse");
+        var stormtrooper = scn.GetDSCard("stormtrooper");
         var cantina = scn.GetLSCard("cantina");
 
         scn.StartGame();
+
         scn.MoveLocationToTable(cantina);
-        scn.MoveCardsToLocation(cantina, luke, trooper2, ig88);
-        scn.AttachCardsTo(ig88, pulse);
+        scn.MoveCardsToLSHand(irfa);
+        scn.MoveCardsToLocation(cantina, scn.GetLSCard("luke"), scn.GetLSCard("trooper2"), ig88, stormtrooper);
+        scn.AttachCardsTo(ig88, scn.GetDSCard("pulse"));
+        scn.AttachCardsTo(stormtrooper, scn.GetDSCard("blaster"));
+        scn.DSActivateForceCheat(8);
 
-        scn.DSActivateForceCheat(10);
-        scn.PrepareDSDestiny(7);
-        scn.PrepareDSDestiny(7);
         scn.SkipToLSTurn(Phase.BATTLE);
+        scn.LSPlayUsedInterrupt(irfa);
+        scn.PassAllResponses();
+        scn.DSPass();
         scn.LSInitiateBattle(cantina);
-        scn.PassBattleStartResponses();
-        scn.ApplyAdHocModifier(new MayNotBeFiredModifier(irfa,
-                Card222_023.additionalWeaponsAfterOneFiredAtSite(scn.game(), pulse.getOwner(), Filters.Cantina)));
-        if (scn.AwaitingLSWeaponsSegmentActions()) {
-            scn.LSPass();
-        }
-
-        assertTrue(scn.DSCardActionAvailable(pulse, "Fire"));
-        scn.DSUseCardAction(pulse, "Fire");
-        scn.DSChooseCard(luke);
-        scn.PassWeaponFireWithDestinyDraw();
-        scn.PassAllResponses();
-
-        assertTrue("Pulse Cannon (V) is one weapon and may fire repeatedly; decision="
-                        + scn.GetCurrentDecision().getText(),
-                scn.DSDecisionAvailable("repeatedly fire"));
-        scn.DSChooseYes();
-        if (scn.DSDecisionAvailable("Choose target")) {
-            scn.DSChooseCard(trooper2);
-        }
-        scn.PassWeaponFireWithDestinyDraw();
-        scn.PassAllResponses();
+        scn.LSPass();
     }
 
     @Test
-    public void ImReadyForAnythingBlocksASecondDifferentWeaponAfterOneFires() {
+    public void ImReadyForAnythingAllowsSameWeaponToFireRepeatedly() {
         var scn = GetScenario();
 
-        var irfa = scn.GetLSCard("irfa");
         var luke = scn.GetLSCard("luke");
-
-        var ig88 = scn.GetDSCard("ig88");
+        var trooper2 = scn.GetLSCard("trooper2");
         var pulse = scn.GetDSCard("pulse");
-        var stormtrooper = scn.GetDSCard("stormtrooper");
-        var blaster = scn.GetDSCard("blaster");
-        var cantina = scn.GetLSCard("cantina");
 
-        scn.StartGame();
-        scn.MoveLocationToTable(cantina);
-        scn.MoveCardsToLocation(cantina, luke, ig88, stormtrooper);
-        scn.AttachCardsTo(ig88, pulse);
-        scn.AttachCardsTo(stormtrooper, blaster);
+        StartBattleAtCantina(scn);
 
-        scn.DSActivateForceCheat(10);
         scn.PrepareDSDestiny(7);
-        scn.SkipToLSTurn(Phase.BATTLE);
-        scn.LSInitiateBattle(cantina);
-        scn.PassBattleStartResponses();
-        scn.ApplyAdHocModifier(new MayNotBeFiredModifier(irfa,
-                Card222_023.additionalWeaponsAfterOneFiredAtSite(scn.game(), pulse.getOwner(), Filters.Cantina)));
-        if (scn.AwaitingLSWeaponsSegmentActions()) {
-            scn.LSPass();
-        }
-
-        assertTrue(scn.DSCardActionAvailable(pulse, "Fire"));
-        assertTrue(scn.DSCardActionAvailable(blaster, "Fire"));
         scn.DSUseCardAction(pulse, "Fire");
         scn.DSChooseCard(luke);
-        scn.PassWeaponFireWithDestinyDraw();
-        if (scn.DSDecisionAvailable("repeatedly fire")) {
-            scn.DSChooseNo();
-        }
-        boolean blasterFireOffered = scn.DSGetDecision() != null
-                && scn.DSGetDecision().getDecisionParameters().get("cardId") != null
-                && scn.DSCardActionAvailable(blaster, "Fire");
-        assertFalse("Second weapon must not fire after Pulse Cannon; actions=" + scn.GetDSAvailableActions(),
-                blasterFireOffered);
+        scn.PassAllResponses();
+
+        assertTrue(scn.DSDecisionAvailable("repeatedly fire"));
+        scn.DSChooseYes();
+        assertTrue(scn.DSHasCardChoiceAvailable(trooper2));
+    }
+
+    @Test
+    public void ImReadyForAnythingPreventsSecondWeaponFromBeingFired() {
+        //test1: either weapon may be fired first
+        //test2: after one weapon is fired, the other may not be fired
+        var scn = GetScenario();
+
+        var luke = scn.GetLSCard("luke");
+        var pulse = scn.GetDSCard("pulse");
+        var blaster = scn.GetDSCard("blaster");
+
+        StartBattleAtCantina(scn);
+
+        assertTrue(scn.DSCardActionAvailable(pulse, "Fire")); //test1
+        assertTrue(scn.DSCardActionAvailable(blaster, "Fire")); //test1
+        scn.PrepareDSDestiny(0);
+        scn.DSUseCardAction(pulse, "Fire");
+        scn.DSChooseCard(luke);
+        scn.PassAllResponses();
+        scn.DSChooseNo();
+
+        scn.LSPass();
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+        assertFalse(scn.DSCardActionAvailable(blaster, "Fire")); //test2
     }
 }

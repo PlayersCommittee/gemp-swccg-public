@@ -173,7 +173,7 @@ public class Card222_023 extends AbstractUsedOrLostInterrupt {
      * Weapons at the site after this player has already fired a different weapon there (since this interrupt resolved).
      * The first weapon fired may still fire repeatedly; other weapons may not.
      */
-    static Filter additionalWeaponsAfterOneFiredAtSite(SwccgGame game, final String playerId, final Filter siteFilter) {
+    private static Filter additionalWeaponsAfterOneFiredAtSite(SwccgGame game, final String playerId, final Filter siteFilter) {
         final Set<Integer> alreadyFiredCardIds = new HashSet<Integer>();
         final Set<String> alreadyFiredPermIds = new HashSet<String>();
         for (PhysicalCard fired : game.getModifiersQuerying().getWeaponsFiredInBattleByPlayer(playerId, true)) {
