@@ -33,7 +33,7 @@ public class RelocateTests {
                     put("tie", "1_304");
                     put("devastator", "1_301");
                     put("executor", "4_167");
-                    put("tractorBeam", "@TB");
+                    put("tractorBeam", "2_115");
                 }},
                 20,
                 20,
