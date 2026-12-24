@@ -88,7 +88,7 @@ public class Card226_010 extends AbstractAlien {
 
             final PlayCardResult playCardResult = (PlayCardResult) effectResult;
             final PhysicalCard playedCard = playCardResult.getPlayedCard();
-            
+
             final RequiredGameTextTriggerAction action = new RequiredGameTextTriggerAction(self, gameTextSourceCardId, gameTextActionId);
             action.setText("Prevent " + GameUtils.getFullName(playedCard) + " from battling");
             action.addAnimationGroup(playedCard);

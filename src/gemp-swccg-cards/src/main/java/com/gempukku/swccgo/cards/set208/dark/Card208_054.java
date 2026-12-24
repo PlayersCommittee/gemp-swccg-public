@@ -72,7 +72,7 @@ public class Card208_054 extends AbstractSite {
     @Override
     protected List<Modifier> getGameTextLightSideWhileActiveModifiers(String playerOnLightSideOfLocation, SwccgGame game, PhysicalCard self) {
         String opponent = game.getOpponent(playerOnLightSideOfLocation);
-        
+
         List<Modifier> modifiers = new LinkedList<Modifier>();
         modifiers.add(new ForceDrainModifier(self, new AndCondition(new HereCondition(self, Filters.Kylo),
                 new OnTableCondition(self, Filters.And_Now_Youll_Give_It_To_Me)), 2, opponent));
