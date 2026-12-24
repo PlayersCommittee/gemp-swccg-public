@@ -60,7 +60,7 @@ public class Card226_014 extends AbstractEpicEventDeployable {
     @Override
     protected List<RequiredGameTextTriggerAction> getGameTextRequiredAfterTriggers(final SwccgGame game, EffectResult effectResult, final PhysicalCard self, int gameTextSourceCardId) {
         List<RequiredGameTextTriggerAction> actions = new LinkedList<RequiredGameTextTriggerAction>();
-        
+
         String playerId = self.getOwner();
         GameTextActionId gameTextActionId = GameTextActionId.OTHER_CARD_ACTION_1;
 
@@ -119,7 +119,7 @@ public class Card226_014 extends AbstractEpicEventDeployable {
 
         // Check condition(s)
         if (TriggerConditions.justLost(game, effectResult, Filters.and(Filters.your(self), Filters.Jedi_Survivor))){
-            
+
             PhysicalCard cardLost = ((LostFromTableResult) effectResult).getCard();
             final OptionalGameTextTriggerAction action = new OptionalGameTextTriggerAction(self, gameTextSourceCardId);
             action.setText("Stack " + GameUtils.getFullName(cardLost) + " here");
