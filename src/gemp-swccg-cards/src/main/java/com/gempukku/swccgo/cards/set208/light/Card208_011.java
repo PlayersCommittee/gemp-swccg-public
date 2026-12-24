@@ -48,7 +48,7 @@ public class Card208_011 extends AbstractResistance {
         modifiers.add(new DeployCostToLocationModifier(self, Filters.or(Filters.Imperial, Filters.bounty_hunter), 1, Filters.here(self)));
         return modifiers;
     }
-    
+
     @Override
     protected List<OptionalGameTextTriggerAction> getGameTextOptionalAfterTriggers(final String playerId, SwccgGame game, EffectResult effectResult, final PhysicalCard self, int gameTextSourceCardId) {
         GameTextActionId gameTextActionId = GameTextActionId.TEMMIN_SNAP_WEXLEY__STEAL_BATTLE_DROID_INTO_HAND;
