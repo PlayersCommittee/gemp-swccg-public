@@ -14,15 +14,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Wise Advice (7_81): "Your Immediate Effects may deploy for free."
- * Issue 990: that "may" is optional, so Grappling Hook / Immediate Effects get two
- * deploy actions (printed cost and free) when Wise Advice is on table and the player
- * has enough Force. Same coding as Battle Plan's two initiate-battle actions.
- *
- * UX: free deploy is offered first; the paid action states the Force cost
- * (Use X Force Immediate Effects via DefinedByGameTextDeployCostModifier).
- */
 public class Card_7_081_Tests {
 	protected VirtualTableScenario GetScenario() {
 		return new VirtualTableScenario(
@@ -94,15 +85,14 @@ public class Card_7_081_Tests {
 
 		if (wiseAdviceOnTable) {
 			scn.SkipToLSTurn(Phase.DEPLOY);
-			assertTrue(scn.LSDeployAvailable(wiseAdvice) || scn.LSCardPlayAvailable(wiseAdvice));
+			assertTrue(scn.LSDeployAvailable(wiseAdvice));
 			scn.LSDeployCard(wiseAdvice);
 			scn.PassAllResponses();
 			assertEquals(Zone.SIDE_OF_TABLE, wiseAdvice.getZone());
 		}
 
 		scn.SkipToDSTurn(Phase.CONTROL);
-		assertTrue("reinforcements not playable; LS=" + scn.GetLSAvailableActions() + " DS=" + scn.GetDSAvailableActions(),
-				scn.DSCardPlayAvailable(reinforcements) || scn.DSCardActionAvailable(reinforcements));
+		assertTrue(scn.DSCardActionAvailable(reinforcements));
 		scn.DSPlayCard(reinforcements);
 		// Pay cost optional responses, then grabbers see isPlayingCard.
 		scn.LSPass();
@@ -116,25 +106,23 @@ public class Card_7_081_Tests {
 
 		StartInterruptSoGrabberCanRespond(scn, false, "grapplingHook");
 
-		assertTrue(scn.LSCardActionAvailable(grapplingHook) || scn.LSCardPlayAvailable(grapplingHook));
+		assertTrue(scn.LSCardActionAvailable(grapplingHook));
 		assertEquals(1, countGrabActions(scn));
 		assertFalse(scn.LSCardActionAvailable(grapplingHook, "for free"));
 	}
 
 	@Test
 	public void WiseAdviceOffersFreeAndPrintedImmediateEffectActions() {
-		// Issue 990 repro: Wise Advice in play, Grappling Hook in hand, enough Force
-		// for printed cost 1. Expect two actions (free first, then paid with Force cost).
 		var scn = GetScenario();
 		var grapplingHook = scn.GetLSCard("grapplingHook");
 
 		StartInterruptSoGrabberCanRespond(scn, true, "grapplingHook");
 
-		assertTrue(scn.LSCardActionAvailable(grapplingHook) || scn.LSCardPlayAvailable(grapplingHook));
+		assertTrue(scn.LSCardActionAvailable(grapplingHook));
 		List<String> grabs = grabActionTexts(scn);
-		assertEquals("grab actions: " + grabs, 2, grabs.size());
-		assertTrue("first action should be free: " + grabs, grabs.get(0).toLowerCase().contains("for free"));
-		assertTrue("second action should state 1 Force: " + grabs, grabs.get(1).contains("for 1 Force"));
+		assertEquals(2, grabs.size());
+		assertTrue(grabs.get(0).toLowerCase().contains("for free"));
+		assertTrue(grabs.get(1).contains("for 1 Force"));
 		assertTrue(scn.LSCardActionAvailable(grapplingHook, "for free"));
 		assertTrue(scn.LSCardActionAvailable(grapplingHook, "for 1 Force"));
 	}
@@ -183,11 +171,11 @@ public class Card_7_081_Tests {
 
 		StartInterruptSoGrabberCanRespond(scn, true, "wyttpou");
 
-		assertTrue(scn.LSCardActionAvailable(wyttpou) || scn.LSCardPlayAvailable(wyttpou));
+		assertTrue(scn.LSCardActionAvailable(wyttpou));
 		List<String> grabs = grabActionTexts(scn);
-		assertEquals("grab actions: " + grabs, 2, grabs.size());
-		assertTrue("first action should be free: " + grabs, grabs.get(0).toLowerCase().contains("for free"));
-		assertTrue("second action should state 3 Force: " + grabs, grabs.get(1).contains("for 3 Force"));
+		assertEquals(2, grabs.size());
+		assertTrue(grabs.get(0).toLowerCase().contains("for free"));
+		assertTrue(grabs.get(1).contains("for 3 Force"));
 		assertTrue(scn.LSCardActionAvailable(wyttpou, "for free"));
 		assertTrue(scn.LSCardActionAvailable(wyttpou, "for 3 Force"));
 	}
@@ -213,7 +201,6 @@ public class Card_7_081_Tests {
 
 	@Test
 	public void WiseAdviceForceZeroOffersOnlyFreeImmediateEffectAction() {
-		// Chief VHD: with Wise Advice and Force=0, only the free Grappling Hook action is offered.
 		var scn = GetScenario();
 		var grapplingHook = scn.GetLSCard("grapplingHook");
 		var wiseAdvice = scn.GetLSCard("wiseAdvice");
@@ -232,24 +219,19 @@ public class Card_7_081_Tests {
 
 		// SkipTo runs activate phases (refills Force). Drain LS Force after SkipTo, before the grab window.
 		scn.SkipToDSTurn(Phase.CONTROL);
-		if (scn.GetLSForcePileCount() > 0) {
-			scn.LSUseForceCheat(scn.GetLSForcePileCount());
-		}
+		scn.LSUseForceCheat(scn.GetLSForcePileCount());
 		assertEquals(0, scn.GetLSForcePileCount());
-		if (scn.GetDSForcePileCount() < 1) {
-			scn.DSActivateForceCheat(2);
-		}
+		scn.DSActivateForceCheat(2);
 
-		assertTrue("reinforcements not playable; LS=" + scn.GetLSAvailableActions() + " DS=" + scn.GetDSAvailableActions(),
-				scn.DSCardPlayAvailable(reinforcements) || scn.DSCardActionAvailable(reinforcements));
+		assertTrue(scn.DSCardActionAvailable(reinforcements));
 		scn.DSPlayCard(reinforcements);
 		scn.LSPass();
 		scn.DSPass();
 
 		assertEquals(0, scn.GetLSForcePileCount());
 		List<String> grabs = grabActionTexts(scn);
-		assertEquals("expected free-only grab when Force=0; grabs=" + grabs, 1, grabs.size());
-		assertTrue("only action should be free: " + grabs, grabs.get(0).toLowerCase().contains("for free"));
+		assertEquals(1, grabs.size());
+		assertTrue(grabs.get(0).toLowerCase().contains("for free"));
 		assertTrue(scn.LSCardActionAvailable(grapplingHook, "for free"));
 		assertFalse(scn.LSCardActionAvailable(grapplingHook, "for 1 Force"));
 	}
@@ -269,14 +251,13 @@ public class Card_7_081_Tests {
 		scn.LSActivateForceCheat(8);
 
 		scn.SkipToLSTurn(Phase.DEPLOY);
-		assertTrue(scn.LSDeployAvailable(wiseAdvice) || scn.LSCardPlayAvailable(wiseAdvice));
+		assertTrue(scn.LSDeployAvailable(wiseAdvice));
 		scn.LSDeployCard(wiseAdvice);
 		scn.PassAllResponses();
 		assertEquals(Zone.SIDE_OF_TABLE, wiseAdvice.getZone());
 
 		scn.SkipToLSTurn(Phase.CONTROL);
-		assertTrue("Energy Walls must still be deployable; all=" + scn.GetLSAvailableActions(),
-				scn.LSCardPlayAvailable(energyWalls) || scn.LSCardActionAvailable(energyWalls));
+		assertTrue(scn.LSCardActionAvailable(energyWalls));
 		int wallsActionCount = 0;
 		String energyWallsId = String.valueOf(energyWalls.getCardId());
 		for (String cardId : scn.GetADParam("Light Side Player", "cardId")) {
@@ -284,10 +265,8 @@ public class Card_7_081_Tests {
 				wallsActionCount++;
 			}
 		}
-		assertEquals("Wise Advice must not duplicate already-free Energy Walls; all=" + scn.GetLSAvailableActions(),
-				1, wallsActionCount);
-		assertFalse("must not add a 0-Force paid copy: " + scn.GetLSAvailableActions(),
-				scn.LSCardActionAvailable(energyWalls, "for 0 Force"));
+		assertEquals(1, wallsActionCount);
+		assertFalse(scn.LSCardActionAvailable(energyWalls, "for 0 Force"));
 	}
 
 }

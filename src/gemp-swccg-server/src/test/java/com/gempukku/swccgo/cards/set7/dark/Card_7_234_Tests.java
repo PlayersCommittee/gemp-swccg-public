@@ -14,10 +14,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Oppressive Enforcement (7_234): "Your Immediate Effects may deploy for free."
- * Same MayDeployFreeModifier as Wise Advice (issue 990).
- */
 public class Card_7_234_Tests {
 	protected VirtualTableScenario GetScenario() {
 		return new VirtualTableScenario(
@@ -54,7 +50,7 @@ public class Card_7_234_Tests {
 		return grabActions;
 	}
 
-	private void StartLsInterruptSoTentacleCanRespond(VirtualTableScenario scn, boolean oeOnTable) {
+	private void StartLSInterruptSoTentacleCanRespond(VirtualTableScenario scn, boolean oppressiveEnforcementOnTable) {
 		var cantina = scn.GetDSCard("cantina");
 		var stormtrooper = scn.GetDSCard("stormtrooper");
 		var rebelReinforcements = scn.GetLSCard("rebelReinforcements");
@@ -70,14 +66,13 @@ public class Card_7_234_Tests {
 		scn.LSActivateForceCheat(2);
 		scn.DSActivateForceCheat(8);
 
-		if (oeOnTable) {
+		if (oppressiveEnforcementOnTable) {
 			scn.MoveCardsToDSSideOfTable(oe);
 			assertEquals(Zone.SIDE_OF_TABLE, oe.getZone());
 		}
 
 		scn.SkipToLSTurn(Phase.CONTROL);
-		assertTrue("rebelReinforcements not playable; LS=" + scn.GetLSAvailableActions() + " DS=" + scn.GetDSAvailableActions(),
-				scn.LSCardPlayAvailable(rebelReinforcements) || scn.LSCardActionAvailable(rebelReinforcements));
+		assertTrue(scn.LSCardActionAvailable(rebelReinforcements));
 		scn.LSPlayCard(rebelReinforcements);
 		scn.DSPass();
 		scn.LSPass();
@@ -88,13 +83,13 @@ public class Card_7_234_Tests {
 		var scn = GetScenario();
 		var tentacle = scn.GetDSCard("tentacle");
 
-		StartLsInterruptSoTentacleCanRespond(scn, true);
+		StartLSInterruptSoTentacleCanRespond(scn, true);
 
-		assertTrue(scn.DSCardActionAvailable(tentacle) || scn.DSCardPlayAvailable(tentacle));
+		assertTrue(scn.DSCardActionAvailable(tentacle));
 		List<String> grabs = grabActionTexts(scn);
-		assertEquals("grab actions: " + grabs, 2, grabs.size());
-		assertTrue("first action should be free: " + grabs, grabs.get(0).toLowerCase().contains("for free"));
-		assertTrue("second action should state 1 Force: " + grabs, grabs.get(1).contains("for 1 Force"));
+		assertEquals(2, grabs.size());
+		assertTrue(grabs.get(0).toLowerCase().contains("for free"));
+		assertTrue(grabs.get(1).contains("for 1 Force"));
 		assertTrue(scn.DSCardActionAvailable(tentacle, "for free"));
 		assertTrue(scn.DSCardActionAvailable(tentacle, "for 1 Force"));
 	}
@@ -118,23 +113,19 @@ public class Card_7_234_Tests {
 
 		// SkipTo runs activate phases (refills Force). Drain DS Force after SkipTo, before the grab window.
 		scn.SkipToLSTurn(Phase.CONTROL);
-		if (scn.GetDSForcePileCount() > 0) {
-			scn.DSUseForceCheat(scn.GetDSForcePileCount());
-		}
+		scn.DSUseForceCheat(scn.GetDSForcePileCount());
 		assertEquals(0, scn.GetDSForcePileCount());
-		if (scn.GetLSForcePileCount() < 1) {
-			scn.LSActivateForceCheat(2);
-		}
+		scn.LSActivateForceCheat(2);
 
-		assertTrue(scn.LSCardPlayAvailable(rebelReinforcements) || scn.LSCardActionAvailable(rebelReinforcements));
+		assertTrue(scn.LSCardActionAvailable(rebelReinforcements));
 		scn.LSPlayCard(rebelReinforcements);
 		scn.DSPass();
 		scn.LSPass();
 
 		assertEquals(0, scn.GetDSForcePileCount());
 		List<String> grabs = grabActionTexts(scn);
-		assertEquals("expected free-only grab when Force=0; grabs=" + grabs, 1, grabs.size());
-		assertTrue("only action should be free: " + grabs, grabs.get(0).toLowerCase().contains("for free"));
+		assertEquals(1, grabs.size());
+		assertTrue(grabs.get(0).toLowerCase().contains("for free"));
 		assertTrue(scn.DSCardActionAvailable(tentacle, "for free"));
 		assertFalse(scn.DSCardActionAvailable(tentacle, "for 1 Force"));
 	}
