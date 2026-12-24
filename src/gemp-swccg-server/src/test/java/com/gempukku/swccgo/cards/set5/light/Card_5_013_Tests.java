@@ -1,7 +1,8 @@
 package com.gempukku.swccgo.cards.set5.light;
 
-import com.gempukku.swccgo.common.CardCategory;
 import com.gempukku.swccgo.common.CardType;
+import com.gempukku.swccgo.common.ExpansionSet;
+import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Icon;
 import com.gempukku.swccgo.common.Keyword;
 import com.gempukku.swccgo.common.Phase;
@@ -16,8 +17,11 @@ import com.gempukku.swccgo.logic.decisions.DecisionResultInvalidException;
 import com.gempukku.swccgo.logic.effects.LoseCardFromTableEffect;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertAtLocation;
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.*;
 
 public class Card_5_013_Tests {
@@ -52,10 +56,10 @@ public class Card_5_013_Tests {
 
     /**
      * Store a card from hand. Auto-picks when only one card is in hand; otherwise chooses {@code card}.
-     * After optional responses, phase-action play order may be on DS — call {@link #returnLSPhaseWindow} before more LS actions.
+     * After optional responses, phase-action play order may be on DS - call {@link #returnLSPhaseWindow} before more LS actions.
      */
     private void storeCard(VirtualTableScenario scn, PhysicalCardImpl construct, PhysicalCardImpl card) throws DecisionResultInvalidException {
-        assertNotNull("LS needs an action window to Store", scn.LSGetDecision());
+        assertNotNull(scn.LSGetDecision());
         assertTrue(scn.LSCardActionAvailable(construct, STORE));
         scn.LSUseCardAction(construct, STORE);
         if (scn.LSGetDecision() != null && scn.LSHasCardChoiceAvailable(card)) {
@@ -64,7 +68,7 @@ public class Card_5_013_Tests {
         scn.PassAllResponses();
     }
 
-    /** After LS takes a phase action, play order often sits on DS — pass until LS has the window again. */
+    /** After LS takes a phase action, play order often sits on DS - pass until LS has the window again. */
     private void returnLSPhaseWindow(VirtualTableScenario scn) throws DecisionResultInvalidException {
         for (int i = 0; i < 5 && scn.LSGetDecision() == null; i++) {
             if (scn.DSGetDecision() != null) {
@@ -73,11 +77,11 @@ public class Card_5_013_Tests {
                 break;
             }
         }
-        assertNotNull("Expected LS phase-action window", scn.LSGetDecision());
+        assertNotNull(scn.LSGetDecision());
     }
 
     @Test
-    public void CyborgConstructBlueprintIconCheck() throws DecisionResultInvalidException {
+    public void CyborgConstructStatsAndKeywordsAreCorrect() throws DecisionResultInvalidException {
         /**
          * Title: Cyborg Construct
          * Uniqueness: Unique
@@ -94,18 +98,19 @@ public class Card_5_013_Tests {
         assertEquals("Cyborg Construct", card.getTitle());
         assertEquals(Uniqueness.UNIQUE, card.getUniqueness());
         assertEquals(Side.LIGHT, card.getSide());
-        assertTrue(card.isCardType(CardType.DEVICE));
-        assertEquals(CardCategory.DEVICE, card.getCardCategory());
         assertEquals(4, card.getDestiny(), scn.epsilon);
-        assertEquals(1, card.getIconCount(Icon.CLOUD_CITY));
-        assertEquals(1, card.getIconCount(Icon.DEVICE));
-    }
-
-    @Test
-    public void CyborgConstructKeywordCheck() throws DecisionResultInvalidException {
-        var scn = GetScenario();
-        var card = scn.GetLSCard("construct").getBlueprint();
-        assertTrue(card.hasKeyword(Keyword.DEPLOYS_ON_CHARACTERS));
+        scn.BlueprintCardTypeCheck(card, new ArrayList<>() {{
+            add(CardType.DEVICE);
+        }});
+        scn.BlueprintIconCheck(card, new ArrayList<>() {{
+            add(Icon.CLOUD_CITY);
+            add(Icon.DEVICE);
+        }});
+        scn.BlueprintKeywordCheck(card, new ArrayList<>() {{
+            add(Keyword.DEPLOYS_ON_CHARACTERS);
+        }});
+        assertEquals(ExpansionSet.CLOUD_CITY, card.getExpansionSet());
+        assertEquals(Rarity.U, card.getRarity());
     }
 
     @Test
@@ -176,7 +181,7 @@ public class Card_5_013_Tests {
         assertEquals(construct, dodge.getStackedOn());
 
         returnLSPhaseWindow(scn);
-        assertFalse("Store should be once per turn", scn.LSCardActionAvailable(construct, STORE));
+        assertFalse(scn.LSCardActionAvailable(construct, STORE));
     }
 
     @Test
@@ -191,7 +196,7 @@ public class Card_5_013_Tests {
         scn.AttachCardsTo(kabe, construct);
         scn.MoveCardsToHand(dodge);
         scn.SkipToDSTurn(Phase.DEPLOY);
-        // Phase actions alternate — DS passes so LS gets a window during DS turn
+        // Phase actions alternate - DS passes so LS gets a window during DS turn
         assertNotNull(scn.DSGetDecision());
         scn.DSPass();
         storeCard(scn, construct, dodge);
@@ -312,7 +317,7 @@ public class Card_5_013_Tests {
         scn.MoveCardsToLocation(site, trooperDS);
         scn.SkipToDSTurn(Phase.BATTLE);
         assertTrue(scn.DSCanInitiateBattle(site));
-        // DSInitiateBattle auto-passes BATTLE_INITIATED — initiate manually so LS can answer
+        // DSInitiateBattle auto-passes BATTLE_INITIATED - initiate manually so LS can answer
         scn.DSUseCardAction(site, "Initiate battle");
         scn.PassForceUseResponses();
         // Response order may hit DS first with nothing to do
@@ -323,13 +328,13 @@ public class Card_5_013_Tests {
                 break;
             }
         }
-        assertNotNull("Expected LS optional response window after battle initiated", scn.LSGetDecision());
-        boolean dodgeResponse = scn.LSCardActionAvailable(dodge)
-                || scn.LSPlayLostInterruptAvailable(dodge)
-                || scn.LSActionAvailable("Move character away")
-                || scn.LSActionAvailable("Dodge")
-                || scn.LSActionAvailable("'react'");
-        assertTrue("Dodge under Construct should be playable as response; actions=" + scn.GetLSAvailableActions(), dodgeResponse);
+        scn.LSPlayCard(dodge);
+        scn.LSChooseCard(kabe);
+        scn.PassAllResponses();
+
+        assertAtLocation(plaza, kabe);
+        assertInZone(Zone.LOST_PILE, dodge);
+        assertTrue(scn.GetStackedCards(construct).isEmpty());
     }
 
     @Test
@@ -350,7 +355,7 @@ public class Card_5_013_Tests {
         returnLSPhaseWindow(scn);
         scn.LSExecuteAdHocEffect(construct, new LoseCardFromTableEffect(new TopLevelGameTextAction(construct, construct.getCardId()), construct));
         scn.PassAllResponses();
-        assertTrue("stored cards go to Used Pile", dodge.getZone() == Zone.USED_PILE || dodge.getZone() == Zone.TOP_OF_USED_PILE);
+        assertTrue(dodge.getZone() == Zone.USED_PILE || dodge.getZone() == Zone.TOP_OF_USED_PILE);
     }
 
     @Test
@@ -376,5 +381,32 @@ public class Card_5_013_Tests {
         scn.PassAllResponses();
         assertTrue(dodge.getZone() == Zone.USED_PILE || dodge.getZone() == Zone.TOP_OF_USED_PILE);
         assertEquals(jawa, construct.getAttachedTo());
+    }
+
+    @Test
+    public void CyborgConstructStoredCardsGoToUsedPileWhenCharacterIsForfeited() throws DecisionResultInvalidException {
+        var scn = GetScenario();
+        var site = scn.GetLSStartingLocation();
+        var kabe = scn.GetLSCard("kabe");
+        var construct = scn.GetLSCard("construct");
+        var dodge = scn.GetLSCard("dodge");
+
+        scn.StartGame();
+        scn.MoveCardsToLocation(site, kabe, scn.GetDSFiller(1), scn.GetDSFiller(2));
+        scn.AttachCardsTo(kabe, construct);
+        scn.MoveCardsToHand(dodge);
+        scn.SkipToLSTurn(Phase.DEPLOY);
+        storeCard(scn, construct, dodge);
+
+        scn.SkipToDSTurn(Phase.BATTLE);
+        scn.DSInitiateBattle(site);
+        scn.PassBattleStartResponses();
+        scn.SkipToDamageSegment(false);
+        scn.LSPayBattleDamageFromCardInPlay(kabe);
+        scn.PassAllResponses();
+        scn.PlayerDecided(scn.LS, scn.LSGetCardChoices().getFirst());
+        scn.PassAllResponses();
+        assertInZone(Zone.LOST_PILE, kabe, construct);
+        assertInZone(Zone.USED_PILE, dodge);
     }
 }
