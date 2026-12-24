@@ -1767,7 +1767,7 @@ public class GameConditions {
         if (battleState == null)
             return false;
 
-        // Includes destinies that were later canceled or canceled just-drawn (AR / #970).
+        // Includes battle destinies that were canceled
         return battleState.getNumBattleDestinyDrawn(playerId) > number;
     }
 
@@ -5083,7 +5083,7 @@ public class GameConditions {
         if (battleState == null)
             return false;
 
-        // Attrition exists only when opponent still has uncanceled battle destiny (AR).
+        // Attrition only exists if opponent has battle destiny that was not canceled
         if (battleState.getNumUncanceledBattleDestinyDrawn(game.getOpponent(playerId)) == 0)
             return false;
 
