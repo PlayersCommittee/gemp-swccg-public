@@ -118,14 +118,13 @@ public class Card_11_019_Tests {
         scn.DSInitiateBattle(site);
         scn.DSPass();
         scn.LSPlayCard(skull);
-        scn.PassCardPlayResponses();
         scn.LSChooseCard(obi);
-        assertEquals(Zone.OUT_OF_PLAY, obi.getZone());
 
         while (scn.GetCurrentDecision().getText().contains("ptional responses")) {
             assertFalse(scn.LSAnyDecisionsAvailable() && scn.LSCardPlayAvailable(icbhg));
             scn.PlayerPass(scn.GetDecidingPlayer());
         }
+        assertEquals(Zone.OUT_OF_PLAY, obi.getZone());
         assertInHand(icbhg);
         assertTrue(scn.AwaitingDSWeaponsSegmentActions());
     }
@@ -143,10 +142,13 @@ public class Card_11_019_Tests {
         scn.SkipToDSTurn(Phase.BATTLE);
         scn.DSInitiateBattle(site);
         scn.SkipToDamageSegment(false);
-        scn.LSPayBattleDamageFromCardInPlay(obi);
+        scn.LSChooseCard(obi); // forfeit
         PassUntilLSMayPlay(scn, hs);
         scn.LSPlayCard(hs);
         scn.LSChooseCard(site);
+        scn.PassAllResponses();
+        scn.DSChooseAction("Place Rebel out of play");
+        scn.LSChooseCard(obi);
         PassUntilLSMayPlay(scn, scn.GetLSCard("icbhg"));
     }
 
