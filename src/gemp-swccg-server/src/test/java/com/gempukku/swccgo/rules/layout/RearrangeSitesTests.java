@@ -1197,4 +1197,41 @@ public class RearrangeSitesTests {
         assertEquals(2, scn.game().getModifiersQuerying().getDistanceBetweenSites(scn.gameState(), a, c).intValue());
         assertIndexesMatchVisualRow(scn);
     }
+
+    @Test
+    public void RearrangeSitesBetweenSitesSlotNextToDockingBayStaysThere() {
+        var scn = GetScenario();
+        var db327 = scn.GetDSCard("db327");
+        var conference = scn.GetDSCard("conference");
+        var expand = scn.GetDSCard("expand");
+        scn.StartGame();
+        putLocation(scn, scn.GetDSCard("corridor"));
+        putLocation(scn, scn.GetDSCard("war-room"));
+        putLocation(scn, db327);
+        List<PhysicalCard> interiors = interiorTops(scn, Title.Death_Star);
+        PhysicalCard a = interiors.get(0);
+        PhysicalCard b = interiors.get(1);
+        List<PhysicalCard> locations = scn.gameState().getLocationsInOrder();
+        PhysicalCard nextToBay = locations.indexOf(db327) > locations.indexOf(b) ? b : a;
+        scn.PlaceBetweenSites((PhysicalCardImpl) nextToBay, db327, expand);
+
+        //test1: the slot is its own column between two location groups
+        assertTrue(Filters.betweenSitesIncluding(nextToBay).accepts(scn.game(), expand)); //test1
+        assertTrue(Filters.betweenSitesIncluding(db327).accepts(scn.game(), expand)); //test1
+        assertEquals(Arrays.asList(expand), scn.gameState().getBetweenSiteCardsCrossed(nextToBay, db327)); //test1
+        assertIndexesMatchVisualRow(scn); //test1
+
+        //test2: after a rearrange the slot is between Docking Bay 327 and the site now beside it
+        assertTrue(RearrangeSites.rearrangeInteriorSites(scn.game(), Title.Death_Star, Arrays.asList(b, a)));
+        PhysicalCard nowNextToBay = nextToBay == b ? a : b;
+        assertTrue(Filters.betweenSitesIncluding(nowNextToBay).accepts(scn.game(), expand)); //test2
+        assertTrue(Filters.betweenSitesIncluding(db327).accepts(scn.game(), expand)); //test2
+        assertIndexesMatchVisualRow(scn); //test2
+
+        //test3: a new site in the row does not push the slot off the table
+        putLocation(scn, conference);
+        assertEquals(Zone.BETWEEN_SITES, expand.getZone()); //test3
+        assertTrue(visualRow(scn).contains(expand)); //test3
+        assertIndexesMatchVisualRow(scn); //test3
+    }
 }

@@ -29,7 +29,6 @@ import static org.junit.Assert.*;
 
 /**
  * Tests for Retract The Bridge (2_138).
- * Relies on RearrangeSites helper from #1017.
  */
 public class Card_2_138_Tests {
 
@@ -87,16 +86,15 @@ public class Card_2_138_Tests {
         assertTrue(card.getZone() == Zone.LOST_PILE || card.getZone() == Zone.TOP_OF_LOST_PILE);
     }
 
-    private void playRearrangeAndChooseOrder(VirtualTableScenario scn, PhysicalCardImpl retract,
-                                             PhysicalCardImpl first, PhysicalCardImpl second) {
+    /**
+     * With two interior sites, choosing the new leftmost one settles the order.
+     */
+    private void playRearrangeWithTwoSites(VirtualTableScenario scn, PhysicalCardImpl retract, PhysicalCardImpl first) {
         assertTrue(scn.DSCardPlayAvailable(retract, REARRANGE_TEXT));
         scn.DSPlayCard(retract, REARRANGE_TEXT);
         scn.PassAllResponses();
         assertTrue(scn.DSDecisionAvailable(ChooseAndRearrangeRelatedSitesEffect.CHOICE_TEXT));
         scn.DSChooseCard(first);
-        if (scn.DSDecisionAvailable(ChooseAndRearrangeRelatedSitesEffect.NEXT_CHOICE_TEXT)) {
-            scn.DSChooseCard(second);
-        }
         scn.PassAllResponses();
     }
 
@@ -176,7 +174,7 @@ public class Card_2_138_Tests {
 
         int forceBefore = scn.GetDSForcePileCount();
         assertTrue(forceBefore >= 2);
-        playRearrangeAndChooseOrder(scn, retract, b, a);
+        playRearrangeWithTwoSites(scn, retract, b);
 
         assertEquals(forceBefore - 2, scn.GetDSForcePileCount());
         assertEquals(Arrays.asList(b, a), interiorTops(scn));
@@ -272,21 +270,166 @@ public class Card_2_138_Tests {
     }
 
     @Test
-    public void RetractTheBridgeCancelOnTheEdgeWiringIsAsserted() {
-        // Interactive On The Edge / Sense / Skywalkers response windows are brittle in VTS;
-        // assert cancel filter wiring and that Filters.Retract_The_Bridge is what Skywalkers uses.
+    public void RetractTheBridgeCancelsOnTheEdge() {
         var scn = GetScenario();
         var retract = scn.GetDSCard("retract");
         var onTheEdge = scn.GetLSCard("on-the-edge");
+
+        scn.StartGame();
+        var luke = scn.GetLSCard("luke");
+        scn.MoveCardsToDSHand(retract);
+        scn.MoveCardsToLSHand(onTheEdge);
+        scn.MoveCardsToLocation(scn.GetLSStartingLocation(), luke);
+        scn.SkipToLSTurn(Phase.CONTROL);
+        scn.LSPlayCard(onTheEdge);
+        scn.LSChooseCard(luke);
+        scn.LSDecided(6);
+        passUntilDSMayPlay(scn, retract);
+        assertTrue(scn.DSCardPlayAvailable(retract));
+        scn.DSPlayCard(retract);
+        scn.PassAllResponses();
+
+        //test1: canceled before the destiny draw, so Luke is not lost
+        assertInLostPile(onTheEdge); //test1
+        assertInLostPile(retract); //test1
+        assertTrue(scn.CardsAtLocation(scn.GetLSStartingLocation(), luke)); //test1
+        assertTrue(scn.AwaitingDSControlPhaseActions());
+    }
+
+    private void passUntilDSMayPlay(VirtualTableScenario scn, PhysicalCardImpl card) {
+        for (int i = 0; i < 6 && !(scn.DSAnyDecisionsAvailable() && scn.DSCardPlayAvailable(card)); i++) {
+            scn.PlayerPass(scn.GetDecidingPlayer());
+        }
+    }
+
+    private void passUntilLSMayPlay(VirtualTableScenario scn, PhysicalCardImpl card) {
+        for (int i = 0; i < 6 && !(scn.LSAnyDecisionsAvailable() && scn.LSCardPlayAvailable(card)); i++) {
+            scn.PlayerPass(scn.GetDecidingPlayer());
+        }
+    }
+
+    @Test
+    public void RetractTheBridgeCanceledBySkywalkersLeavesSitesInPlaceAndStaysPaid() {
+        var scn = GetScenario();
+        var retract = scn.GetDSCard("retract");
+        var corridor = scn.GetDSCard("corridor");
+        var warRoom = scn.GetDSCard("war-room");
         var skywalkers = scn.GetLSCard("skywalkers");
 
         scn.StartGame();
+        putLocation(scn, corridor);
+        putLocation(scn, warRoom);
+        scn.MoveCardsToLSHand(skywalkers);
+        prepareDeployWithForce(scn, retract);
+        List<PhysicalCard> before = interiorTops(scn);
+        int force = scn.GetDSForcePileCount();
+        scn.DSPlayCard(retract, REARRANGE_TEXT);
+        passUntilLSMayPlay(scn, skywalkers);
+        scn.LSPlayCard(skywalkers);
+        scn.PassAllResponses();
+        assertEquals(before, interiorTops(scn));
+        assertEquals(force - 2, scn.GetDSForcePileCount());
+        assertInLostPile(retract);
+        assertTrue(scn.AwaitingLSDeployPhaseActions());
+    }
 
-        assertEquals("On The Edge", onTheEdge.getBlueprint().getTitle());
-        assertEquals("Skywalkers", skywalkers.getBlueprint().getTitle());
-        assertTrue(Filters.Retract_The_Bridge.accepts(scn.game(), retract));
-        assertTrue(Filters.title("On The Edge").accepts(scn.game(), onTheEdge));
-        assertEquals(CardSubtype.LOST, retract.getBlueprint().getCardSubtype());
+    @Test
+    public void RetractTheBridgeMayRelocateBetweenSitesCardBetweenAnyTwoInteriorSites() {
+        var scn = GetScenario();
+        var retract = scn.GetDSCard("retract");
+        var gate = scn.GetDSCard("expand");
+        var trooper = scn.GetDSFiller(1);
+
+        scn.StartGame();
+        putLocation(scn, scn.GetDSCard("corridor"));
+        putLocation(scn, scn.GetDSCard("war-room"));
+        putLocation(scn, scn.GetDSCard("conference"));
+        List<PhysicalCard> old = interiorTops(scn);
+        PhysicalCardImpl a = (PhysicalCardImpl) old.get(0);
+        PhysicalCardImpl b = (PhysicalCardImpl) old.get(1);
+        PhysicalCardImpl c = (PhysicalCardImpl) old.get(2);
+        scn.PlaceBetweenSites(a, b, gate);
+        scn.MoveCardsToLocation(c, trooper);
+
+        prepareDeployWithForce(scn, retract);
+        scn.DSPlayCard(retract, REARRANGE_TEXT);
+        scn.PassAllResponses();
+        scn.DSChooseCard(c);
+        scn.DSChooseCard(b);
+
+        //test1: after the sites move, Dark chooses the gap for the gate
+        assertTrue(scn.DSDecisionAvailable("relocate"));
+        assertEquals(Arrays.asList(c, b, a), interiorTops(scn));
+        assertTrue(scn.DSHasCardChoicesAvailable(c, b)); //test1
+        scn.DSChooseCard(c);
+        scn.PassAllResponses();
+
+        //test2: the row reads site, gate, site and the trooper rode along
+        List<PhysicalCard> visual = scn.gameState().getVisualRowCardsInOrder();
+        assertEquals(visual.indexOf(c) + 1, visual.indexOf(gate)); //test2
+        assertEquals(visual.indexOf(c) + 2, visual.indexOf(b)); //test2
+        assertEquals(Zone.BETWEEN_SITES, gate.getZone()); //test2
+        assertInLostPile(retract);
+        for (int i = 0; i < visual.size(); i++) {
+            assertEquals(i, visual.get(i).getLocationZoneIndex());
+        }
+        assertTrue(scn.CardsAtLocation(c, trooper)); //test2
+    }
+
+    @Test
+    public void RetractTheBridgeMayLeaveBetweenSitesCardWhereItIs() {
+        var scn = GetScenario();
+        var retract = scn.GetDSCard("retract");
+        var gate = scn.GetDSCard("expand");
+
+        scn.StartGame();
+        putLocation(scn, scn.GetDSCard("corridor"));
+        putLocation(scn, scn.GetDSCard("war-room"));
+        putLocation(scn, scn.GetDSCard("conference"));
+        List<PhysicalCard> old = interiorTops(scn);
+        PhysicalCardImpl a = (PhysicalCardImpl) old.get(0);
+        PhysicalCardImpl b = (PhysicalCardImpl) old.get(1);
+        PhysicalCardImpl c = (PhysicalCardImpl) old.get(2);
+        scn.PlaceBetweenSites(a, b, gate);
+
+        prepareDeployWithForce(scn, retract);
+        scn.DSPlayCard(retract, REARRANGE_TEXT);
+        scn.PassAllResponses();
+        scn.DSChooseCard(c);
+        scn.DSChooseCard(b);
+        assertTrue(scn.DSDecisionAvailable("relocate"));
+        scn.DSPass();
+        scn.PassAllResponses();
+
+        assertEquals(b, scn.gameState().getBetweenSiteLeft(gate));
+        assertEquals(a, scn.gameState().getBetweenSiteRight(gate));
+        assertInLostPile(retract);
+    }
+
+    @Test
+    public void RetractTheBridgeMayRelocateBetweenSitesCardNextToDockingBay327() {
+        var scn = GetScenario();
+        var retract = scn.GetDSCard("retract");
+        var gate = scn.GetDSCard("expand");
+        var db327 = scn.GetDSCard("db327");
+
+        scn.StartGame();
+        putLocation(scn, scn.GetDSCard("corridor"));
+        putLocation(scn, scn.GetDSCard("war-room"));
+        putLocation(scn, db327);
+        List<PhysicalCard> old = interiorTops(scn);
+        PhysicalCardImpl a = (PhysicalCardImpl) old.get(0);
+        PhysicalCardImpl b = (PhysicalCardImpl) old.get(1);
+        scn.PlaceBetweenSites(a, b, gate);
+
+        prepareDeployWithForce(scn, retract);
+        playRearrangeWithTwoSites(scn, retract, b);
+        assertTrue(scn.DSDecisionAvailable("relocate"));
+        List<PhysicalCard> sites = scn.gameState().getLocationsInOrder();
+        PhysicalCardImpl left = sites.indexOf(db327) > sites.indexOf(a) ? a : db327;
+        scn.DSChooseCard(left);
+        scn.PassAllResponses();
+        assertTrue(Filters.betweenSitesIncluding(db327).accepts(scn.game(), gate));
     }
 
     @Test
@@ -309,7 +452,7 @@ public class Card_2_138_Tests {
         assertEquals(2, interiors.size());
         PhysicalCardImpl a = (PhysicalCardImpl) interiors.get(0);
         PhysicalCardImpl b = (PhysicalCardImpl) interiors.get(1);
-        playRearrangeAndChooseOrder(scn, retract, b, a);
+        playRearrangeWithTwoSites(scn, retract, b);
 
         assertEquals(Arrays.asList(b, a), interiorTops(scn));
         assertEquals(Zone.BETWEEN_SITES, expand.getZone());

@@ -18,6 +18,7 @@ import com.gempukku.swccgo.logic.TriggerConditions;
 import com.gempukku.swccgo.logic.actions.CancelCardActionBuilder;
 import com.gempukku.swccgo.logic.actions.PlayInterruptAction;
 import com.gempukku.swccgo.logic.effects.ChooseAndRearrangeRelatedSitesEffect;
+import com.gempukku.swccgo.logic.effects.RelocateBetweenSitesCardsEffect;
 import com.gempukku.swccgo.logic.effects.RespondablePlayCardEffect;
 import com.gempukku.swccgo.logic.effects.UseForceEffect;
 import com.gempukku.swccgo.logic.timing.Action;
@@ -68,6 +69,10 @@ public class Card2_138 extends AbstractLostInterrupt {
                             // Perform result(s)
                             action.appendEffect(
                                     new ChooseAndRearrangeRelatedSitesEffect(action, playerId, interiorDeathStarSites));
+                            // Laser Gates may be relocated between any two interior Death Star sites (Docking Bay 327 included)
+                            action.appendEffect(
+                                    new RelocateBetweenSitesCardsEffect(action, playerId,
+                                            Filters.and(Filters.interior_site, Filters.partOfSystem(Title.Death_Star))));
                         }
                     }
             );
