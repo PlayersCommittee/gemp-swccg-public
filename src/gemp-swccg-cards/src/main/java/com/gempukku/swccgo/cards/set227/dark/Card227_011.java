@@ -105,7 +105,7 @@ public class Card227_011 extends AbstractObjective {
             action.appendEffect(
                 new DeployCardFromReserveDeckEffect(action, Filters.or(Filters.Invisible_Hand_Bridge, Filters.and(Icon.SEPARATIST, Filters.location)), true));
             return Collections.singletonList(action);
-        
+
         }
         return null;
     }

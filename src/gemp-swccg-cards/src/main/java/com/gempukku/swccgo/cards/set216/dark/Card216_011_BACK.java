@@ -43,7 +43,7 @@ import java.util.List;
 
 /**
  * Set: Set 16
- * Type: Objective 
+ * Type: Objective
  * Title: On The Verge Of Greatness / Taking Control Of The Weapon
  */
 public class Card216_011_BACK extends AbstractObjective {
@@ -71,7 +71,7 @@ public class Card216_011_BACK extends AbstractObjective {
     @Override
     protected List<OptionalGameTextTriggerAction> getGameTextOptionalAfterTriggers(final String playerId, final SwccgGame game, EffectResult effectResult, final PhysicalCard self, int gameTextSourceCardId) {
         List<OptionalGameTextTriggerAction> actions = new LinkedList<>();
-        
+
         Filter vaderFilter = Filters.and(Filters.Vader, Filters.movableAsRegularMove(playerId, false, 0, false, Filters.locationAndCardsAtLocation(Filters.battleLocation)));
 
         if (TriggerConditions.battleInitiated(game, effectResult)

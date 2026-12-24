@@ -86,7 +86,7 @@ public class Card226_025 extends AbstractAlien {
 
         // Retrieve 1 force
         GameTextActionId gameTextActionId = GameTextActionId.OTHER_CARD_ACTION_1;
-        
+
         if (GameConditions.isOnceDuringYourPhase(game, self, playerId, gameTextSourceCardId, gameTextActionId, Phase.CONTROL)
                 && GameConditions.isAtLocation(game, self, Filters.battleground)
                 && GameConditions.isWith(game, self, Filters.or(Filters.Jawa, Filters.and(Filters.landed, Filters.starfighter), Filters.Grogu))) {
