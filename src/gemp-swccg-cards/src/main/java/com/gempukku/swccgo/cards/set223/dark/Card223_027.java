@@ -31,7 +31,7 @@ import com.gempukku.swccgo.logic.timing.Effect;
 import java.util.LinkedList;
 import java.util.List;
 
-/* 
+/*
  * Set: Set 23
  * Type: Interrupt
  * Subtype: Used Or Lost
@@ -50,7 +50,7 @@ public class Card223_027 extends AbstractUsedOrLostInterrupt {
     @Override
     protected List<PlayInterruptAction> getGameTextTopLevelActions(final String playerId, SwccgGame game, final PhysicalCard self) {
         List<PlayInterruptAction> actions = new LinkedList<>();
-        
+
         int yourBattlegroundCount = Filters.countTopLocationsOnTable(game, Filters.and(Filters.your(self), Filters.battleground));
         int opponentBattlegroundCount = Filters.countTopLocationsOnTable(game, Filters.and(Filters.opponents(self), Filters.battleground));
 
