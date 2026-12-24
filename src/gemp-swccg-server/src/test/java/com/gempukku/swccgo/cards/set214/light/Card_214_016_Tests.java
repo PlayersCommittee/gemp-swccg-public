@@ -124,9 +124,9 @@ public class Card_214_016_Tests {
 
         scn.DSUseCardAction(alert, "Reveal pilot or Star Destroyer from hand");
         scn.DSChooseCard(praji);
-        scn.PassAllResponses();
-        scn.LSDismissRevealedCards();
         scn.DSChooseCard(devastator);
+        scn.PassAllResponses();
+        scn.DSChoose("Pilot");
         scn.DSChooseCard(tatooine);
         scn.PassAllResponses();
 
