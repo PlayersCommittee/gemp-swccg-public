@@ -12,7 +12,7 @@ import com.gempukku.swccgo.common.Uniqueness;
 import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
-import org.junit.Ignore;
+import com.gempukku.swccgo.game.PhysicalCardImpl;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -29,11 +29,13 @@ public class Card_208_034_Tests {
         return new VirtualTableScenario(
                 new HashMap<>()
                 {{
+                    put("away", "4_045"); //Away Put Your Weapon
                 }},
                 new HashMap<>()
                 {{
                     put("maul", "208_034"); //Lord Maul With Lightsaber
-                    put("saber","1_314"); //dark jedi lightsaber
+                    put("saber", "1_314"); //Dark Jedi Lightsaber
+                    put("saberv", "211_025"); //Dark Jedi Lightsaber (V)
                 }},
                 10,
                 10,
@@ -123,11 +125,9 @@ public class Card_208_034_Tests {
         //assertTrue(scn.DSAwaitingResponse("Force drain initiated at");
         assertTrue(scn.DSCardActionAvailable(maul,"Add")); //Test1: may add to force drain
         scn.DSUseCardAction(maul);
-            /// if coded correctly, should cause this additional response?
-        //scn.LSPass(); //FORCE_DRAIN_ENHANCED_BY_WEAPON - Optional responses
-        //scn.DSPass();
+        scn.LSPass(); //FORCE_DRAIN_ENHANCED_BY_WEAPON - Optional responses
+        scn.DSPass();
         scn.LSPass(); //FORCE_DRAIN_INITIATED - Optional responses
-        //assertTrue(scn.DSAwaitingResponse("Force drain initiated at");
         assertFalse(scn.DSCardActionAvailable(maul,"Add")); //Test2: can only add once to drain
         scn.PassAllResponses();
 
@@ -142,64 +142,105 @@ public class Card_208_034_Tests {
         assertEquals(2,scn.GetLSLostPileCount()); //1 + 1 from Maul
     }
 
-    //demonstrates bug https://github.com/PlayersCommittee/gemp-swccg-public/issues/7
-    @Test @Ignore
+    @Test
     public void LordMaulWithLightsaberMayNotAddToForceDrainIfUsedOtherWeapon() {
-        //Test1: using saber prevents maul adding to force drain this turn (only able to use 1 weapon per turn)
-        var scn = GetScenario();
-
-        var maul = scn.GetDSCard("maul");
-        var saber = scn.GetDSCard("saber");
-        var site = scn.GetDSStartingLocation();
-
-        scn.StartGame();
-
-        scn.MoveCardsToLocation(site, maul);
-        scn.AttachCardsTo(maul,saber);
-
-        scn.SkipToPhase(Phase.CONTROL);
-        assertTrue(scn.DSCardActionAvailable(site,"drain"));
-        scn.DSUseCardAction(site);
-        scn.LSPass(); //FORCE_DRAIN_INITIATED - Optional responses
-        //assertTrue(scn.DSAwaitingResponse("Force drain initiated at");
-        assertTrue(scn.DSCardActionAvailable(saber,"Add"));
-        assertTrue(scn.DSCardActionAvailable(maul,"Add"));
-        scn.DSUseCardAction(saber);
-        scn.LSPass(); //FORCE_DRAIN_ENHANCED_BY_WEAPON - Optional responses
-        scn.DSPass();
-        scn.LSPass(); //FORCE_DRAIN_INITIATED - Optional responses
-        //assertTrue(scn.DSAwaitingResponse("Force drain initiated at");
-        assertFalse(scn.DSCardActionAvailable(maul,"Add")); //Test1: already used saber this turn
+        assertSaberAddBlocksMaulAdd("saber");
     }
 
-    //demonstrates bug https://github.com/PlayersCommittee/gemp-swccg-public/issues/7
-    @Test @Ignore
+    @Test
     public void LordMaulWithLightsaberAddingToForceDrainUsesWeapon() {
-        //Test1: using maul's permanent weapon prevents using saber to add (only able to use 1 weapon per turn)
-        var scn = GetScenario();
+        assertMaulAddBlocksSaberAdd("saber");
+    }
 
+    @Test
+    public void LordMaulWithLightsaberMayNotAddToForceDrainIfUsedDarkJediLightsaberV() {
+        assertSaberAddBlocksMaulAdd("saberv");
+    }
+
+    @Test
+    public void LordMaulWithLightsaberAddingToForceDrainBlocksDarkJediLightsaberV() {
+        assertMaulAddBlocksSaberAdd("saberv");
+    }
+
+    private void assertSaberAddBlocksMaulAdd(String saberName) {
+        var scn = GetScenario();
         var maul = scn.GetDSCard("maul");
-        var saber = scn.GetDSCard("saber");
+        var saber = scn.GetDSCard(saberName);
+        var site = placeMaulWithSaber(scn, saber);
+
+        forceDrain(scn, site);
+        assertTrue(scn.DSCardActionAvailable(saber, "Add"));
+        assertTrue(scn.DSCardActionAvailable(maul, "Add"));
+        scn.DSUseCardAction(saber, "Add");
+        scn.LSPass();
+        scn.DSPass();
+        scn.LSPass();
+        assertFalse(scn.DSCardActionAvailable(maul, "Add"));
+    }
+
+    private void assertMaulAddBlocksSaberAdd(String saberName) {
+        var scn = GetScenario();
+        var maul = scn.GetDSCard("maul");
+        var saber = scn.GetDSCard(saberName);
+        var site = placeMaulWithSaber(scn, saber);
+
+        forceDrain(scn, site);
+        assertTrue(scn.DSCardActionAvailable(saber, "Add"));
+        assertTrue(scn.DSCardActionAvailable(maul, "Add"));
+        scn.DSUseCardAction(maul, "Add");
+        scn.LSPass();
+        scn.DSPass();
+        scn.LSPass();
+        assertFalse(scn.DSCardActionAvailable(saber, "Add"));
+    }
+
+    @Test
+    public void LordMaulWithLightsaberDrainAddDoesNotOfferAwayPutYourWeapon() {
+        var scn = GetScenario();
+        var maul = scn.GetDSCard("maul");
+        var away = scn.GetLSCard("away");
         var site = scn.GetDSStartingLocation();
 
         scn.StartGame();
-
+        scn.MoveCardsToLSHand(away);
         scn.MoveCardsToLocation(site, maul);
-        scn.AttachCardsTo(maul,saber);
 
         scn.SkipToPhase(Phase.CONTROL);
-        assertTrue(scn.DSCardActionAvailable(site,"drain"));
         scn.DSUseCardAction(site);
-        scn.LSPass(); //FORCE_DRAIN_INITIATED - Optional responses
-        //assertTrue(scn.DSAwaitingResponse("Force drain initiated at");
-        assertTrue(scn.DSCardActionAvailable(saber,"Add"));
-        assertTrue(scn.DSCardActionAvailable(maul,"Add"));
+        scn.LSPass();
+        assertTrue(scn.DSCardActionAvailable(maul, "Add"));
         scn.DSUseCardAction(maul);
-            /// if coded correctly, should cause this additional response?
-//        scn.LSPass(); //FORCE_DRAIN_ENHANCED_BY_WEAPON - Optional responses
-//        scn.DSPass();
-        scn.LSPass(); //FORCE_DRAIN_INITIATED - Optional responses
-        //assertTrue(scn.DSAwaitingResponse("Force drain initiated at");
-        assertFalse(scn.DSCardActionAvailable(saber,"Add")); //Test1: already used maul this turn
+        assertFalse(scn.LSCardPlayAvailable(away));
     }
+
+    @Test
+    public void LordMaulWithLightsaberAttachedLightsaberDrainAddOffersAwayPutYourWeapon() {
+        var scn = GetScenario();
+        var maul = scn.GetDSCard("maul");
+        var saber = scn.GetDSCard("saber");
+        var away = scn.GetLSCard("away");
+        var site = placeMaulWithSaber(scn, saber);
+        scn.MoveCardsToLSHand(away);
+
+        forceDrain(scn, site);
+        assertTrue(scn.DSCardActionAvailable(saber, "Add"));
+        scn.DSUseCardAction(saber, "Add");
+        assertTrue(scn.LSCardPlayAvailable(away));
+    }
+
+    private PhysicalCardImpl placeMaulWithSaber(VirtualTableScenario scn, PhysicalCardImpl saber) {
+        scn.StartGame();
+        var site = scn.GetDSStartingLocation();
+        scn.MoveCardsToLocation(site, scn.GetDSCard("maul"));
+        scn.AttachCardsTo(scn.GetDSCard("maul"), saber);
+        return site;
+    }
+
+    private void forceDrain(VirtualTableScenario scn, PhysicalCardImpl site) {
+        scn.SkipToPhase(Phase.CONTROL);
+        assertTrue(scn.DSCardActionAvailable(site, "drain"));
+        scn.DSUseCardAction(site);
+        scn.LSPass();
+    }
+
 }
