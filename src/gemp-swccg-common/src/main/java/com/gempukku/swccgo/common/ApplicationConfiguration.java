@@ -40,9 +40,9 @@ public class ApplicationConfiguration {
         if (!"db.connection.url".equals(property) && null == value) { return null; }
 
         //
-        // \w  Match a "word" character 
-        //     (alphanumeric plus "_", 
-        //      plus other connector punctuation chars 
+        // \w  Match a "word" character
+        //     (alphanumeric plus "_",
+        //      plus other connector punctuation chars
         //      plus Unicode marks)
         //
 
