@@ -72,5 +72,5 @@ public class Card226_001 extends AbstractSite {
         modifiers.add(new MovesFreeToLocationUsingLandspeedModifier(self, Filters.or(Filters.Chewie, Filters.Han, Filters.Leia, Filters.and(Filters.your(playerOnLightSideOfLocation), Filters.Lando)), self));
         return modifiers;
     }
-    
+
 }
