@@ -44,7 +44,7 @@ public class NumberUtils {
     public static void main(String[] args) {
         int count = 3;
         int maxNumber = 5;
-        
+
         int iteration = 0;
         while (true) {
             int[] result = selectOrderedCombinationOfNumbers(count, maxNumber, iteration);

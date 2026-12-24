@@ -89,5 +89,5 @@ public abstract class AbstractStarfighter extends AbstractStarship {
     protected AbstractStarfighter(Side side, float destiny, float deployCost, Float power, Float armor, float maneuver, Float hyperspeed, float forfeit, String title, Uniqueness uniqueness, ExpansionSet expansionSet, Rarity rarity) {
         super(side, destiny, deployCost, power, armor, maneuver, hyperspeed, forfeit, title, uniqueness, expansionSet, rarity);
         setCardSubtype(CardSubtype.STARFIGHTER);
-    }    
+    }
 }

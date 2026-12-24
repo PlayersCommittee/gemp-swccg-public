@@ -80,7 +80,7 @@ public class Card201_010 extends AbstractNormalEffect {
         }
         return null;
     }
-    
+
     @Override
     protected List<RequiredGameTextTriggerAction> getGameTextRequiredBeforeTriggers(final SwccgGame game, Effect effect, final PhysicalCard self, int gameTextSourceCardId) {
         // Check condition(s)
