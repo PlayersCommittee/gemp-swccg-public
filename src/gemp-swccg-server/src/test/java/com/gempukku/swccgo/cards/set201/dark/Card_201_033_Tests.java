@@ -76,7 +76,7 @@ public class Card_201_033_Tests {
         scn.SkipToDSTurn(Phase.CONTROL);
         int lostPile = scn.GetLSLostPileCount();
         scn.DSPlayCard(adtftr, "Activate");
-        PassResponsesAndPayForceLoss(scn);
+        PassResponsesAndPay1Force(scn);
 
         assertEquals(lostPile + 1, scn.GetLSLostPileCount());
         assertInZone(Zone.USED_PILE, adtftr);
@@ -92,8 +92,9 @@ public class Card_201_033_Tests {
         scn.SkipToDSTurn(Phase.CONTROL);
         int lostPile = scn.GetLSLostPileCount();
         scn.DSPlayCard(adtftr, "Activate");
-        PassResponsesAndPayForceLoss(scn);
+        scn.PassAllResponses();
 
+        assertTrue(scn.AwaitingLSControlPhaseActions());
         assertEquals(lostPile, scn.GetLSLostPileCount());
         assertInZone(Zone.USED_PILE, adtftr);
     }
@@ -104,9 +105,8 @@ public class Card_201_033_Tests {
         PlaySecondCopyWithFirstCopyGrabbed(scn);
 
         int lostPile = scn.GetLSLostPileCount();
-        assertTrue(scn.DSActionAvailable("lose 1 Force"));
         scn.DSChooseAction("lose 1 Force");
-        PassResponsesAndPayForceLoss(scn);
+        PassResponsesAndPay1Force(scn);
 
         assertTrue(scn.IsStackedOn(scn.GetLSCard("atho"), scn.GetDSCard("adtftr2")));
         assertEquals(lostPile + 1, scn.GetLSLostPileCount());
@@ -118,9 +118,8 @@ public class Card_201_033_Tests {
         PlaySecondCopyWithFirstCopyGrabbed(scn);
 
         int lostPile = scn.GetLSLostPileCount();
-        assertTrue(scn.DSActionAvailable("'Grab'"));
         scn.DSChooseAction("'Grab'");
-        PassResponsesAndPayForceLoss(scn);
+        PassResponsesAndPay1Force(scn);
 
         assertTrue(scn.IsStackedOn(scn.GetLSCard("atho"), scn.GetDSCard("adtftr2")));
         assertEquals(lostPile + 1, scn.GetLSLostPileCount());
@@ -139,16 +138,13 @@ public class Card_201_033_Tests {
         scn.SkipToDSTurn(Phase.CONTROL);
         scn.DSPlayCard(adtftr2, "Activate");
         scn.PassForceUseResponses();
+        assertTrue(scn.DSDecisionAvailable("Required responses"));
     }
 
-    private void PassResponsesAndPayForceLoss(VirtualTableScenario scn) {
-        while (!scn.AwaitingLSControlPhaseActions()) {
-            if (scn.AwaitingLSForceLossPayment()) {
-                scn.LSPayForceLossFromReserveDeck();
-            }
-            else {
-                scn.PassResponses();
-            }
-        }
+    private void PassResponsesAndPay1Force(VirtualTableScenario scn) {
+        scn.PassAllResponses();
+        scn.LSPayForceLossFromReserveDeck();
+        scn.PassAllResponses();
+        assertTrue(scn.AwaitingLSControlPhaseActions());
     }
 }
