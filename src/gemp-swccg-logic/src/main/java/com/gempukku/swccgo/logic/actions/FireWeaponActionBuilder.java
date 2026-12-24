@@ -4788,8 +4788,25 @@ public class FireWeaponActionBuilder {
             return;
         }
 
-        final PhysicalCard cardFiredAt = remainingTargets.get(0);
-        final List<PhysicalCard> rest = new ArrayList<PhysicalCard>(remainingTargets.subList(1, remainingTargets.size()));
+        if (remainingTargets.size() == 1) {
+            IG88sPulseCannonDrawDestinyForTarget(action, remainingTargets.get(0), new ArrayList<PhysicalCard>());
+            return;
+        }
+
+        // The player firing chooses which target each destiny is drawn for
+        action.appendEffect(
+                new ChooseCardOnTableEffect(action, _playerId, "Choose target to draw weapon destiny for", Filters.in(remainingTargets)) {
+                    @Override
+                    protected void cardSelected(PhysicalCard selectedCard) {
+                        List<PhysicalCard> rest = new ArrayList<PhysicalCard>(remainingTargets);
+                        rest.remove(selectedCard);
+                        IG88sPulseCannonDrawDestinyForTarget(action, selectedCard, rest);
+                    }
+                }
+        );
+    }
+
+    private void IG88sPulseCannonDrawDestinyForTarget(final FireSingleWeaponAction action, final PhysicalCard cardFiredAt, final List<PhysicalCard> rest) {
         _game.getGameState().getWeaponFiringState().setTarget(cardFiredAt);
 
         action.appendEffect(
@@ -4811,7 +4828,7 @@ public class FireWeaponActionBuilder {
 
                         // If destiny = 0, character is power -1 and forfeit -1 until end of turn
                         if (totalDestiny == 0 && Filters.character.accepts(game, cardFiredAt)) {
-                            gameState.sendMessage("Result: Destiny 0 — " + GameUtils.getCardLink(cardFiredAt) + " is power -1 and forfeit -1 until end of turn");
+                            gameState.sendMessage("Result: Destiny 0 - " + GameUtils.getCardLink(cardFiredAt) + " is power -1 and forfeit -1 until end of turn");
                             action.appendEffect(
                                     new ModifyPowerUntilEndOfTurnEffect(action, cardFiredAt, -1));
                             action.appendEffect(

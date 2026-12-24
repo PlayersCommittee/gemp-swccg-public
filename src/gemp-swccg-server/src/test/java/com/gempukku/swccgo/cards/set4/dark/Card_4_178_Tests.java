@@ -20,9 +20,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Tests for Dagobah 4_178 IG-88's Pulse Cannon.
- */
 public class Card_4_178_Tests {
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(
@@ -231,17 +228,24 @@ public class Card_4_178_Tests {
 
         scn.DSActivateForceCheat(5);
         scn.SkipToPhase(Phase.BATTLE);
-        scn.PrepareDSDestiny(3);
-        scn.PrepareDSDestiny(3);
+        //a destiny is drawn for each target: 7 for the first (hit), 1 for the second (missed)
+        scn.PrepareDSDestiny(1);
+        scn.PrepareDSDestiny(7);
         scn.DSInitiateBattle(cantina);
 
         assertTrue(scn.DSCardActionAvailable(pulse, "at 2 targets"));
-        int usedBefore = scn.GetDSUsedPileCount();
+        int force = scn.GetDSForcePileCount();
         scn.DSUseCardAction(pulse, "at 2 targets");
         scn.DSChooseCards(t1, t2);
         scn.PassAllResponses();
+        //the player firing chooses which target is first
+        assertTrue(scn.DSHasCardChoicesAvailable(t1, t2));
+        scn.DSChooseCard(t1);
+        scn.PassAllResponses();
 
-        assertTrue(scn.GetDSUsedPileCount() >= usedBefore + 2);
+        assertEquals(force - 2, scn.GetDSForcePileCount());
+        assertTrue(t1.isHit());
+        assertFalse(t2.isHit());
     }
 
 
@@ -276,7 +280,7 @@ public class Card_4_178_Tests {
 
     @Test
     public void IG88sPulseCannonCannotTargetCreaturesDuringBattle() {
-        // VHD: creatures do not participate in battle — battle fire targets characters only.
+        // Creatures do not participate in battle - battle fire targets characters only.
         var scn = GetScenario();
         var pulse = scn.GetDSCard("pulse");
         var ig88 = scn.GetDSCard("ig88");
@@ -297,7 +301,7 @@ public class Card_4_178_Tests {
         assertTrue(scn.DSCardActionAvailable(pulse, "Fire"));
         scn.DSUseCardAction(pulse, "Fire");
         assertTrue(scn.DSHasCardChoiceAvailable(luke));
-        assertFalse("creature must not be a battle fire target", scn.DSHasCardChoiceAvailable(wampa));
+        assertFalse(scn.DSHasCardChoiceAvailable(wampa));
         scn.DSChooseCard(luke);
         scn.PassAllResponses();
     }

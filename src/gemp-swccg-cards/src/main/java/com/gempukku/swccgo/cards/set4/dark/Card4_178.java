@@ -72,7 +72,7 @@ public class Card4_178 extends AbstractCharacterWeapon {
             return null;
         }
 
-        // Creatures do not participate in battle — creature targeting is for attacks/sniper only.
+        // Creatures do not participate in battle - creature targeting is for attacks/sniper only.
         Filter targetFilter = Filters.or(Filters.non_droid_character, targetedAsCharacter);
         if (!GameConditions.isDuringBattle(game)) {
             targetFilter = Filters.or(targetFilter, Filters.creature);
