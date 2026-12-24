@@ -65,6 +65,7 @@ public class Card_1_205_Tests {
         }});
         scn.BlueprintKeywordCheck(card, new ArrayList<>() {{
             add(Keyword.DEPLOYS_ON_CHARACTERS);
+            add(Keyword.DEVICE_THAT_DEPLOYS_ON_DROIDS);
         }});
         assertEquals(6, card.getDestiny(), scn.epsilon);
     }
