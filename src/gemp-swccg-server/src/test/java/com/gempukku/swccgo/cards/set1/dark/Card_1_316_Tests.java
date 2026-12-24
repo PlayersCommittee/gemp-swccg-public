@@ -27,6 +27,7 @@ public class Card_1_316_Tests {
                 new HashMap<>() {{
                     put("alien", "1_15");
                     put("weapon", "1_152");
+                    put("cantina", "1_128");
                 }},
                 new HashMap<>() {{
                     put("seeker", "1_316");
@@ -66,53 +67,30 @@ public class Card_1_316_Tests {
     }
 
     @Test
-    public void HanSeekerLosesPresentAlienAndAttachedWeapon() {
+    public void HanSeekerMakesPresentAlienLostWithItsWeapon() {
         var scn = GetScenario();
+
         var alien = scn.GetLSCard("alien");
         var weapon = scn.GetLSCard("weapon");
+        var cantina = scn.GetLSCard("cantina");
         var seeker = scn.GetDSCard("seeker");
-        var site = scn.GetLSStartingLocation();
+        var marketplace = scn.GetDSStartingLocation();
 
         scn.StartGame();
-        scn.MoveCardsToLocation(site, alien);
+        scn.MoveLocationToTable(cantina);
+        scn.MoveCardsToLocation(cantina, alien);
         scn.AttachCardsTo(alien, weapon);
-        scn.MoveCardsToLocation(site, seeker);
-        try {
-            scn.SkipToDSTurn(Phase.CONTROL);
-        } catch (RuntimeException ignored) {
-            // Required Seeker trigger interrupts the skip.
-        }
+        scn.MoveCardsToLocation(marketplace, seeker);
 
-        for (int i = 0; i < 12; i++) {
-            if (scn.DSGetDecision() != null && scn.DSHasCardChoiceAvailable(alien)) {
-                scn.DSChooseCard(alien);
-                break;
-            }
-            var decision = scn.GetCurrentDecision();
-            if (decision == null) {
-                break;
-            }
-            if (decision.getText().toLowerCase().contains("optional")) {
-                scn.PlayerPass(scn.GetDecidingPlayer());
-            } else {
-                break;
-            }
-        }
+        scn.SkipToLSTurn(Phase.MOVE);
+        scn.LSMoveCard(alien, marketplace);
         scn.PassAllResponses();
-        for (int i = 0; i < 8; i++) {
-            if (alien.getZone() == Zone.LOST_PILE && weapon.getZone() == Zone.LOST_PILE && seeker.getZone() == Zone.LOST_PILE) {
-                break;
-            }
-            if (scn.LSGetDecision() != null && scn.LSHasCardChoiceAvailable(alien)) {
-                scn.LSChooseCard(alien);
-            } else if (scn.LSGetDecision() != null && scn.LSHasCardChoiceAvailable(weapon)) {
-                scn.LSChooseCard(weapon);
-            } else if (scn.DSGetDecision() != null && scn.DSHasCardChoiceAvailable(seeker)) {
-                scn.DSChooseCard(seeker);
-            } else {
-                scn.PassAllResponses();
-            }
-        }
+        assertTrue(scn.LSDecisionAvailable("Choose card to be lost"));
+        scn.LSChooseCard(alien);
+        scn.PassAllResponses();
+        assertTrue(scn.LSDecisionAvailable("Choose card to put on Lost Pile"));
+        scn.LSChooseCard(alien);
+        scn.PassAllResponses();
 
         assertInZone(Zone.LOST_PILE, alien);
         assertInZone(Zone.LOST_PILE, weapon);
