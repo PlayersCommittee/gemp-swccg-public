@@ -38,7 +38,7 @@ public class Card226_016 extends AbstractSite {
         addIcon(Icon.DARK_FORCE, 1);
         addIcons(Icon.INTERIOR_SITE, Icon.EXTERIOR_SITE, Icon.PLANET, Icon.SCOMP_LINK, Icon.VIRTUAL_SET_26);
     }
-    
+
     @Override
     protected List<Modifier> getGameTextLightSideWhileActiveModifiers(String playerOnLightSideOfLocation, SwccgGame game, PhysicalCard self) {
         List<Modifier> modifiers = new LinkedList<Modifier>();
@@ -46,7 +46,7 @@ public class Card226_016 extends AbstractSite {
         modifiers.add(new NoForceLossFromCardModifier(self, Filters.Visage_Of_The_Emperor, new HereCondition(self, Filters.Jedi_Survivor), playerOnLightSideOfLocation));
         return modifiers;
     }
-    
+
     @Override
     protected List<TopLevelGameTextAction> getGameTextDarkSideTopLevelActions(String playerOnDarkSideOfLocation, SwccgGame game, final PhysicalCard self, int gameTextSourceCardId) {
         List<TopLevelGameTextAction> actions = new LinkedList<TopLevelGameTextAction>();
