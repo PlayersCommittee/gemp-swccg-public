@@ -244,7 +244,7 @@ public class Card_112_013_Tests {
      * Starts a Dark Side battle but leaves the battle-initiated optional window open so Mercenary Pilot can be clicked.
      */
     private void InitiateBattleKeepingStartResponses(VirtualTableScenario scn, PhysicalCardImpl location) {
-        assertTrue("Unable to initiate battle at location", scn.DSCanInitiateBattle(location));
+        assertTrue(scn.DSCanInitiateBattle(location));
         scn.DSUseCardAction(location, "Initiate battle");
         scn.PassForceUseResponses();
         // Opponent is asked first; pass Light Side so Dark Side sees Mercenary Pilot's optional.
