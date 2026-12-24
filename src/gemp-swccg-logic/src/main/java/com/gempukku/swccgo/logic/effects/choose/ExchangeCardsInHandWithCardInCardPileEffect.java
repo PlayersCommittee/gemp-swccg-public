@@ -171,7 +171,7 @@ public class ExchangeCardsInHandWithCardInCardPileEffect extends AbstractSubActi
                                                 gameState.removeCardFromZone(cardFromPile);
                                                 gameState.addCardToZone(cardFromPile, Zone.HAND, _playerId);
                                                 _exchangeCompleted = true;
-                                                
+
                                                 if (_reshuffle) {
                                                     gameState.shufflePile(_playerId, _cardPile);
                                                     gameState.sendMessage(_playerId + " shuffles " + _cardPile.getHumanReadable());
