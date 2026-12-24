@@ -241,7 +241,7 @@ public class ForfeitCardsFromTableSimultaneouslyEffect extends AbstractSubAction
                     protected void doPlayEffect(SwccgGame game) {
                         List<PhysicalCard> cardsToCheck = new ArrayList<PhysicalCard>(_lostFromPlay);
                         _lostFromPlay.clear();
-                        _lostFromPlay.addAll(Filters.filter(cardsToCheck, game, Filters.not(Filters.in(_preventedCards))));
+                        _lostFromPlay.addAll(Filters.filter(cardsToCheck, game, Filters.and(Filters.or(Filters.onTable, Filters.stacked), Filters.not(Filters.in(_preventedCards)))));
                         _releasedCaptives.clear();
                         CardsLeavePlayUtils.cardsToLeavePlay(game, _forfeitedFromPlay, _releaseCaptives, new ArrayList<PhysicalCard>(), _releasedCaptives);
 
