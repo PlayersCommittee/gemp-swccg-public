@@ -1376,9 +1376,7 @@ public class GameState implements Snapshotable<GameState> {
                 List<PhysicalCard> convertedLocations = _locationsLayout.getConvertedLocationsOfTopLocation(card);
                 Integer locationZoneIndexToRemove = card.getLocationZoneIndex();
                 _locationsLayout.removeLocationFromLayout(_game, _game.getModifiersQuerying(), card, false);
-                // After removing the top location, promote the location that is now top of the stack
-                // (was previously converted underneath). Without this, the stack keeps a void top while
-                // the converted site remains in CONVERTED_LOCATIONS (illegal Objective undo path).
+                // The location that was converted by the removed location (if any) is the top location again
                 if (!convertedLocations.isEmpty()) {
                     PhysicalCard newTopLocation = convertedLocations.get(0);
                     if (!cardsToRemove.contains(newTopLocation)) {
