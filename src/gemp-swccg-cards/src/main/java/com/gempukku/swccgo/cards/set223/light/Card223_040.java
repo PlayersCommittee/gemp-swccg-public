@@ -34,7 +34,7 @@ import java.util.List;
  */
 public class Card223_040 extends AbstractUsedInterrupt {
     public Card223_040() {
-        super(Side.LIGHT, 4, Title.Life_Day, Uniqueness.UNIQUE, ExpansionSet.SET_23, Rarity.V);       
+        super(Side.LIGHT, 4, Title.Life_Day, Uniqueness.UNIQUE, ExpansionSet.SET_23, Rarity.V);
         setGameText("Destiny +2 if 3 Wookiees and/or Ewoks on table. Take a Ewok or Wookiee of power < 6 into hand from reserve deck; reshuffle. OR Deploy a Bowcaster or Ewok Weapon from your lost pile. OR Add one battle destiny at same site as Part of the Tribe.");
         addIcon(Icon.VIRTUAL_SET_23);
     }
@@ -80,11 +80,11 @@ public class Card223_040 extends AbstractUsedInterrupt {
                         protected void performActionResults(Action targetingAction) {
                             // Perform result(s)
                             action.appendEffect(
-                                    new DeployCardFromLostPileEffect(action, Filters.or(Filters.bowcaster, Filters.Ewok_weapon), true));                                    
+                                    new DeployCardFromLostPileEffect(action, Filters.or(Filters.bowcaster, Filters.Ewok_weapon), true));
                         }
-                }  
+                }
             );
-            actions.add(action);     
+            actions.add(action);
         }
 
         //Add one battle destiny with Part of the Tribe
@@ -108,7 +108,7 @@ public class Card223_040 extends AbstractUsedInterrupt {
                 actions.add(action);
             }
         }
- 
+
         return actions;
     }
 
@@ -116,7 +116,7 @@ public class Card223_040 extends AbstractUsedInterrupt {
     protected List<Modifier> getGameTextAlwaysOnModifiers(SwccgGame game, final PhysicalCard self) {
         List<Modifier> modifiers = new LinkedList<Modifier>();
 
-        modifiers.add(new DestinyWhenDrawnForDestinyModifier(self, self, new OnTableCondition(self, 3, Filters.or(Filters.Wookiee, Filters.Ewok)), 2));  
+        modifiers.add(new DestinyWhenDrawnForDestinyModifier(self, self, new OnTableCondition(self, 3, Filters.or(Filters.Wookiee, Filters.Ewok)), 2));
 
         return modifiers;
     }
