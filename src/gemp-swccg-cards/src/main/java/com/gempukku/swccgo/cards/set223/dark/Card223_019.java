@@ -61,9 +61,9 @@ public class Card223_019 extends AbstractNormalEffect {
                 && GameConditions.canActivateForce(game, playerId)) {
 
             final OptionalGameTextTriggerAction action = new OptionalGameTextTriggerAction(self, playerId, gameTextSourceCardId, gameTextActionId);
-            
+
             final int opponentsNonBattlegroundLocations = Filters.countTopLocationsOnTable(game, Filters.and(Filters.opponents(playerId), Filters.non_battleground_location));
-            
+
             action.setText("Activate Force");
             action.setActionMsg("Activate 1 Force for each opponent's non-battleground location on table");
             // Perform result(s)
@@ -71,7 +71,7 @@ public class Card223_019 extends AbstractNormalEffect {
                     new ActivateForceEffect(action, playerId, opponentsNonBattlegroundLocations));
             actions.add(action);
         }
-        
+
         // Intentionally keeping the same gameTextActionId for this action so that it is shared between both possible responses; player will only be able to use one of them
 
         // Check condition(s)
@@ -92,7 +92,7 @@ public class Card223_019 extends AbstractNormalEffect {
     protected List<Modifier> getGameTextWhileActiveInPlayModifiers(SwccgGame game, final PhysicalCard self) {
         List<Modifier> modifiers = new LinkedList<>();
         modifiers.add(new CancelsGameTextModifier(self, Filters.or(Filters.Fenson, Filters.Kensaric, Filters.Perimeter_Patrol)));
-        modifiers.add(new MayNotBeTargetedByModifier(self, Filters.Endor_site, Filters.Fallen_Portal));        
+        modifiers.add(new MayNotBeTargetedByModifier(self, Filters.Endor_site, Filters.Fallen_Portal));
         return modifiers;
     }
 }

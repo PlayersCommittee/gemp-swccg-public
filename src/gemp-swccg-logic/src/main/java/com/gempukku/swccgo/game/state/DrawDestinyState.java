@@ -9,7 +9,7 @@ import com.gempukku.swccgo.logic.effects.DrawDestinyEffect;
 public class DrawDestinyState {
     private int _id;
     private DrawDestinyEffect _drawDestinyEffect;
-    
+
     /**
      * Creates state information for a draw destiny action.
      * @param id the unique id
