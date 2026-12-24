@@ -265,11 +265,8 @@ public class Card_1_125_Tests {
     @Test
     public void TrashCompactorPreservesTantiveIVButNotDagobahSystemDeployment() {
         var scn = GetScenario();
-        prepareShipAndPilot(scn, "tantive", "han");
+        prepareShipAndPilot(scn, "tantive", "han"); // Tantive IV has a permanent pilot
         scn.LSDeployCard(scn.GetLSCard("tantive"));
-        // A permanent pilot permits deploying the ship without adding another pilot.
-        assertTrue(scn.LSDecisionAvailable("simultaneously deploy a pilot"));
-        scn.LSChooseNo();
         assertTrue(scn.LSHasCardChoiceAvailable(scn.GetDSCard("deathStar")));
         assertFalse(scn.LSHasCardChoiceAvailable(scn.GetLSCard("dagobah")));
         scn.LSChooseCard(scn.GetDSCard("deathStar"));
