@@ -45,7 +45,7 @@ public class DefaultDraft implements Draft {
         _draftPack = draftPack;
         _players = new ArrayList(players);
         Collections.shuffle(_players);
-        
+
         _playerCount = _players.size();
 
         CardCollection fixedCollection = _draftPack.getFixedCollection();
