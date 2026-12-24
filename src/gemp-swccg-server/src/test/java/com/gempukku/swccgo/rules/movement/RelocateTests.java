@@ -32,6 +32,8 @@ public class RelocateTests {
                     put("bast", "1_165"); // Chief Bast
                     put("tie", "1_304");
                     put("devastator", "1_301");
+                    put("executor", "4_167");
+                    put("tractorBeam", "@TB");
                 }},
                 20,
                 20,
@@ -92,6 +94,7 @@ public class RelocateTests {
         scn.SkipToDSTurn(Phase.BATTLE);
         scn.DSUseCardAction(tatooine, "Initiate battle");
         scn.PassForceUseResponses();
+        scn.LSPass();
 
         assertTrue(scn.DSCardActionAvailable(bast, "'Evacuate' to related site"));
         scn.DSUseCardAction(bast, "'Evacuate' to related site");
@@ -113,17 +116,14 @@ public class RelocateTests {
 
         scn.StartGame();
         scn.MoveLocationToTable(eisley);
-        scn.MoveCardsToLocation(tatooine, liberty, scn.GetDSCard("devastator"));
+        scn.MoveCardsToLocation(tatooine, liberty, scn.GetDSCard("devastator"), scn.GetDSCard("executor"));
         scn.BoardAsPilot(liberty, kilian, luke);
-        scn.BoardAsPilot(scn.GetDSCard("devastator"), scn.GetDSCard("vader"));
         scn.SkipToDSTurn(Phase.BATTLE);
         scn.DSInitiateBattle(tatooine);
-        scn.PrepareDSDestiny(7);
-        scn.SkipToDamageSegment(true);
+        scn.SkipToDamageSegment(false);
         scn.LSChooseCard(liberty);
-        while (!scn.LSAnyActionsAvailable()) {
-            scn.PlayerPass(scn.GetDecidingPlayer());
-        }
+        scn.LSChooseYes(); // forfeit Liberty before the cards aboard
+        scn.DSPass();
 
         assertTrue(scn.LSCardActionAvailable(kilian, "Relocate characters"));
         scn.LSUseCardAction(kilian, "Relocate characters");
@@ -148,6 +148,7 @@ public class RelocateTests {
         scn.MoveCardsToLSHand(alternatives);
         scn.MoveCardsToLocation(tatooine, falcon, scn.GetDSCard("devastator"));
         scn.BoardAsPilot(falcon, luke);
+        scn.AttachCardsTo(scn.GetDSCard("devastator"), scn.GetDSCard("tractorBeam"));
         scn.gameState().captureStarship(scn.game(), falcon, scn.GetDSCard("devastator"));
         scn.SkipToLSTurn(Phase.CONTROL);
 
