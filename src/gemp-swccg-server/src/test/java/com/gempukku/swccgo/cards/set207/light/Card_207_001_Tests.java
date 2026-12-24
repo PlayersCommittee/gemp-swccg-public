@@ -154,6 +154,7 @@ public class Card_207_001_Tests {
         scn.LSUseCardAction(baze, "Fire");
         scn.LSChooseCard(trooper);
         scn.PassWeaponFireWithDestinyDraw();
+        scn.PassAllResponses();
         assertTrue(trooper.isHit());
         assertAtLocation(site, trooper);
 
