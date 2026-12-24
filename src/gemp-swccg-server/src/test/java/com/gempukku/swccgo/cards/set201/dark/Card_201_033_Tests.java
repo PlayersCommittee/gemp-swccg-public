@@ -84,7 +84,7 @@ public class Card_201_033_Tests {
 
     @Test
     public void ADarkTimeForTheRebellionVLosesNoForceIfStartingLocationWasNotMassassiThroneRoom() {
-        var scn = GetScenario("1_128");
+        var scn = GetScenario("1_132");
         var adtftr = scn.GetDSCard("adtftr1");
 
         scn.StartGame();
