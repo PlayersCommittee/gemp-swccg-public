@@ -31,7 +31,7 @@ public class Card_223_006_Tests {
                 new HashMap<>() {{
                     put("devastator","1_302");
                     put("beam","2_115"); //Tractor Beam
-                    put("lenox","3_90"); //Captain Lennox
+                    put("lennox","3_84"); //Captain Lennox
                     put("in_range","7_254");
                 }},
                 10,
@@ -88,6 +88,11 @@ public class Card_223_006_Tests {
 
     @Test
     public void TransmissionTerminatedVUsedPreventsUsingTractorBeam() {
+        //test1: can target opponent starship
+        //test2: can target self starship
+        //test3: opponent targeted starship cannot use tractor beam this turn
+        //test4: opponent targeted starship can use tractor beam next turn
+
         var scn = GetScenario();
 
         var ttv = scn.GetLSCard("ttv");
@@ -108,24 +113,31 @@ public class Card_223_006_Tests {
         scn.DSPass();
 
         scn.LSPlayUsedInterrupt(ttv);
-        assertTrue(scn.LSHasCardChoicesAvailable(devastator, tantive));
+        assertTrue(scn.LSHasCardChoiceAvailable(devastator)); //test1
+        assertTrue(scn.LSHasCardChoiceAvailable(tantive)); //test2
         scn.LSChooseCard(devastator);
         scn.PassAllResponses();
 
         scn.DSInitiateBattle(system);
         scn.SkipToDamageSegment();
-        if (scn.LSAnyDecisionsAvailable()) {
-            scn.LSPayRemainingBattleDamageFromReserveDeck();
-        }
-        scn.PassAllResponses();
-        if (scn.DSAnyDecisionsAvailable()) {
-            assertFalse(scn.DSActionAvailable("Use tractor beam"));
-            assertFalse(scn.DSCardActionAvailable(beam, "Use tractor beam"));
-        }
+
+        assertTrue(scn.GetDSForcePileCount() >= 2); //enough to pay tractor beam cost
+        assertEquals(3, scn.GetUnpaidLSBattleDamage());
+        scn.LSPayRemainingBattleDamageFromReserveDeck();
+        assertFalse(scn.DSDecisionAvailable("about to end - Optional responses")); //test3
+
+        scn.SkipToDSTurn(Phase.BATTLE);
+        scn.DSInitiateBattle(system);
+        scn.SkipToDamageSegment();
+        scn.LSPayRemainingBattleDamageFromReserveDeck();
+        assertTrue(scn.DSCardActionAvailable(beam, "tractor beam")); //test4
     }
 
     @Test
     public void TransmissionTerminatedVUsedPreventsInRangeUsingTractorBeam() {
+        //test1: In Range cannot use tractor beam of targeted starship this turn
+        //test2: In Range can use tractor beam of targeted starship next turn
+
         var scn = GetScenario();
 
         var ttv = scn.GetLSCard("ttv");
@@ -148,18 +160,26 @@ public class Card_223_006_Tests {
         scn.DSPass();
 
         scn.LSPlayUsedInterrupt(ttv);
-        assertTrue(scn.LSHasCardChoicesAvailable(devastator, tantive));
         scn.LSChooseCard(devastator);
         scn.PassAllResponses();
 
         scn.DSInitiateBattle(system);
-        scn.PassBattleStartResponses();
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+        assertFalse(scn.DSCardPlayAvailable(inRange)); //test1
+        scn.SkipToDamageSegment();
+        scn.LSPayRemainingBattleDamageFromReserveDeck();
 
-        assertFalse(scn.DSPlayUsedInterruptAvailable(inRange));
+        scn.SkipToDSTurn(Phase.BATTLE);
+        scn.DSInitiateBattle(system);
+        assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+        assertTrue(scn.DSCardPlayAvailable(inRange)); //test2
     }
 
     @Test
     public void TransmissionTerminatedVUsedPreventsLennoxUsingTractorBeam() {
+        //test1: Lennox can use tractor beam before starship is targeted
+        //test2: Lennox cannot use tractor beam after starship is targeted
+
         var scn = GetScenario();
 
         var ttv = scn.GetLSCard("ttv");
@@ -167,7 +187,7 @@ public class Card_223_006_Tests {
 
         var devastator = scn.GetDSCard("devastator");
         var beam = scn.GetDSCard("beam");
-        var lennox = scn.GetDSCard("lenox");
+        var lennox = scn.GetDSCard("lennox");
 
         var system = scn.GetDSStartingLocation();
 
@@ -178,18 +198,16 @@ public class Card_223_006_Tests {
         scn.AttachCardsTo(devastator, beam);
         scn.BoardAsPilot(devastator, lennox);
 
-        scn.SkipToPhase(Phase.BATTLE);
+        scn.SkipToPhase(Phase.CONTROL);
+        assertTrue(scn.DSCardActionAvailable(lennox, "Use tractor beam")); //test1
         scn.DSPass();
 
         scn.LSPlayUsedInterrupt(ttv);
         scn.LSChooseCard(devastator);
         scn.PassAllResponses();
 
-        scn.SkipToDSTurn(Phase.CONTROL);
-        assertFalse(scn.DSCardActionAvailable(lennox, "Use tractor beam"));
-        assertFalse(scn.DSActionAvailable("Use tractor beam"));
+        assertTrue(scn.AwaitingDSControlPhaseActions());
+        assertFalse(scn.DSCardActionAvailable(lennox, "Use tractor beam")); //test2
     }
 
 }
-
-
