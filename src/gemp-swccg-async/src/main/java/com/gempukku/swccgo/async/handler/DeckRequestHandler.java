@@ -114,7 +114,7 @@ public class DeckRequestHandler extends SwccgoServerRequestHandler implements Ur
         try {
             String participantId = getFormParameterSafely(postDecoder, "participantId");
             String contents = getFormParameterSafely(postDecoder, "deckContents");
-            
+
             Player resourceOwner = getResourceOwnerSafely(request, participantId);
 
             SwccgDeck deck = _swccgoServer.createDeckWithValidate("tempDeck", contents);
