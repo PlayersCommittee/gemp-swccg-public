@@ -28,5 +28,5 @@ public class ExchangeCardInHandWithTopCardOfForcePileEffect extends ExchangeCard
     public ExchangeCardInHandWithTopCardOfForcePileEffect(Action action, String playerId, Filterable cardInHandFilter) {
         super(action, playerId, Zone.FORCE_PILE, 1, 1, cardInHandFilter);
     }
-    
+
 }

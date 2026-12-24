@@ -47,7 +47,7 @@ public class Card601_057 extends AbstractUsedOrLostInterrupt {
             final PhysicalCard battleLocation = game.getGameState().getBattleLocation();
             PlayInterruptAction action = new PlayInterruptAction(game, self, CardSubtype.LOST);
             //choose Obi-Wan to place out of play
-            
+
             //move other characters away for free [probably TargetCardsOnTableEffect and you choose the group to move away?]
 
         }
