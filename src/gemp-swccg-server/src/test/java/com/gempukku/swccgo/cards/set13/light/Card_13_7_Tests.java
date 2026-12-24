@@ -25,7 +25,8 @@ public class Card_13_7_Tests {
 					put("armament", "13_7");
 					put("obi", "1_21");
 					put("obiSaber", "1_157");
-					put("lsSite2", "1_129");
+					put("luke", "1_19");
+					put("farm", "1_132");
 				}},
 				new HashMap<>() {{
 					put("maul", "11_54");
@@ -92,33 +93,18 @@ public class Card_13_7_Tests {
 		var scn = GetScenario();
 		var armament = scn.GetLSCard("armament");
 		var obi = scn.GetLSCard("obi");
-		var obiSaber = scn.GetLSCard("obiSaber");
-		var maul = scn.GetDSCard("maul");
 		var site = scn.GetLSStartingLocation();
 
 		scn.StartGame();
-		scn.MoveCardsToLocation(site, obi, maul);
-		scn.AttachCardsTo(obi, obiSaber);
+		scn.MoveCardsToLocation(site, obi, scn.GetDSCard("maul"));
+		scn.AttachCardsTo(obi, scn.GetLSCard("obiSaber"));
 		scn.MoveCardsToLSHand(armament);
 
-		scn.SkipToLSTurn(Phase.DEPLOY);
-		while (scn.GetLSForcePileCount() > 0) {
-			scn.MoveCardsToTopOfLSUsedPile(scn.GetTopOfLSForcePile());
-		}
-		assertEquals(0, scn.GetLSForcePileCount());
-		assertEquals(Zone.HAND, armament.getZone());
-		// With 0 Force, playing must not succeed even if a frozen decision still lists the action
-		boolean listed = scn.LSCardPlayAvailable(armament);
-		if (listed) {
-			try {
-				scn.LSPlayCard(armament);
-				scn.PassAllResponses();
-			} catch (AssertionError ignored) {
-				// expected if payment/play asserts
-			}
-		}
-		assertEquals(Zone.HAND, armament.getZone());
-		assertTrue(scn.GetLSForcePileCount() == 0 || !listed);
+		scn.SkipToLSTurn(Phase.CONTROL);
+		scn.LSUseForceCheat(scn.GetLSForcePileCount());
+		scn.SkipToPhase(Phase.DEPLOY);
+		assertTrue(scn.AwaitingLSDeployPhaseActions());
+		assertFalse(scn.LSCardPlayAvailable(armament));
 	}
 
 	@Test
@@ -185,24 +171,27 @@ public class Card_13_7_Tests {
 	}
 
 	@Test
-	public void ArmamentDismantledObiMayNotMoveThatTurn() {
+	public void ArmamentDismantledObiMayNotMoveThatTurnButMayMoveNextTurn() {
 		var scn = GetScenario();
 		var armament = scn.GetLSCard("armament");
 		var obi = scn.GetLSCard("obi");
-		var maul = scn.GetDSCard("maul");
-		var site = scn.GetLSStartingLocation();
+		var luke = scn.GetLSCard("luke");
+		var marketplace = scn.GetDSStartingLocation();
 
 		scn.StartGame();
-		scn.MoveCardsToLocation(site, obi, maul);
+		scn.MoveLocationToTable(scn.GetLSCard("farm"));
+		scn.MoveCardsToLocation(marketplace, obi, luke, scn.GetDSCard("maul"));
 		scn.MoveCardsToLSHand(armament);
 
-		skipToLSDeployWithForce(scn, 5);
-		assertTrue(scn.LSCardPlayAvailable(armament));
+		skipToLSDeployWithForce(scn, 6);
 		scn.LSPlayCard(armament);
 		scn.PassAllResponses();
-
 		scn.SkipToPhase(Phase.MOVE);
+		assertTrue(scn.LSMoveAvailable(luke));
 		assertFalse(scn.LSMoveAvailable(obi));
+
+		scn.SkipToLSTurn(Phase.MOVE);
+		assertTrue(scn.LSMoveAvailable(obi));
 	}
 
 	@Test
@@ -235,6 +224,14 @@ public class Card_13_7_Tests {
 
 		assertTrue(scn.DSCardActionAvailable(maulSaber, "Add 1 to Force drain"));
 		assertFalse(scn.DSCardActionAvailable(maulSaber, "Add 2 to Force drain"));
+		float drain = scn.game().getModifiersQuerying().getForceDrainAmount(scn.gameState(), dsSite, scn.DS);
+		scn.DSUseCardAction(maulSaber, "Add 1 to Force drain");
+		scn.PassAllResponses();
+		// the lightsaber's own cost
+		scn.DSPayForceLossFromReserveDeck();
+		scn.PassAllResponses();
+		assertTrue(scn.AwaitingLSForceLossPayment());
+		assertEquals(drain + 1, scn.GetForceDrainTotal(), scn.epsilon);
 	}
 
 	@Test
@@ -262,34 +259,53 @@ public class Card_13_7_Tests {
 		var armament = scn.GetLSCard("armament");
 		var obi = scn.GetLSCard("obi");
 		var maul = scn.GetDSCard("maul");
-		var maulSaber = scn.GetDSCard("maulSaber");
+		var saber = scn.GetDSCard("maulSaber");
 		var site = scn.GetLSStartingLocation();
 
 		scn.StartGame();
-		scn.MoveCardsToLocation(site, obi, maul);
-		scn.AttachCardsTo(maul, maulSaber);
+		scn.MoveCardsToLocation(site, obi, scn.GetLSCard("luke"), maul);
+		scn.AttachCardsTo(maul, saber);
 		scn.MoveCardsToLSHand(armament);
-
 		skipToLSDeployWithForce(scn, 5);
 		scn.LSPlayCard(armament);
 		scn.PassAllResponses();
 
 		scn.SkipToDSTurn(Phase.BATTLE);
-		assertTrue(scn.DSCanInitiateBattle(site));
 		scn.DSInitiateBattle(site);
-		scn.PassAllResponses();
-
-		assertTrue(scn.AwaitingDSWeaponsSegmentActions());
-		assertTrue(scn.DSCardActionAvailable(maulSaber, "Fire"));
-		scn.DSUseCardAction(maulSaber);
+		scn.PrepareDSDestiny(0);
+		scn.PrepareDSDestiny(0);
+		scn.DSUseCardAction(saber, "Fire");
 		scn.DSChooseCard(obi);
-		scn.PassWeaponFireWithDestinyDraw(2);
 		scn.PassAllResponses();
+		assertFalse(obi.isHit());
+		scn.LSPass();
+		assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+		assertFalse(scn.DSCardActionAvailable(saber, "Fire"));
+	}
 
-		// Once-per-battle: either still in weapons with Fire gone, or weapons segment already closed
-		if (scn.AwaitingDSWeaponsSegmentActions()) {
-			assertFalse(scn.DSCardActionAvailable(maulSaber, "Fire"));
-		}
+	@Test
+	public void ArmamentDismantledMaulSaberSwungTwicePerBattleWithoutEffect() {
+		var scn = GetScenario();
+		var obi = scn.GetLSCard("obi");
+		var maul = scn.GetDSCard("maul");
+		var saber = scn.GetDSCard("maulSaber");
+		var site = scn.GetLSStartingLocation();
+
+		scn.StartGame();
+		scn.MoveCardsToLocation(site, obi, scn.GetLSCard("luke"), maul);
+		scn.AttachCardsTo(maul, saber);
+
+		scn.SkipToDSTurn(Phase.BATTLE);
+		scn.DSInitiateBattle(site);
+		scn.PrepareDSDestiny(0);
+		scn.PrepareDSDestiny(0);
+		scn.DSUseCardAction(saber, "Fire");
+		scn.DSChooseCard(obi);
+		scn.PassAllResponses();
+		assertFalse(obi.isHit());
+		scn.LSPass();
+		assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+		assertTrue(scn.DSCardActionAvailable(saber, "Fire"));
 	}
 
 	@Test
@@ -297,33 +313,52 @@ public class Card_13_7_Tests {
 		var scn = GetScenario();
 		var armament = scn.GetLSCard("armament");
 		var obi = scn.GetLSCard("obi");
-		var eppMaul = scn.GetDSCard("eppMaul");
+		var maul = scn.GetDSCard("eppMaul");
+		var saber = maul;
 		var site = scn.GetLSStartingLocation();
 
 		scn.StartGame();
-		scn.MoveCardsToLocation(site, obi, eppMaul);
+		scn.MoveCardsToLocation(site, obi, scn.GetLSCard("luke"), maul);
 		scn.MoveCardsToLSHand(armament);
-
 		skipToLSDeployWithForce(scn, 5);
 		scn.LSPlayCard(armament);
 		scn.PassAllResponses();
 
 		scn.SkipToDSTurn(Phase.BATTLE);
-		assertTrue(scn.DSCanInitiateBattle(site));
 		scn.DSInitiateBattle(site);
-		scn.PassAllResponses();
-
-		assertTrue(scn.AwaitingDSWeaponsSegmentActions());
-		assertTrue(scn.DSCardActionAvailable(eppMaul, "Fire"));
-		scn.DSUseCardAction(eppMaul);
+		scn.PrepareDSDestiny(0);
+		scn.PrepareDSDestiny(0);
+		scn.DSUseCardAction(saber, "Fire");
 		scn.DSChooseCard(obi);
-		scn.PassWeaponFireWithDestinyDraw(2);
 		scn.PassAllResponses();
+		assertFalse(obi.isHit());
+		scn.LSPass();
+		assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+		assertFalse(scn.DSCardActionAvailable(saber, "Fire"));
+	}
 
-		// Once-per-battle: either still in weapons with Fire gone, or weapons segment already closed
-		if (scn.AwaitingDSWeaponsSegmentActions()) {
-			assertFalse(scn.DSCardActionAvailable(eppMaul, "Fire"));
-		}
+	@Test
+	public void ArmamentDismantledEppMaulSwungTwicePerBattleWithoutEffect() {
+		var scn = GetScenario();
+		var obi = scn.GetLSCard("obi");
+		var maul = scn.GetDSCard("eppMaul");
+		var saber = maul;
+		var site = scn.GetLSStartingLocation();
+
+		scn.StartGame();
+		scn.MoveCardsToLocation(site, obi, scn.GetLSCard("luke"), maul);
+
+		scn.SkipToDSTurn(Phase.BATTLE);
+		scn.DSInitiateBattle(site);
+		scn.PrepareDSDestiny(0);
+		scn.PrepareDSDestiny(0);
+		scn.DSUseCardAction(saber, "Fire");
+		scn.DSChooseCard(obi);
+		scn.PassAllResponses();
+		assertFalse(obi.isHit());
+		scn.LSPass();
+		assertTrue(scn.AwaitingDSWeaponsSegmentActions());
+		assertTrue(scn.DSCardActionAvailable(saber, "Fire"));
 	}
 
 	@Test
