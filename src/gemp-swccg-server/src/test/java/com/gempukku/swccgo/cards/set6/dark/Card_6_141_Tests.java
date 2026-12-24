@@ -8,6 +8,7 @@ import com.gempukku.swccgo.common.Phase;
 import com.gempukku.swccgo.common.Rarity;
 import com.gempukku.swccgo.common.Side;
 import com.gempukku.swccgo.common.Uniqueness;
+import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
 import org.junit.Test;
@@ -15,6 +16,7 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -24,7 +26,8 @@ public class Card_6_141_Tests {
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(
                 new HashMap<>() {{
-                    put("chewie", "200_5");
+                    put("chewie", "2_003");
+                    put("luke", "1_019");
                 }},
                 new HashMap<>() {{
                     put("wrapped", "6_141");
@@ -81,11 +84,37 @@ public class Card_6_141_Tests {
     }
 
     @Test
-    public void AllWrappedUpDoesNotCaptureCaptiveForfeitedByHumanShield() {
+    public void AllWrappedUpMayCaptureCharacterForfeitedByOpponent() {
+        var scn = GetScenario();
+
+        var trooper = scn.GetLSFiller(1);
+        var wrapped = scn.GetDSCard("wrapped");
+        var boba = scn.GetDSCard("boba");
+        var site = scn.GetLSStartingLocation();
+
+        scn.StartGame();
+
+        scn.MoveCardsToDSSideOfTable(wrapped);
+        scn.MoveCardsToLocation(site, boba, trooper);
+
+        scn.SkipToPhase(Phase.BATTLE);
+        scn.DSInitiateBattle(site);
+        scn.SkipToDamageSegment();
+        scn.LSChooseCard(trooper);
+
+        assertTrue(scn.DSCardActionAvailable(wrapped, "Capture"));
+        scn.DSUseCardAction(wrapped, "Capture");
+        scn.DSChooseCard(trooper);
+        scn.PassAllResponses();
+        assertTrue(scn.DSCaptureDecisionAvailable());
+    }
+
+    @Test
+    public void AllWrappedUpMayNotCaptureCaptiveForfeitedWithHumanShield() {
         var scn = GetScenario();
 
         var chewie = scn.GetLSCard("chewie");
-        var trooper = scn.GetLSFiller(1);
+        var luke = scn.GetLSCard("luke");
         var wrapped = scn.GetDSCard("wrapped");
         var boba = scn.GetDSCard("boba");
         var shield = scn.GetDSCard("shield");
@@ -95,24 +124,16 @@ public class Card_6_141_Tests {
 
         scn.MoveCardsToDSSideOfTable(wrapped);
         scn.MoveCardsToDSHand(shield);
-        scn.MoveCardsToLocation(site, boba, chewie, trooper);
+        scn.MoveCardsToLocation(site, boba, chewie, luke, scn.GetLSFiller(1), scn.GetLSFiller(2), scn.GetLSFiller(3));
         scn.CaptureCardWith(boba, chewie);
 
         scn.SkipToPhase(Phase.BATTLE);
-        assertTrue(scn.DSCanInitiateBattle());
         scn.DSInitiateBattle(site);
-        scn.PassAllResponses();
+        scn.SkipToDamageSegment();
 
-        assertFalse(scn.DSCardActionAvailable(wrapped, "Capture"));
-
-        if (scn.DSPlayLostInterruptAvailable(shield)) {
-            scn.DSPlayLostInterrupt(shield);
-            if (scn.DSHasCardChoiceAvailable(chewie)) {
-                scn.DSChooseCard(chewie);
-            }
-            scn.PassAllResponses();
-            assertFalse(scn.DSCardActionAvailable(wrapped, "Capture"));
-            assertFalse(scn.DSDecisionAvailable("Capture"));
-        }
+        scn.DSPlayLostInterrupt(shield);
+        scn.DSChooseCard(chewie);
+        scn.PassCardPlayResponses();
+        assertInZone(Zone.LOST_PILE, chewie); //capture is not offered first
     }
 }

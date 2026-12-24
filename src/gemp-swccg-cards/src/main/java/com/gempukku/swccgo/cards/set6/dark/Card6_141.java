@@ -62,7 +62,7 @@ public class Card6_141 extends AbstractNormalEffect {
                 Filters.canBeTargetedBy(self, targetingReason),
                 Filters.at(Filters.wherePresent(self, Filters.and(Filters.your(self), Filters.bounty_hunter))));
 
-        // Printed: whenever opponent forfeits a character. Human Shield is you forfeiting a captive.
+        // Check condition(s)
         String opponent = game.getOpponent(playerId);
         if (TriggerConditions.isAboutToBeForfeited(game, effectResult, opponentsCharacterFilter)
                 && opponent.equals(effectResult.getPerformingPlayerId())) {
