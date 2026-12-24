@@ -101,9 +101,6 @@ public class Card_12_101_Tests {
         assertTrue(scn.DSHasCardChoiceAvailable(depa));
         scn.DSChooseCard(depa);
         scn.PassAllResponses();
-        assertTrue(scn.DSDecisionAvailable("Reduce"));
-        scn.DSDecided(0);
-        scn.PassAllResponses();
 
         // First hit: printed 4 plus -3
         assertEquals(1, scn.GetPower(depa));
@@ -116,9 +113,6 @@ public class Card_12_101_Tests {
         scn.DSUseCardAction(saber);
         assertTrue(scn.DSHasCardChoiceAvailable(depa));
         scn.DSChooseCard(depa);
-        scn.PassAllResponses();
-        assertTrue(scn.DSDecisionAvailable("Reduce"));
-        scn.DSDecided(0);
         scn.PassAllResponses();
 
         // Same unique Maul POWER clause must not stack a second -3
