@@ -3,18 +3,12 @@ package com.gempukku.swccgo.cards.set8.light;
 import com.gempukku.swccgo.common.Phase;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
-
-
 import org.junit.Test;
-
 
 import java.util.HashMap;
 
 import static org.junit.Assert.assertTrue;
 
-/**
- * Tests for Endor 8_090 Explosive Charge.
- */
 public class Card_8_090_Tests {
     protected VirtualTableScenario GetScenario() {
         return new VirtualTableScenario(
@@ -39,7 +33,7 @@ public class Card_8_090_Tests {
     }
 
     @Test
-    public void ExplosiveChargeLostOrderChosenByPlayerWhoseTurnItIs() {
+    public void ExplosiveChargeOrderOfLostCardsIsChosenByPlayerWhoseTurnItIs() {
         var scn = GetScenario();
 
         var charge = scn.GetLSCard("charge");
@@ -52,22 +46,17 @@ public class Card_8_090_Tests {
         scn.MoveCardsToLocation(site, luke, vader, trooper);
         scn.AttachCardsTo(site, charge);
 
-        scn.SkipToDSTurn(Phase.BATTLE);
-        scn.PrepareLSDestiny(0);
-        scn.PrepareDSDestiny(0);
-        assertTrue(scn.DSCanInitiateBattle(site));
+        scn.SkipToPhase(Phase.BATTLE);
         scn.DSInitiateBattle(site);
-        scn.SkipToEndOfPowerSegment(false);
+        scn.SkipToDamageSegment();
+
         scn.PrepareLSDestiny(5);
-        for (int i = 0; i < 20 && !(scn.LSGetDecision() != null && scn.LSCardActionAvailable(charge, "Draw destiny")); i++) {
-            if (scn.AwaitingLSBattleDamagePayment()) scn.LSPayRemainingBattleDamageFromReserveDeck();
-            else scn.PlayerPass(scn.GetDecidingPlayer());
-        }
         assertTrue(scn.LSCardActionAvailable(charge, "Draw destiny"));
         scn.LSUseCardAction(charge, "Draw destiny");
         scn.PassAllResponses();
+
+        //Dark Side player's turn, although Explosive Charge is Light Side's card
         assertTrue(scn.DSDecisionAvailable("Choose card to be lost"));
-        assertTrue(scn.DSHasCardChoiceAvailable(vader));
-        assertTrue(scn.DSHasCardChoiceAvailable(trooper));
+        assertTrue(scn.DSHasCardChoicesAvailable(luke, vader, trooper));
     }
 }
