@@ -20,7 +20,6 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 public class Card_2_029_Tests {
     protected VirtualTableScenario GetScenario() {
@@ -112,14 +111,10 @@ public class Card_2_029_Tests {
 
     private void playRadarScannerAndPeek(VirtualTableScenario scn, PhysicalCardImpl radarScanner) {
         var landspeeder = scn.GetLSCard("landspeeder");
-        assertTrue("Radar Scanner should be playable", scn.LSCardPlayAvailable(radarScanner));
+        assertTrue(scn.LSCardPlayAvailable(radarScanner));
         scn.LSPlayCard(radarScanner);
-        if (scn.LSAnyDecisionsAvailable() && scn.LSDecisionAvailable("Choose vehicle or starship")) {
-            scn.LSChooseCard(landspeeder);
-        }
         scn.PassAllResponses();
-        assertTrue("Radar Scanner should show opponent's hand once. Decision: " + currentDecisionText(scn),
-                scn.LSAnyDecisionsAvailable() && scn.LSDecisionAvailable("Opponent's hand"));
+        assertTrue(scn.LSAnyDecisionsAvailable() && scn.LSDecisionAvailable("Opponent's hand"));
         scn.LSDecided("");
         settleAfterRadarScannerPeek(scn);
     }
@@ -133,9 +128,7 @@ public class Card_2_029_Tests {
             if (sensorPanelOptionalAvailable(scn)) {
                 return;
             }
-            if (scn.LSAnyDecisionsAvailable() && scn.LSDecisionAvailable("Opponent's hand")) {
-                fail("Radar Scanner showed opponent's hand a second time");
-            }
+            assertFalse(scn.LSAnyDecisionsAvailable() && scn.LSDecisionAvailable("Opponent's hand"));
             if ((scn.LSAnyDecisionsAvailable() && scn.LSDecisionAvailable("Do you want to place Jawas"))
                     || scn.AwaitingLSControlPhaseActions()) {
                 return;
@@ -162,10 +155,6 @@ public class Card_2_029_Tests {
         for (int i = 0; i < 20; i++) {
             if (scn.AwaitingLSControlPhaseActions()) {
                 return;
-            }
-            if (scn.LSDecisionAvailable("Do you want to place Jawas")) {
-                scn.LSChooseNo();
-                continue;
             }
             String text = currentDecisionText(scn).toLowerCase();
             if (text.contains("optional response")) {
@@ -231,11 +220,9 @@ public class Card_2_029_Tests {
         scn.MoveCardsToHand(sensorPanel);
 
         scn.SkipToLSTurn(Phase.DEPLOY);
-        assertTrue("Sensor Panel should deploy on owner's non-creature vehicle", scn.LSDeployAvailable(sensorPanel));
+        assertTrue(scn.LSDeployAvailable(sensorPanel));
         scn.LSDeployCard(sensorPanel);
-        if (scn.LSHasCardChoiceAvailable(landspeeder)) {
-            scn.LSChooseCard(landspeeder);
-        }
+        scn.LSChooseCard(landspeeder);
         scn.PassAllResponses();
         assertTrue(scn.IsAttachedTo(landspeeder, sensorPanel));
     }
@@ -254,8 +241,8 @@ public class Card_2_029_Tests {
 
         scn.SkipToLSTurn(Phase.DEPLOY);
         scn.LSDeployCard(sensorPanel);
-        assertTrue("Luke's X-34 Landspeeder is a legal non-creature vehicle", scn.LSHasCardChoiceAvailable(landspeeder));
-        assertFalse("Rogue Bantha is a creature vehicle and is not a legal target", scn.LSHasCardChoiceAvailable(bantha));
+        assertTrue(scn.LSHasCardChoiceAvailable(landspeeder));
+        assertFalse(scn.LSHasCardChoiceAvailable(bantha));
     }
 
     @Test
@@ -274,7 +261,7 @@ public class Card_2_029_Tests {
         emptyLSForcePile(scn);
         scn.SkipToPhase(Phase.DEPLOY);
         assertEquals(0, scn.GetLSForcePileCount());
-        assertFalse("Sensor Panel costs 1 Force to deploy", scn.LSDeployAvailable(sensorPanel));
+        assertFalse(scn.LSDeployAvailable(sensorPanel));
     }
 
     @Test
@@ -289,13 +276,13 @@ public class Card_2_029_Tests {
         scn.MoveCardsToLocation(site, landspeeder);
         scn.BoardAsPilot(landspeeder, driver);
 
-        assertEquals("Luke's X-34 Landspeeder printed power", 1, scn.GetPower(landspeeder));
-        assertEquals("Luke's X-34 Landspeeder printed landspeed", 4, scn.GetLandspeed(landspeeder));
+        assertEquals(1, scn.GetPower(landspeeder));
+        assertEquals(4, scn.GetLandspeed(landspeeder));
 
         scn.AttachCardsTo(landspeeder, sensorPanel);
 
-        assertEquals("Sensor Panel adds 1 to power", 2, scn.GetPower(landspeeder));
-        assertEquals("Sensor Panel adds 1 to landspeed", 5, scn.GetLandspeed(landspeeder));
+        assertEquals(2, scn.GetPower(landspeeder));
+        assertEquals(5, scn.GetLandspeed(landspeeder));
     }
 
     @Test
@@ -315,7 +302,7 @@ public class Card_2_029_Tests {
 
         playRadarScannerAndPeek(scn);
         assertEquals(0, scn.GetLSForcePileCount());
-        assertFalse("Sensor Panel optional action costs 1 Force", sensorPanelOptionalAvailable(scn));
+        assertFalse(sensorPanelOptionalAvailable(scn));
     }
 
     @Test
@@ -330,7 +317,7 @@ public class Card_2_029_Tests {
 
         scn.SkipToLSTurn(Phase.CONTROL);
         playRadarScannerAndPeek(scn);
-        assertFalse("Stormtrooper is not an Effect or Interrupt", sensorPanelOptionalAvailable(scn));
+        assertFalse(sensorPanelOptionalAvailable(scn));
     }
 
     @Test
@@ -345,8 +332,7 @@ public class Card_2_029_Tests {
 
         scn.SkipToLSTurn(Phase.CONTROL);
         playRadarScannerAndPeek(scn);
-        assertTrue("Sensor Panel may be used even if Radar Scanner found no Jawa or Tusken Raider",
-                sensorPanelOptionalAvailable(scn));
+        assertTrue(sensorPanelOptionalAvailable(scn));
     }
 
     @Test
@@ -367,17 +353,15 @@ public class Card_2_029_Tests {
         assertTrue(sensorPanelOptionalAvailable(scn));
         scn.LSUseCardAction(sensorPanel, "Place Effect or Interrupt in Used Pile");
         scn.PassAllResponses();
-        assertTrue("Imperial Barrier should be a legal Sensor Panel target. Decision: " + currentDecisionText(scn),
-                scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(barrier));
-        assertTrue("Elis Helrot should be a legal Sensor Panel target", scn.LSHasCardChoiceAvailable(elis));
+        assertTrue(scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(barrier));
+        assertTrue(scn.LSHasCardChoiceAvailable(elis));
         scn.LSChooseCard(barrier);
         scn.PassAllResponses();
 
-        assertTrue("Imperial Barrier should be in Used Pile, not " + barrier.getZone(),
-                barrier.getZone() == Zone.USED_PILE || barrier.getZone() == Zone.TOP_OF_USED_PILE);
+        assertTrue(barrier.getZone() == Zone.USED_PILE || barrier.getZone() == Zone.TOP_OF_USED_PILE);
         assertTrue(scn.GetDSUsedPile().contains(barrier));
         assertEquals(Zone.HAND, elis.getZone());
-        assertEquals("Sensor Panel uses 1 Force after Radar Scanner's 1 Force", forceBefore - 2, scn.GetLSForcePileCount());
+        assertEquals(forceBefore - 2, scn.GetLSForcePileCount());
     }
 
     @Test
@@ -398,13 +382,12 @@ public class Card_2_029_Tests {
         assertTrue(sensorPanelOptionalAvailable(scn));
         scn.LSUseCardAction(sensorPanel, "Place Effect or Interrupt in Used Pile");
         scn.PassAllResponses();
-        assertTrue("Imperial Barrier should be a legal Sensor Panel target. Decision: " + currentDecisionText(scn),
-                scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(barrier));
+        assertTrue(scn.LSAnyDecisionsAvailable() && scn.LSHasCardChoiceAvailable(barrier));
         scn.LSChooseCard(barrier);
         scn.PassAllResponses();
         finishRadarScannerToControl(scn);
 
         playRadarScannerAndPeek(scn, radarScanner2);
-        assertFalse("Sensor Panel is once per turn", sensorPanelOptionalAvailable(scn));
+        assertFalse(sensorPanelOptionalAvailable(scn));
     }
 }
