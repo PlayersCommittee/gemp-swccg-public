@@ -698,6 +698,7 @@ public enum GameTextActionId {
     A_GOOD_FRIEND__EXCHANGE_CARD(true, true),
     A_JEDI__TAKE_INTO_HAND(false, true),
     A_JEDIS_FOCUS__EXCLUDE_CHARACTERS(false, true),
+    A_JEDIS_FOCUS__TAKE_CARD_INTO_HAND(false, true),
     A_MILLION_VOICES_CRYING_OUT__UPLOAD_CPI(true, true),
     A_SITH_LEGEND__CANCEL_GAME_TEXT(false, true),
     A_POWER_LOSS__STACK_CARDS(false, true),
