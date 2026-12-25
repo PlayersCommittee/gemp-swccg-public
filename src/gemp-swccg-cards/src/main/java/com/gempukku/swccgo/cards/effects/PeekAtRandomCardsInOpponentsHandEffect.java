@@ -64,17 +64,25 @@ public class PeekAtRandomCardsInOpponentsHandEffect extends AbstractStandardEffe
     protected FullEffectResult playEffectReturningResult(SwccgGame game) {
         String opponent = game.getOpponent(_playerId);
 
-        List<PhysicalCard> randomCards = GameUtils.getRandomCards(game.getGameState().getHand(opponent), _count);
+        final List<PhysicalCard> randomCards = GameUtils.getRandomCards(game.getGameState().getHand(opponent), _count);
         String text = "Random card" + GameUtils.s(randomCards.size()) + " from opponent's hand";
 
         game.getUserFeedback().sendAwaitingDecision(_playerId,
                 new ArbitraryCardsSelectionDecision(text, randomCards, Collections.<PhysicalCard>emptyList(), 0, 0) {
                     @Override
                     public void decisionMade(String result) throws DecisionResultInvalidException {
+                        cardsPeekedAt(randomCards);
                     }
                 });
-        game.getGameState().sendMessage(_playerId + " peeks at random card" + GameUtils.s(randomCards.size()) + ", " + GameUtils.getAppendedNames(randomCards) + ", from opponent's hand");
+        game.getGameState().sendMessage(_playerId + " peeks at " + randomCards.size() + " random card" + GameUtils.s(randomCards.size()) + " from opponent's hand");
 
         return new FullEffectResult(true);
+    }
+
+    /**
+     * A callback method for the cards peeked at.
+     * @param peekedAtCards the cards peeked at
+     */
+    protected void cardsPeekedAt(List<PhysicalCard> peekedAtCards) {
     }
 }
