@@ -101,7 +101,7 @@ public class Card_7_181_Tests {
         assertTrue(scn.LSForceDrainAvailable(site));
         scn.LSForceDrainAt(site);
 
-        scn.DSUseCardAction(im4, "Deploy up to four troopers");
+        scn.DSUseCardAction(im4, "Deploy a trooper");
         scn.PassAllResponses();
 
         assertTrue(scn.CardsAtLocation(site, wolfman, im4, t1));
@@ -122,7 +122,7 @@ public class Card_7_181_Tests {
 
         // Deploy phase is not a Force drain — react deploy must be unavailable.
         scn.SkipToDSTurn(Phase.DEPLOY);
-        assertFalse(scn.DSCardActionAvailable(im4, "Deploy up to four"));
+        assertFalse(scn.DSCardActionAvailable(im4, "Deploy a trooper"));
     }
 
 
@@ -143,89 +143,28 @@ public class Card_7_181_Tests {
     }
 
     @Test
-    public void EyeemmfourMayDeployFourTroopersInOneReactAndNoFifth() {
+    public void EyeemmfourMayNotReactAgainOnceTheForceDrainIsCanceled() {
         var scn = GetScenario();
         var im4 = scn.GetDSCard("im4");
         var t1 = scn.GetDSCard("t1");
         var t2 = scn.GetDSCard("t2");
-        var t3 = scn.GetDSCard("t3");
-        var t4 = scn.GetDSCard("t4");
-        var t5 = scn.GetDSCard("t5");
         var vader = scn.GetDSCard("vader");
         var farm = scn.GetLSCard("farm");
 
-        DrainAdjacentToIm4(scn, 6, t1, t2, t3, t4, t5, vader);
+        DrainAdjacentToIm4(scn, 6, t1, t2, vader);
         int lostPile = scn.GetDSLostPileCount();
-
-        scn.DSUseCardAction(im4, "Deploy up to four troopers");
-        assertTrue(scn.DSHasCardChoicesAvailable(t1, t2, t3, t4, t5));
+        scn.DSUseCardAction(im4, "Deploy a trooper");
+        assertTrue(scn.DSHasCardChoicesAvailable(t1, t2));
         assertTrue(scn.DSHasCardChoiceNotAvailable(vader));
         scn.DSChooseCard(t1);
         scn.PassAllResponses();
+
         assertAtLocation(farm, t1);
-
-        assertTrue(scn.DSHasCardChoicesAvailable(t2, t3, t4, t5));
-        assertTrue(scn.DSHasCardChoiceNotAvailable(vader));
-        scn.DSChooseCard(t2);
-        scn.PassAllResponses();
-        scn.DSChooseCard(t3);
-        scn.PassAllResponses();
-        scn.DSChooseCard(t4);
-        scn.PassAllResponses();
-
-        assertAtLocation(farm, t1, t2, t3, t4);
-        assertInHand(t5, vader);
-        assertEquals(2, scn.GetDSForcePileCount());
+        assertInHand(t2, vader);
+        assertEquals(5, scn.GetDSForcePileCount());
         assertFalse(scn.IsActiveForceDrain());
         assertEquals(lostPile, scn.GetDSLostPileCount());
-        assertTrue(scn.AwaitingDSControlPhaseActions());
-    }
-
-    @Test
-    public void EyeemmfourMayStopAfterFewerThanFourTroopers() {
-        var scn = GetScenario();
-        var im4 = scn.GetDSCard("im4");
-        var t1 = scn.GetDSCard("t1");
-        var t2 = scn.GetDSCard("t2");
-        var t3 = scn.GetDSCard("t3");
-        var farm = scn.GetLSCard("farm");
-
-        DrainAdjacentToIm4(scn, 6, t1, t2, t3);
-        scn.DSUseCardAction(im4, "Deploy up to four troopers");
-        scn.DSChooseCard(t1);
-        scn.PassAllResponses();
-        scn.DSChooseCard(t2);
-        scn.PassAllResponses();
-        assertTrue(scn.DSHasCardChoiceAvailable(t3));
-        scn.DSPass();
-        scn.PassAllResponses();
-
-        assertAtLocation(farm, t1, t2);
-        assertInHand(t3);
-        assertEquals(4, scn.GetDSForcePileCount());
-        assertFalse(scn.IsActiveForceDrain());
-    }
-
-    @Test
-    public void EyeemmfourOffersOnlyTroopersThatCanBePaidFor() {
-        var scn = GetScenario();
-        var im4 = scn.GetDSCard("im4");
-        var t1 = scn.GetDSCard("t1");
-        var t2 = scn.GetDSCard("t2");
-        var t3 = scn.GetDSCard("t3");
-        var farm = scn.GetLSCard("farm");
-
-        DrainAdjacentToIm4(scn, 2, t1, t2, t3);
-        scn.DSUseCardAction(im4, "Deploy up to four troopers");
-        scn.DSChooseCard(t1);
-        scn.PassAllResponses();
-        scn.DSChooseCard(t2);
-        scn.PassAllResponses();
-
-        assertAtLocation(farm, t1, t2);
-        assertInHand(t3);
-        assertEquals(0, scn.GetDSForcePileCount());
-        assertTrue(scn.AwaitingDSControlPhaseActions());
+        assertFalse(scn.DSActionAvailable("Deploy a trooper"));
     }
 
     @Test
@@ -235,7 +174,7 @@ public class Card_7_181_Tests {
         var t1 = scn.GetDSCard("t1");
 
         DrainAdjacentToIm4(scn, 6, t1);
-        assertTrue(scn.DSCardActionAvailable(im4, "Deploy up to four troopers"));
+        assertTrue(scn.DSCardActionAvailable(im4, "Deploy a trooper"));
         scn.PassAllResponses();
         assertTrue(scn.AwaitingDSForceLossPayment());
         assertInHand(t1);
@@ -253,7 +192,7 @@ public class Card_7_181_Tests {
         scn.MoveCardsToDSHand(scn.GetDSCard("t1"));
         scn.SkipToLSTurn(Phase.CONTROL);
         scn.LSForceDrainAt(walkway);
-        assertFalse(scn.DSCardActionAvailable(im4, "Deploy up to four troopers"));
+        assertFalse(scn.DSCardActionAvailable(im4, "Deploy a trooper"));
     }
 
     @Test
@@ -270,7 +209,7 @@ public class Card_7_181_Tests {
         scn.LSUseCardAction(site, "Initiate battle");
         scn.PassForceUseResponses();
         assertTrue(scn.IsActiveBattle());
-        assertFalse(scn.DSActionAvailable("Deploy up to four troopers"));
+        assertFalse(scn.DSActionAvailable("Deploy a trooper"));
     }
 
     @Test
