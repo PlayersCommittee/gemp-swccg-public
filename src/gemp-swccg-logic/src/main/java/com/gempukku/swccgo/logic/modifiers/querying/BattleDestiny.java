@@ -109,7 +109,7 @@ public interface BattleDestiny extends BaseQuery, Flags, LocationControl {
             }
 
             for (Modifier modifier : getModifiersAffectingCard(gameState, ModifierType.MAX_BATTLE_DESTINY_DRAWS, battleState.getBattleLocation())) {
-                if (destiniesMayBeLimited && modifier.isForPlayer(player)) {
+                if (destiniesMayBeLimited && modifier.isForPlayer(player) && !isBattleDestinyDrawLimitIgnored(gameState, modifier)) {
                     int limit = modifier.getMaximumBattleDestinyDrawsModifier(player, gameState, query());
                     if (curMaxLimit == null || limit < curMaxLimit) {
                         curMaxLimit = limit;
@@ -151,7 +151,7 @@ public interface BattleDestiny extends BaseQuery, Flags, LocationControl {
                 }
 
                 for (Modifier modifier : getModifiersAffectingCard(gameState, ModifierType.MAX_BATTLE_DESTINY_DRAWS, battleState.getBattleLocation())) {
-                    if (destiniesMayBeLimited && modifier.isForPlayer(player)) {
+                    if (destiniesMayBeLimited && modifier.isForPlayer(player) && !isBattleDestinyDrawLimitIgnored(gameState, modifier)) {
                         result = Math.min(result, modifier.getMaximumBattleDestinyDrawsModifier(player, gameState, query()));
                     }
                 }
@@ -165,6 +165,26 @@ public interface BattleDestiny extends BaseQuery, Flags, LocationControl {
         }
 
         return Math.max(0, result);
+    }
+
+    /**
+     * Determines if a limit to the number of battle destiny draws is ignored because the owner of the card that is the
+     * source of the limit may not limit the number of battle destiny draws at the battle location.
+     * @param gameState the game state
+     * @param limitModifier the modifier that limits the number of battle destiny draws
+     * @return true if the limit is ignored, otherwise false
+     */
+    private boolean isBattleDestinyDrawLimitIgnored(GameState gameState, Modifier limitModifier) {
+        PhysicalCard limitSource = limitModifier.getSource(gameState);
+        if (limitSource == null)
+            return false;
+
+        for (Modifier modifier : getModifiersAffectingCard(gameState, ModifierType.BATTLE_DESTINY_DRAWS_MAY_NOT_BE_LIMITED_BY_PLAYER, gameState.getBattleState().getBattleLocation())) {
+            if (modifier.isForPlayer(limitSource.getOwner())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
