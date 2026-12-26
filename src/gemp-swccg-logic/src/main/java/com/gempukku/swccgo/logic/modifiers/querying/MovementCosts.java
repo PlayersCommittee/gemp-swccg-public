@@ -8,7 +8,11 @@ import com.gempukku.swccgo.game.state.GameState;
 import com.gempukku.swccgo.logic.modifiers.Modifier;
 import com.gempukku.swccgo.logic.modifiers.ModifierType;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 public interface MovementCosts extends BaseQuery, MovementRestrictions {
 
@@ -117,6 +121,23 @@ public interface MovementCosts extends BaseQuery, MovementRestrictions {
         // Check for modifiers to move cost when moving from location to location using landspeed
         for (Modifier modifier : getModifiersAffectingCard(gameState, ModifierType.MOVE_COST_FROM_LOCATION_TO_LOCATION_USING_LANDSPEED, card)) {
             result += modifier.getMoveCostFromLocationToLocationModifier(gameState, query(), card, fromSite, toSite);
+        }
+
+        // Extra Force to pass between-sites cards on the path. Characters aboard the moving card pass too, and each needs
+        // the extra Force. Cards with the same title are not cumulative, so each title counts once per passing card.
+        List<PhysicalCard> passingCards = new ArrayList<PhysicalCard>();
+        passingCards.add(card);
+        passingCards.addAll(gameState.getAboardCards(card, false));
+        for (PhysicalCard passingCard : passingCards) {
+            Set<String> appliedTitles = new HashSet<String>();
+            for (PhysicalCard betweenSitesCard : gameState.getBetweenSiteCardsCrossed(fromSite, toSite)) {
+                for (Modifier modifier : getModifiersAffectingCard(gameState, ModifierType.PASS_COST, passingCard)) {
+                    PhysicalCard source = modifier.getSource(gameState);
+                    if (source != null && source.getCardId() == betweenSitesCard.getCardId() && appliedTitles.add(source.getTitle())) {
+                        result += modifier.getPassCost(gameState, query(), passingCard);
+                    }
+                }
+            }
         }
 
         // Moving to collapsed site requires 1 additional Force
