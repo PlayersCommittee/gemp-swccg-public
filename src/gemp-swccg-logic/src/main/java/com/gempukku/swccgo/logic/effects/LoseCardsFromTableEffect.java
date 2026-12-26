@@ -127,10 +127,15 @@ public class LoseCardsFromTableEffect extends AbstractSubActionEffect {
         protected void cardsSelected(Collection<PhysicalCard> selectedCards) {
             for (PhysicalCard selectedCard : selectedCards) {
 
+                // Captives that are also about to be lost are lost together with their escort, other captives are released
+                Collection<PhysicalCard> cardsToLose = new ArrayList<PhysicalCard>(selectedCards);
+                cardsToLose.addAll(Filters.filter(_remainingCards, _game, Filters.and(Filters.captive,
+                        Filters.not(Filters.in(selectedCards)), Filters.attachedToWithRecursiveChecking(selectedCard))));
+
                 // SubAction to carry out losing card from table
                 SubAction loseCardsSubAction = new SubAction(_subAction);
                 loseCardsSubAction.appendEffect(
-                        new LoseCardsFromTableSimultaneouslyEffect(loseCardsSubAction, selectedCards, _toBottomOfPile, _allCardsSituation, !_allCardsSituation) {
+                        new LoseCardsFromTableSimultaneouslyEffect(loseCardsSubAction, cardsToLose, _toBottomOfPile, _allCardsSituation, true) {
                             @Override
                             protected boolean asEaten() {
                                 return _that.asEaten();
@@ -139,7 +144,7 @@ public class LoseCardsFromTableEffect extends AbstractSubActionEffect {
                 // Stack sub-action
                 _subAction.stackSubAction(loseCardsSubAction);
 
-                _remainingCards.remove(selectedCard);
+                _remainingCards.removeAll(cardsToLose);
                 if (!_remainingCards.isEmpty()) {
 
                     _subAction.appendEffect(
