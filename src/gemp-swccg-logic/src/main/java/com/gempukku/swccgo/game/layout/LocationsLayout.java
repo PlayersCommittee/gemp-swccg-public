@@ -7,6 +7,7 @@ import com.gempukku.swccgo.common.Icon;
 import com.gempukku.swccgo.common.Persona;
 import com.gempukku.swccgo.common.Title;
 import com.gempukku.swccgo.common.Uniqueness;
+import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.filters.Filter;
 import com.gempukku.swccgo.filters.Filters;
 import com.gempukku.swccgo.game.PhysicalCard;
@@ -21,6 +22,9 @@ import com.gempukku.swccgo.logic.timing.Snapshotable;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -479,16 +483,324 @@ public class LocationsLayout implements Snapshotable<LocationsLayout> {
     }
 
     /**
-     * Updates the location index of each location. This is needed whenever a location is added or removed
-     * from the table, since the index is used to tell the user interface the left to right order of the locations.
+     * Updates the location index of each location and between-sites card. This is
+     * needed whenever a location or between-sites card is added or removed, since
+     * the index is the UI column. Site adjacency uses the tops list, not this index.
      */
     public void refreshLocationIndexes() {
-        List<List<PhysicalCard>> locationsInOrder = getLocationsInOrder();
-        for (int i=0; i<locationsInOrder.size(); i++) {
-            for (PhysicalCard card : locationsInOrder.get(i)) {
+        List<List<PhysicalCard>> columns = getVisualColumnsInOrder();
+        for (int i = 0; i < columns.size(); i++) {
+            for (PhysicalCard card : columns.get(i)) {
                 card.setLocationZoneIndex(i);
             }
         }
+    }
+
+    /**
+     * Visual columns left to right: each location stack, then each between-sites
+     * card in the gap to its right as its own column.
+     */
+    public List<List<PhysicalCard>> getVisualColumnsInOrder() {
+        List<List<PhysicalCard>> columns = new LinkedList<List<PhysicalCard>>();
+        if (_holositeLayout instanceof AbstractLocationLayout) {
+            for (LocationGroup group : ((AbstractLocationLayout) _holositeLayout).getExistingGroupsInOrder()) {
+                columns.addAll(group.getVisualColumns());
+            }
+        }
+        else {
+            columns.addAll(_holositeLayout.getLocationsInOrder());
+        }
+        for (LocationLayout layout : _locationLayouts) {
+            if (layout instanceof AbstractLocationLayout) {
+                for (LocationGroup group : ((AbstractLocationLayout) layout).getExistingGroupsInOrder()) {
+                    columns.addAll(group.getVisualColumns());
+                }
+            }
+            else {
+                columns.addAll(layout.getLocationsInOrder());
+            }
+        }
+        return columns;
+    }
+
+    public List<PhysicalCard> getVisualRowCardsInOrder() {
+        List<PhysicalCard> row = new LinkedList<PhysicalCard>();
+        for (List<PhysicalCard> column : getVisualColumnsInOrder()) {
+            if (!column.isEmpty()) {
+                row.add(column.get(0));
+            }
+        }
+        return row;
+    }
+
+    public boolean removeBetweenSiteCard(PhysicalCard card) {
+        LocationGroup group = findGroupContaining(card);
+        if (group == null) {
+            return false;
+        }
+        return group.removeBetweenSiteCard(card);
+    }
+
+    public List<PhysicalCard> collectBetweenSiteCardsNotInGaps() {
+        Set<Integer> inGaps = new HashSet<Integer>();
+        collectGapIds(_holositeLayout, inGaps);
+        for (LocationLayout layout : _locationLayouts) {
+            collectGapIds(layout, inGaps);
+        }
+        List<PhysicalCard> orphans = new LinkedList<PhysicalCard>();
+        for (PhysicalCard card : getVisualRowCardsInOrder()) {
+            if (card.getZone() == Zone.BETWEEN_SITES
+                    && !inGaps.contains(card.getCardId())) {
+                orphans.add(card);
+            }
+        }
+        return orphans;
+    }
+
+    private void collectGapIds(LocationLayout layout, Set<Integer> inGaps) {
+        if (!(layout instanceof AbstractLocationLayout)) {
+            return;
+        }
+        for (LocationGroup group : ((AbstractLocationLayout) layout).getExistingGroupsInOrder()) {
+            for (PhysicalCard card : group.getAllBetweenSiteCards()) {
+                inGaps.add(card.getCardId());
+            }
+        }
+    }
+
+    /**
+     * Finds the LocationGroup that currently contains the given location (top or converted).
+     * @param card a location on the table
+     * @return the group, or null if not found
+     */
+    public LocationGroup findGroupContaining(PhysicalCard card) {
+        if (card == null) {
+            return null;
+        }
+        if (_holositeLayout instanceof AbstractLocationLayout) {
+            LocationGroup group = ((AbstractLocationLayout) _holositeLayout).findGroupContaining(card);
+            if (group != null) {
+                return group;
+            }
+        }
+        for (LocationLayout layout : _locationLayouts) {
+            if (layout instanceof AbstractLocationLayout) {
+                LocationGroup group = ((AbstractLocationLayout) layout).findGroupContaining(card);
+                if (group != null) {
+                    return group;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Finds the on-table LocationGroup for a system whose current top sites all match siteFilter.
+     * Used so Death Star and Bespin can share the same interior-row rearrange helper.
+     * @param game the game
+     * @param systemName the system title
+     * @param siteFilter filter for the row, typically interior-only sites of that system
+     * @return the matching group, or null if none is on the table
+     */
+    public LocationGroup findGroupForSystemMatching(SwccgGame game, String systemName, Filter siteFilter) {
+        if (game == null || systemName == null || siteFilter == null) {
+            return null;
+        }
+        for (LocationLayout layout : _locationLayouts) {
+            if (systemName.equals(layout.getParentSystemTitle()) && layout instanceof AbstractLocationLayout) {
+                for (LocationGroup group : ((AbstractLocationLayout) layout).getExistingGroupsInOrder()) {
+                    List<PhysicalCard> tops = group.getTopCardsInGroup();
+                    if (tops.isEmpty()) {
+                        continue;
+                    }
+                    boolean allMatch = true;
+                    for (PhysicalCard top : tops) {
+                        if (!siteFilter.accepts(game, top)) {
+                            allMatch = false;
+                            break;
+                        }
+                    }
+                    if (allMatch) {
+                        return group;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Reorders top locations that already sit in the same LocationGroup so they
+     * appear left-to-right in newTopOrder. Converted cards stay in the same
+     * stack under the same top. An empty order does nothing.
+     * @param game the game, or null if filter checks are not needed
+     * @param filter location filter for the cards being rearranged, or null
+     * @param newTopOrder requested left-to-right order of top location cards
+     * @return true if applied or already matched; false if invalid
+     */
+    public boolean reorderTopLocationsInGroup(SwccgGame game, Filter filter, List<? extends PhysicalCard> newTopOrder) {
+        if (newTopOrder == null || newTopOrder.isEmpty()) {
+            return true;
+        }
+        LocationGroup group = findGroupContaining(newTopOrder.get(0));
+        if (group == null) {
+            return false;
+        }
+        boolean sameGroup = true;
+        for (PhysicalCard card : newTopOrder) {
+            if (findGroupContaining(card) != group) {
+                sameGroup = false;
+            }
+            if (filter != null && game != null && !filter.accepts(game, card)) {
+                return false;
+            }
+        }
+        if (sameGroup) {
+            return group.reorderTopLocations(newTopOrder);
+        }
+        // Sites in different groups can only be rearranged as a whole row chosen by a
+        // filter (for example all sites of one starship), never by the unfiltered helper.
+        if (filter == null || game == null) {
+            return false;
+        }
+        return reorderTopLocationsAcrossGroups(newTopOrder);
+    }
+
+    /**
+     * Rearranges sites that span several adjacent groups of one layout (for example a
+     * starship's interior sites and its docking bay). newTopOrder must contain every top
+     * location of each group involved, and those groups must be next to each other.
+     * The stacks are merged into the leftmost involved group in the new order and the
+     * other involved groups become empty. Converted cards stay under their tops.
+     * @param newTopOrder requested left-to-right order of top location cards
+     * @return true if applied; false if the cards are not a complete run of whole groups in one layout
+     */
+    private boolean reorderTopLocationsAcrossGroups(List<? extends PhysicalCard> newTopOrder) {
+        AbstractLocationLayout layout = null;
+        List<LocationLayout> layouts = new ArrayList<LocationLayout>();
+        layouts.add(_holositeLayout);
+        layouts.addAll(_locationLayouts);
+        for (LocationLayout candidate : layouts) {
+            if (candidate instanceof AbstractLocationLayout
+                    && ((AbstractLocationLayout) candidate).findGroupContaining(newTopOrder.get(0)) != null) {
+                layout = (AbstractLocationLayout) candidate;
+                break;
+            }
+        }
+        if (layout == null) {
+            return false;
+        }
+        Set<Integer> requested = new HashSet<Integer>();
+        for (PhysicalCard card : newTopOrder) {
+            if (!requested.add(card.getCardId()) || layout.findGroupContaining(card) == null) {
+                return false;
+            }
+        }
+        List<LocationGroup> groupsInOrder = layout.getExistingGroupsInOrder();
+        List<LocationGroup> involved = new ArrayList<LocationGroup>();
+        int firstIndex = -1;
+        for (int i = 0; i < groupsInOrder.size(); i++) {
+            LocationGroup candidate = groupsInOrder.get(i);
+            boolean any = false;
+            for (PhysicalCard top : candidate.getTopCardsInGroup()) {
+                if (requested.contains(top.getCardId())) {
+                    any = true;
+                }
+            }
+            if (any) {
+                if (firstIndex >= 0 && firstIndex + involved.size() != i) {
+                    return false; // involved groups are not adjacent
+                }
+                if (firstIndex < 0) {
+                    firstIndex = i;
+                }
+                involved.add(candidate);
+            }
+        }
+        Map<Integer, List<PhysicalCard>> stackByTop = new HashMap<Integer, List<PhysicalCard>>();
+        List<PhysicalCard> oldTops = new ArrayList<PhysicalCard>();
+        List<List<PhysicalCard>> oldGaps = new ArrayList<List<PhysicalCard>>();
+        for (LocationGroup candidate : involved) {
+            if (!oldTops.isEmpty()) {
+                oldGaps.add(new LinkedList<PhysicalCard>()); // no gap list between two groups
+            }
+            List<List<PhysicalCard>> stacks = candidate.getCardsInGroup();
+            for (int s = 0; s < stacks.size(); s++) {
+                List<PhysicalCard> stack = stacks.get(s);
+                if (stack.isEmpty()) {
+                    continue;
+                }
+                stackByTop.put(stack.get(0).getCardId(), stack);
+                oldTops.add(stack.get(0));
+            }
+            for (List<PhysicalCard> gap : candidate.getBetweenGaps()) {
+                oldGaps.add(new LinkedList<PhysicalCard>(gap));
+            }
+        }
+        if (stackByTop.size() != newTopOrder.size()) {
+            return false; // must rearrange every site of each involved group
+        }
+        List<List<PhysicalCard>> newStacks = new ArrayList<List<PhysicalCard>>();
+        for (PhysicalCard card : newTopOrder) {
+            List<PhysicalCard> stack = stackByTop.get(card.getCardId());
+            if (stack == null) {
+                return false; // not a top location
+            }
+            newStacks.add(stack);
+        }
+        // The surviving group now accepts every site any merged group accepted, and the emptied groups accept
+        // nothing, so later deployments (placement, conversion, uniqueness) look at the merged row.
+        Filter[] mergedFilters = new Filter[involved.size()];
+        for (int i = 0; i < involved.size(); i++) {
+            mergedFilters[i] = involved.get(i).getFilters();
+        }
+        for (int i = 1; i < involved.size(); i++) {
+            involved.get(i).clearLocations();
+            involved.get(i).setFilters(Filters.none);
+        }
+        involved.get(0).replaceStacks(newStacks, oldTops, oldGaps);
+        involved.get(0).setFilters(Filters.or(mergedFilters));
+        involved.get(0).setMerged();
+        return true;
+    }
+
+    /**
+     * Reorders top locations inside the given group. newTopOrder cards must already be tops in that group.
+     * @param game the game, or null if extra checks are not needed
+     * @param group the group to reorder
+     * @param newTopOrder requested left-to-right order of top location cards
+     * @return true if applied or already matched; false if invalid
+     */
+    public boolean reorderTopLocationsInGroup(SwccgGame game, LocationGroup group, List<? extends PhysicalCard> newTopOrder) {
+        if (newTopOrder == null || newTopOrder.isEmpty()) {
+            return true;
+        }
+        if (group == null) {
+            return false;
+        }
+        for (PhysicalCard card : newTopOrder) {
+            if (findGroupContaining(card) != group) {
+                return false;
+            }
+        }
+        return group.reorderTopLocations(newTopOrder);
+    }
+
+    /**
+     * Reorders every stack in the group by a permutation of 0..size-1.
+     * An empty permutation does nothing. Same order is allowed.
+     * @param group the group to reorder
+     * @param permutation new left-to-right stack indexes
+     * @return true if applied or already matched; false if invalid
+     */
+    public boolean reorderStacksInGroup(LocationGroup group, List<Integer> permutation) {
+        if (permutation == null || permutation.isEmpty()) {
+            return true;
+        }
+        if (group == null) {
+            return false;
+        }
+        return group.reorderStacks(permutation);
     }
 
     /**
