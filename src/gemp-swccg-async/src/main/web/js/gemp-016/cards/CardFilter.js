@@ -158,6 +158,7 @@ var CardFilter = Class.extend({
             + "<option value='classic_no_virtual'>Classic (no virtual cards)</option>"
             + "<option value='classic_no_virtual_m'>Classic (no virtual cards) (Modified)</option>"
             + "<option value='jawa'>Jawa</option>"
+            + "<option value='ewok'>Ewok</option>"
             + "<option value='legacy'>Legacy</option>"
             //+ "<option value='limited_resources'>Limited Resources</option>"
             + "<option value='premiere_set3'>Premiere - Virtual Set 3</option>"
