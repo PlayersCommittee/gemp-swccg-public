@@ -1,6 +1,7 @@
 package com.gempukku.swccgo.cards.set4.light;
 
 import com.gempukku.swccgo.cards.AbstractJediMaster;
+import com.gempukku.swccgo.cards.conditions.GameTextModificationCondition;
 import com.gempukku.swccgo.cards.conditions.PresentCondition;
 import com.gempukku.swccgo.common.ExpansionSet;
 import com.gempukku.swccgo.common.Icon;
@@ -14,12 +15,14 @@ import com.gempukku.swccgo.filters.Filters;
 import com.gempukku.swccgo.game.PhysicalCard;
 import com.gempukku.swccgo.game.SwccgGame;
 import com.gempukku.swccgo.logic.conditions.Condition;
+import com.gempukku.swccgo.logic.conditions.OrCondition;
 import com.gempukku.swccgo.logic.conditions.UnlessCondition;
 import com.gempukku.swccgo.logic.modifiers.ImmuneToAttritionModifier;
 import com.gempukku.swccgo.logic.modifiers.MayDeployToDagobahLocationModifier;
 import com.gempukku.swccgo.logic.modifiers.MayNotInitiateAttacksAtLocationModifier;
 import com.gempukku.swccgo.logic.modifiers.MayNotInitiateBattleAtLocationModifier;
 import com.gempukku.swccgo.logic.modifiers.Modifier;
+import com.gempukku.swccgo.logic.modifiers.ModifyGameTextType;
 import com.gempukku.swccgo.logic.modifiers.TotalTrainingDestinyModifier;
 
 import java.util.LinkedList;
@@ -55,14 +58,22 @@ public class Card4_002 extends AbstractJediMaster {
 
     @Override
     protected List<Modifier> getGameTextWhileActiveInPlayModifiers(SwccgGame game, final PhysicalCard self) {
-        Condition unlessDarkSideCharacterOfAbilityMoreThanThreePresent = new UnlessCondition(new PresentCondition(self,
-                Filters.and(Filters.Dark_Side, Filters.character, Filters.abilityMoreThan(3))));
+        String playerId = self.getOwner();
+        String opponent = game.getOpponent(playerId);
+        Condition darkSideCharacterOfAbilityMoreThanThreePresent = new PresentCondition(self,
+                Filters.and(Filters.Dark_Side, Filters.character, Filters.abilityMoreThan(3)));
+        Condition gimerStickIgnoresRestriction = new GameTextModificationCondition(self,
+                ModifyGameTextType.YODAS_GIMER_STICK__IGNORE_DAGOBAH_YODA_BATTLE_AND_ATTACK_RESTRICTIONS);
+        Condition restrictsPlayer = new UnlessCondition(new OrCondition(darkSideCharacterOfAbilityMoreThanThreePresent, gimerStickIgnoresRestriction));
+        Condition restrictsOpponent = new UnlessCondition(darkSideCharacterOfAbilityMoreThanThreePresent);
         Filter wherePresent = Filters.wherePresent(self);
 
         List<Modifier> modifiers = new LinkedList<Modifier>();
         modifiers.add(new TotalTrainingDestinyModifier(self, Filters.jediTestTargetingMentor(Filters.sameCardId(self)), 1));
-        modifiers.add(new MayNotInitiateBattleAtLocationModifier(self, wherePresent, unlessDarkSideCharacterOfAbilityMoreThanThreePresent));
-        modifiers.add(new MayNotInitiateAttacksAtLocationModifier(self, wherePresent, unlessDarkSideCharacterOfAbilityMoreThanThreePresent));
+        modifiers.add(new MayNotInitiateBattleAtLocationModifier(self, wherePresent, restrictsPlayer, playerId));
+        modifiers.add(new MayNotInitiateAttacksAtLocationModifier(self, wherePresent, restrictsPlayer, playerId));
+        modifiers.add(new MayNotInitiateBattleAtLocationModifier(self, wherePresent, restrictsOpponent, opponent));
+        modifiers.add(new MayNotInitiateAttacksAtLocationModifier(self, wherePresent, restrictsOpponent, opponent));
         modifiers.add(new ImmuneToAttritionModifier(self));
         return modifiers;
     }
