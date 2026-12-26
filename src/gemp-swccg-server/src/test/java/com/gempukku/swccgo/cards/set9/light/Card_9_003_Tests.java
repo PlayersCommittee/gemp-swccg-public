@@ -1,6 +1,5 @@
 package com.gempukku.swccgo.cards.set9.light;
 
-import com.gempukku.swccgo.common.CardSubtype;
 import com.gempukku.swccgo.common.CardType;
 import com.gempukku.swccgo.common.ExpansionSet;
 import com.gempukku.swccgo.common.Icon;
@@ -11,15 +10,12 @@ import com.gempukku.swccgo.common.Title;
 import com.gempukku.swccgo.common.Uniqueness;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
-import org.junit.Ignore;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 public class Card_9_003_Tests {
@@ -80,10 +76,9 @@ public class Card_9_003_Tests {
         assertEquals(Rarity.R, card.getRarity());
     }
 
-    @Test @Ignore
+    @Test
     public void ConcentrateAllFirePowerBonusIsNotCumulative() {
-        //this test fails and demonstrates issue #38
-        //https://github.com/PlayersCommittee/gemp-swccg-public/issues/38
+        // Concentrate All Fire +3 power is not cumulative per starship per battle.
 
         var scn = GetScenario();
 
