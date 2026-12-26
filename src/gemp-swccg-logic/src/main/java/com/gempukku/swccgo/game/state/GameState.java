@@ -1373,13 +1373,16 @@ public class GameState implements Snapshotable<GameState> {
 
             // Special case for "location" and "converted location" zone, need to remove from location layout too
             if (zone == Zone.LOCATIONS) {
-                Collection<PhysicalCard> convertedLocations = _locationsLayout.getConvertedLocationsOfTopLocation(card);
+                List<PhysicalCard> convertedLocations = _locationsLayout.getConvertedLocationsOfTopLocation(card);
                 Integer locationZoneIndexToRemove = card.getLocationZoneIndex();
                 _locationsLayout.removeLocationFromLayout(_game, _game.getModifiersQuerying(), card, false);
-                // Need to show the new top location (if any)
-                for (PhysicalCard convertedLocation : convertedLocations) {
-                    if (convertedLocation.getZone() == Zone.LOCATIONS && !cardsToRemove.contains(convertedLocation)) {
-                        cardsToAdd.add(convertedLocation);
+                // The location that was converted by the removed location (if any) is the top location again
+                if (!convertedLocations.isEmpty()) {
+                    PhysicalCard newTopLocation = convertedLocations.get(0);
+                    if (!cardsToRemove.contains(newTopLocation)) {
+                        newTopLocation.setZone(Zone.LOCATIONS);
+                        startAffecting(_game, newTopLocation);
+                        cardsToAdd.add(newTopLocation);
                         locationZoneIndexToRemove = null;
                     }
                 }
