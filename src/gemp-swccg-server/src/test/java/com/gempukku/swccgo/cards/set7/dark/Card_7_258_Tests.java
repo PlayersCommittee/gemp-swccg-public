@@ -10,12 +10,12 @@ import com.gempukku.swccgo.common.Uniqueness;
 import com.gempukku.swccgo.common.Zone;
 import com.gempukku.swccgo.framework.StartingSetup;
 import com.gempukku.swccgo.framework.VirtualTableScenario;
-import org.junit.Ignore;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import static com.gempukku.swccgo.framework.Assertions.assertInZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -33,6 +33,7 @@ public class Card_7_258_Tests {
                     put("wristComlink","7_054"); //(device)
                     put("talz","1_031");
                     put("kfc","1_015"); //Kal'Falnl C'ndros
+                    put("mods","1_065"); //Special Modifications
                 }},
                 new HashMap<>() {{
                     put("overwhelmed","7_258");
@@ -176,12 +177,9 @@ public class Card_7_258_Tests {
         assertTrue(scn.AwaitingLSDeployPhaseActions());
     }
 
-    @Test @Ignore
+    @Test
     public void OverwhelmedSendsCardsToUsedPileComplex() {
         //check card selection with a variety of ships, characters aboard, and weapons/devices attached to those ships and characters
-
-        //devices attached to ships being sent to used pile are not selectable for order as expected?
-        //look into ownership, 'aboard' check, and the filterActive used in Overwhelmed for adding attached cards?
 
         var scn = GetScenario();
 
@@ -230,8 +228,8 @@ public class Card_7_258_Tests {
         assertTrue(scn.DSHasCardChoiceAvailable(wristComlink));
 
         assertTrue(scn.DSHasCardChoiceAvailable(transport));
-        ///assertTrue(scn.DSHasCardChoiceAvailable(beacon)); /////// Need to investigate this...
-        ///assertTrue(scn.DSHasCardChoiceAvailable(rectenna)); /////// Need to investigate this...
+        assertTrue(scn.DSHasCardChoiceAvailable(beacon));
+        assertTrue(scn.DSHasCardChoiceAvailable(rectenna));
         assertTrue(scn.DSHasCardChoiceAvailable(talz));
         assertTrue(scn.DSHasCardChoiceAvailable(kfc));
 
@@ -275,8 +273,8 @@ public class Card_7_258_Tests {
         assertFalse(scn.DSHasCardChoiceAvailable(ywing)); //(ywing and its attached cards already in Used Pile)
 
         assertTrue(scn.DSHasCardChoiceAvailable(transport));
-        ///assertTrue(scn.DSHasCardChoiceAvailable(beacon)); /////// Need to investigate this...
-        ///assertTrue(scn.DSHasCardChoiceAvailable(rectenna)); /////// Need to investigate this...
+        assertTrue(scn.DSHasCardChoiceAvailable(beacon));
+        assertTrue(scn.DSHasCardChoiceAvailable(rectenna));
         assertTrue(scn.DSHasCardChoiceAvailable(talz));
         assertTrue(scn.DSHasCardChoiceAvailable(kfc));
 
@@ -285,8 +283,8 @@ public class Card_7_258_Tests {
 
         assertTrue(scn.DSDecisionAvailable("place on Used Pile"));
         assertTrue(scn.DSHasCardChoiceAvailable(transport));
-        ///assertTrue(scn.DSHasCardChoiceAvailable(beacon)); /////// Need to investigate this...
-        ///assertTrue(scn.DSHasCardChoiceAvailable(rectenna)); /////// Need to investigate this...
+        assertTrue(scn.DSHasCardChoiceAvailable(beacon));
+        assertTrue(scn.DSHasCardChoiceAvailable(rectenna));
         assertFalse(scn.DSHasCardChoiceAvailable(talz)); //(already in Used Pile)
         assertTrue(scn.DSHasCardChoiceAvailable(kfc));
 
@@ -297,7 +295,7 @@ public class Card_7_258_Tests {
         //LS owns transport and now chooses order of cards placed in pile from transport and all attached cards
         assertTrue(scn.LSDecisionAvailable("Choose card to put on Used Pile"));
         assertTrue(scn.LSHasCardChoiceAvailable(transport));
-        ///assertTrue(scn.LSHasCardChoiceAvailable(beacon)); /////// Need to investigate this...
+        assertFalse(scn.LSHasCardChoiceAvailable(beacon)); //(goes to Dark Side Used Pile)
         assertTrue(scn.LSHasCardChoiceAvailable(rectenna));
         assertTrue(scn.LSHasCardChoiceAvailable(kfc));
 
@@ -319,6 +317,38 @@ public class Card_7_258_Tests {
         scn.PassAllResponses();
 
         assertTrue(scn.AwaitingLSDeployPhaseActions());
+    }
+
+    @Test
+    public void OverwhelmedPlacesEffectOnStarshipInUsedPile() {
+        var scn = GetScenario();
+
+        var transport = scn.GetLSCard("transport");
+        var mods = scn.GetLSCard("mods");
+
+        var overwhelmed = scn.GetDSCard("overwhelmed");
+        var executor = scn.GetDSCard("executor");
+
+        var system = scn.GetDSStartingLocation();
+
+        scn.StartGame();
+
+        scn.MoveCardsToDSHand(overwhelmed);
+        scn.MoveCardsToLocation(system, executor, transport);
+        scn.AttachCardsTo(transport, mods);
+
+        scn.SkipToPhase(Phase.DEPLOY);
+        scn.DSPlayCard(overwhelmed);
+        scn.DSChooseCard(system);
+        scn.DSChooseCard(transport);
+        scn.PassAllResponses();
+
+        assertTrue(scn.DSDecisionAvailable("place on Used Pile"));
+        assertTrue(scn.DSHasCardChoicesAvailable(transport, mods));
+        scn.DSChooseCard(mods);
+        scn.PassAllResponses();
+
+        assertInZone(Zone.USED_PILE, transport, mods);
     }
 
     //add test for inactive cards
