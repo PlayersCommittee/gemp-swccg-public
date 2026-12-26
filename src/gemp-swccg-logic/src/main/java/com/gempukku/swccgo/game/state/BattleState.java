@@ -262,10 +262,12 @@ public class BattleState implements Snapshotable<BattleState> {
 
         for (PhysicalCard currentParticipant : currentParticipants) {
             if (!previousParticipants.contains(currentParticipant)) {
-                // Only add participants if not reached power segment and card has not already participated in a battle,
+                // Only add participants if not reached power segment and card has not already participated in a battle
+                // (except a device or weapon that returns to this battle, e.g. on another character),
                 // otherwise set card as excluded from battle
                 if (!_reachedPowerSegment &&
-                        !modifiersQuerying.hasParticipatedInBattle(currentParticipant)) {
+                        (!modifiersQuerying.hasParticipatedInBattle(currentParticipant)
+                                || Filters.or(Filters.device, Filters.weapon).accepts(game, currentParticipant))) {
 
                     modifiersQuerying.participatedInBattle(currentParticipant, _location);
                     gameState.addCardToBattleGroup(currentParticipant);
