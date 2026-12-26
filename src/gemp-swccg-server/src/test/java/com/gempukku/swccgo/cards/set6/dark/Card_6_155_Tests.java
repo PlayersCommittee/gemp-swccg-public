@@ -1,0 +1,155 @@
+package com.gempukku.swccgo.cards.set6.dark;
+
+import com.gempukku.swccgo.common.CardSubtype;
+import com.gempukku.swccgo.common.CardType;
+import com.gempukku.swccgo.common.ExpansionSet;
+import com.gempukku.swccgo.common.Icon;
+import com.gempukku.swccgo.common.Keyword;
+import com.gempukku.swccgo.common.Phase;
+import com.gempukku.swccgo.common.Rarity;
+import com.gempukku.swccgo.common.Side;
+import com.gempukku.swccgo.common.Title;
+import com.gempukku.swccgo.common.Uniqueness;
+import com.gempukku.swccgo.common.Zone;
+import com.gempukku.swccgo.framework.StartingSetup;
+import com.gempukku.swccgo.framework.VirtualTableScenario;
+import com.gempukku.swccgo.game.PhysicalCardImpl;
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public class Card_6_155_Tests {
+    protected VirtualTableScenario GetScenario() {
+        return new VirtualTableScenario(
+                new HashMap<>() {{
+                    put("bothan", "7_5");
+                    put("boushh", "110_001");
+                    put("leia", "1_17");
+                }},
+                new HashMap<>() {{
+                    put("smooch", "6_155");
+                    put("icePlains", "3_148");
+                }},
+                40,
+                40,
+                StartingSetup.DefaultLSGroundLocation,
+                StartingSetup.DefaultDSGroundLocation,
+                StartingSetup.NoLSStartingInterrupts,
+                StartingSetup.NoDSStartingInterrupts,
+                StartingSetup.NoLSShields,
+                StartingSetup.NoDSShields,
+                VirtualTableScenario.Open
+        );
+    }
+
+    private void DeploySpyAndReturnToHand(VirtualTableScenario scn, PhysicalCardImpl spy) {
+        var smooch = scn.GetDSCard("smooch");
+
+        assertTrue(scn.LSDeployAvailable(spy));
+        scn.LSDeployCard(spy);
+        scn.LSChooseCard(scn.GetDSCard("icePlains"));
+        scn.PassForceUseResponses();
+        assertTrue(scn.DSCardActionAvailable(smooch));
+        scn.DSUseCardAction(smooch);
+        scn.DSChooseCard(spy);
+        scn.PassAllResponses();
+        assertEquals(Zone.HAND, spy.getZone());
+
+        scn.DSPass();
+        assertTrue(scn.AwaitingLSDeployPhaseActions());
+    }
+
+    @Test
+    public void HuttSmoochStatsAndKeywordsAreCorrect() {
+        var scn = GetScenario();
+        var card = scn.GetDSCard("smooch").getBlueprint();
+
+        assertEquals(Title.Hutt_Smooch, card.getTitle());
+        assertEquals(Uniqueness.UNIQUE, card.getUniqueness());
+        assertEquals(Side.DARK, card.getSide());
+        scn.BlueprintCardTypeCheck(card, new ArrayList<>() {{
+            add(CardType.INTERRUPT);
+        }});
+        assertEquals(CardSubtype.LOST, card.getCardSubtype());
+        assertEquals(2, card.getDestiny(), scn.epsilon);
+        scn.BlueprintIconCheck(card, new ArrayList<>() {{
+            add(Icon.INTERRUPT);
+            add(Icon.JABBAS_PALACE);
+        }});
+        scn.BlueprintKeywordCheck(card, new ArrayList<Keyword>());
+        assertEquals(ExpansionSet.JABBAS_PALACE, card.getExpansionSet());
+        assertEquals(Rarity.U, card.getRarity());
+    }
+
+    @Test
+    public void HuttSmoochReturnsSpyWithNoPresenceOrIconsAndBlocksSameTitle() {
+        var scn = GetScenario();
+        var bothan = scn.GetLSCard("bothan");
+        var smooch = scn.GetDSCard("smooch");
+        var icePlains = scn.GetDSCard("icePlains");
+
+        scn.MoveCardsToLSHand(bothan);
+        scn.MoveCardsToDSHand(smooch);
+        scn.StartGame();
+        scn.MoveLocationToTable(icePlains);
+        scn.LSActivateForceCheat(10);
+        scn.SkipToLSTurn(Phase.DEPLOY);
+
+        DeploySpyAndReturnToHand(scn, bothan);
+
+        assertFalse(scn.LSDeployAvailable(bothan));
+    }
+
+    @Test
+    public void HuttSmoochCapturesOpponentsUndercoverSpy() {
+        var scn = GetScenario();
+        var boushh = scn.GetLSCard("boushh");
+        var smooch = scn.GetDSCard("smooch");
+        var site = scn.GetLSStartingLocation();
+        var trooper = scn.GetDSFiller(1);
+
+        scn.StartGame();
+        scn.MoveCardsToLocation(site, boushh, trooper);
+        scn.MakeCardGoUndercover(boushh);
+        scn.MoveCardsToDSHand(smooch);
+        scn.SkipToDSTurn(Phase.DEPLOY);
+
+        assertTrue(boushh.isUndercover());
+        assertTrue(scn.DSCardActionAvailable(smooch, "Capture"));
+        scn.DSUseCardAction(smooch, "Capture");
+        scn.DSChooseCard(boushh);
+        scn.PassAllResponses();
+        assertTrue(scn.DSCaptureDecisionAvailable());
+        scn.DSChooseSeizeCaptive();
+        scn.PassAllResponses();
+
+        assertTrue(boushh.isCaptive());
+        assertFalse(boushh.isUndercover());
+    }
+
+    @Test
+    public void HuttSmoochReturnedSpyMayNotBeFollowedByOtherVersionOfThatPersona() {
+        var scn = GetScenario();
+        var boushh = scn.GetLSCard("boushh");
+        var leia = scn.GetLSCard("leia");
+        var smooch = scn.GetDSCard("smooch");
+        var icePlains = scn.GetDSCard("icePlains");
+
+        scn.MoveCardsToLSHand(boushh, leia);
+        scn.MoveCardsToDSHand(smooch);
+        scn.StartGame();
+        scn.MoveLocationToTable(icePlains);
+        scn.LSActivateForceCheat(15);
+        scn.SkipToLSTurn(Phase.DEPLOY);
+
+        DeploySpyAndReturnToHand(scn, boushh);
+
+        assertFalse(scn.LSDeployAvailable(boushh));
+        assertFalse(scn.LSDeployAvailable(leia));
+    }
+}
