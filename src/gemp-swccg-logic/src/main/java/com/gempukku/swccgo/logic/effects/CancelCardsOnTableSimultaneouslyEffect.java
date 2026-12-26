@@ -110,7 +110,7 @@ class CancelCardsOnTableSimultaneouslyEffect extends AbstractSubActionEffect imp
                     protected void doPlayEffect(SwccgGame game) {
                         List<PhysicalCard> cardsToCheck = new ArrayList<PhysicalCard>(_attachedCardsToLeaveTable);
                         _attachedCardsToLeaveTable.clear();
-                        _attachedCardsToLeaveTable.addAll(Filters.filter(cardsToCheck, game, Filters.not(Filters.in(_preventedCards))));
+                        _attachedCardsToLeaveTable.addAll(Filters.filter(cardsToCheck, game, Filters.and(Filters.or(Filters.onTable, Filters.stacked), Filters.not(Filters.in(_preventedCards)))));
                         if (_attachedCardsGoToZone == Zone.LOST_PILE) {
                             _toPlaceInLostPile.addAll(_attachedCardsToLeaveTable);
                         }

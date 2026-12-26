@@ -128,7 +128,7 @@ public class ReturnCardsToHandFromTableSimultaneouslyEffect extends AbstractSubA
                         _returnedToHand.addAll(Filters.filter(cardsToCheck, game, Filters.not(Filters.in(_preventedCards))));
                         cardsToCheck = new ArrayList<PhysicalCard>(_attachedCardsToLeaveTable);
                         _attachedCardsToLeaveTable.clear();
-                        _attachedCardsToLeaveTable.addAll(Filters.filter(cardsToCheck, game, Filters.not(Filters.in(_preventedCards))));
+                        _attachedCardsToLeaveTable.addAll(Filters.filter(cardsToCheck, game, Filters.and(Filters.or(Filters.onTable, Filters.stacked), Filters.not(Filters.in(_preventedCards)))));
                         _releasedCaptives.clear();
                         CardsLeavePlayUtils.cardsToLeavePlay(game, _returnedToHand, _releaseCaptives, new ArrayList<PhysicalCard>(), _releasedCaptives);
 

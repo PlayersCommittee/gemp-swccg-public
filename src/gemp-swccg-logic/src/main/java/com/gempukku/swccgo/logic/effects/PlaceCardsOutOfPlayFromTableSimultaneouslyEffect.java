@@ -103,7 +103,7 @@ class PlaceCardsOutOfPlayFromTableSimultaneouslyEffect extends AbstractSubAction
                     protected void doPlayEffect(SwccgGame game) {
                         List<PhysicalCard> cardsToCheck = new ArrayList<PhysicalCard>(_attachedCardsToLeaveTable);
                         _attachedCardsToLeaveTable.clear();
-                        _attachedCardsToLeaveTable.addAll(Filters.filter(cardsToCheck, game, Filters.not(Filters.in(_preventedCards))));
+                        _attachedCardsToLeaveTable.addAll(Filters.filter(cardsToCheck, game, Filters.and(Filters.or(Filters.onTable, Filters.stacked), Filters.not(Filters.in(_preventedCards)))));
                         _releasedCaptives.clear();
                         CardsLeavePlayUtils.cardsToLeavePlay(game, _placedOutOfPlay, _releaseCaptives, new ArrayList<PhysicalCard>(), _releasedCaptives);
 
