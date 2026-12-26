@@ -1767,6 +1767,7 @@ public class GameConditions {
         if (battleState == null)
             return false;
 
+        // Includes battle destinies that were canceled
         return battleState.getNumBattleDestinyDrawn(playerId) > number;
     }
 
@@ -5082,7 +5083,8 @@ public class GameConditions {
         if (battleState == null)
             return false;
 
-        if (battleState.getNumBattleDestinyDrawn(game.getOpponent(playerId)) == 0)
+        // Attrition only exists if opponent has battle destiny that was not canceled
+        if (battleState.getNumUncanceledBattleDestinyDrawn(game.getOpponent(playerId)) == 0)
             return false;
 
         if (battleState.isReachedDamageSegment())
