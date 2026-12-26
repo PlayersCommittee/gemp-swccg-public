@@ -1225,6 +1225,10 @@ public abstract class DrawDestinyEffect extends AbstractSubActionEffect {
                                                 msgText += (" (draw " + _drawX + " and choose " + _chooseY + ")");
                                             }
                                             gameState.sendMessage(msgText);
+
+                                            // The value is now determined, so remove the modifiers for this drawn destiny before the
+                                            // "just drawn" responses, during which other destinies may be drawn.
+                                            game.getModifiersEnvironment().removeEndOfEachDrawnDestiny();
                                         }
                                     }
                             );
