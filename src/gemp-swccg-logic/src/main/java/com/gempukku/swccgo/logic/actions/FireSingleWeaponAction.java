@@ -240,26 +240,29 @@ public class FireSingleWeaponAction extends AbstractFireWeaponAction {
         }
 
         // If weapon firing completed, check if weapon can repeatedly fire.
-        if (!_checkedToFireRepeatedly && wasCarriedOut()) {
+        // The weapon does not need to have hit (e.g. the hit may have been prevented), but the firing must not have been canceled.
+        if (!_checkedToFireRepeatedly && _weaponFired && _emitFiredWeaponResult && !isAnyCostFailed()
+                && (_respondableEffect == null || !_respondableEffect.isCanceled())) {
             _checkedToFireRepeatedly = true;
 
             final String playerId = getPerformingPlayer();
             if (game.getModifiersQuerying().mayFireWeaponRepeatedly(game.getGameState(), _weaponToFire)) {
-                final FireWeaponAction fireWeaponAction = _weaponToFire.getBlueprint().getFireWeaponAction(playerId, game, _weaponToFire, false, 0, _sourceCard, true, _targetedAsCharacter, _defenseValueAsCharacter, _fireAtTargetFilter, _ignorePerAttackOrBattleLimit);
-                if (fireWeaponAction != null) {
-                    appendAfterEffect(
-                            new PlayoutDecisionEffect(this, playerId,
-                                    new YesNoDecision("Do you want to repeatedly fire " + GameUtils.getCardLink(_weaponToFire) + " again?") {
-                                        @Override
-                                        protected void yes() {
+                // The action to fire again is created when the player accepts, after this firing has finished
+                appendAfterEffect(
+                        new PlayoutDecisionEffect(this, playerId,
+                                new YesNoDecision("Do you want to repeatedly fire " + GameUtils.getCardLink(_weaponToFire) + " again?") {
+                                    @Override
+                                    protected void yes() {
+                                        FireWeaponAction fireWeaponAction = _weaponToFire.getBlueprint().getFireWeaponAction(playerId, game, _weaponToFire, false, 0, _sourceCard, true, _targetedAsCharacter, _defenseValueAsCharacter, _fireAtTargetFilter, _ignorePerAttackOrBattleLimit);
+                                        if (fireWeaponAction != null) {
                                             game.getActionsEnvironment().addActionToStack(fireWeaponAction);
                                         }
-                                        @Override
-                                        protected void no() {
-                                            game.getGameState().sendMessage(playerId + " chooses to not repeatedly fire " + GameUtils.getCardLink(_weaponToFire) + " again");
-                                        }
-                                    }));
-                }
+                                    }
+                                    @Override
+                                    protected void no() {
+                                        game.getGameState().sendMessage(playerId + " chooses to not repeatedly fire " + GameUtils.getCardLink(_weaponToFire) + " again");
+                                    }
+                                }));
             }
         }
 
