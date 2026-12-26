@@ -909,11 +909,17 @@ public abstract class AbstractDeployable extends AbstractNonLocationPlaysToTable
      */
     @Override
     public Action getLandAction(String playerId, SwccgGame game, PhysicalCard self, boolean forFree, boolean asReact, boolean skipPhaseCheck, boolean asAdditionalMove, boolean asUnlimitedMove, Filter moveTargetFilter) {
-        if (asUnlimitedMove
-                || game.getModifiersQuerying().landsAsUnlimitedMove(game.getGameState(), self)) {
-            if (!checkUnlimitedMoveRequirements(playerId, game, self, asAdditionalMove))
+        boolean landsAsUnlimitedMove = asUnlimitedMove
+                || game.getModifiersQuerying().landsAsUnlimitedMove(game.getGameState(), self);
+        boolean onlyWhereLandingIsUnlimited = false;
+        if (!landsAsUnlimitedMove && !checkRegularMoveRequirements(playerId, game, self, asAdditionalMove)) {
+            // Without a regular move, may still land at locations where landing is an unlimited move
+            if (!game.getModifiersQuerying().hasLandsAsUnlimitedMoveToLocation(game.getGameState(), self))
                 return null;
-        } else if(!checkRegularMoveRequirements(playerId, game, self, asAdditionalMove)) {
+            landsAsUnlimitedMove = true;
+            onlyWhereLandingIsUnlimited = true;
+        }
+        if (landsAsUnlimitedMove && !checkUnlimitedMoveRequirements(playerId, game, self, asAdditionalMove)) {
             return null;
         }
 
@@ -928,9 +934,19 @@ public abstract class AbstractDeployable extends AbstractNonLocationPlaysToTable
 
         Filter completeTargetFilter = getLandFilter(playerId, game, self, forFree, asReact, moveTargetFilter);
 
+        if (onlyWhereLandingIsUnlimited) {
+            final Integer permCardId = self.getPermanentCardId();
+            completeTargetFilter = Filters.and(completeTargetFilter, new Filter() {
+                @Override
+                public boolean accepts(GameState gameState, ModifiersQuerying modifiersQuerying, PhysicalCard location) {
+                    return modifiersQuerying.landsAsUnlimitedMove(gameState, gameState.findCardByPermanentId(permCardId), location);
+                }
+            });
+        }
+
         // Check that a valid location to move to can be found
         if (Filters.canSpotFromTopLocationsOnTable(game, completeTargetFilter)) {
-            return new LandAction(playerId, self, forFree, asReact, asUnlimitedMove, completeTargetFilter);
+            return new LandAction(playerId, self, forFree, asReact, landsAsUnlimitedMove, completeTargetFilter);
         }
 
         return null;
@@ -966,6 +982,7 @@ public abstract class AbstractDeployable extends AbstractNonLocationPlaysToTable
     public Action getTakeOffAction(String playerId, SwccgGame game, PhysicalCard self, boolean forFree, boolean asReact, boolean skipPhaseCheck, boolean asAdditionalMove, boolean asUnlimitedMove, Filter moveTargetFilter) {
         if (asUnlimitedMove
                 || game.getModifiersQuerying().takesOffAsUnlimitedMove(game.getGameState(), self)) {
+            asUnlimitedMove = true;
             if (!checkUnlimitedMoveRequirements(playerId, game, self, asAdditionalMove))
                 return null;
         } else if(!checkRegularMoveRequirements(playerId, game, self, asAdditionalMove)) {
