@@ -1,6 +1,7 @@
 package com.gempukku.swccgo.logic.timing.results;
 
 import com.gempukku.swccgo.common.DestinyType;
+import com.gempukku.swccgo.game.PhysicalCard;
 import com.gempukku.swccgo.game.SwccgGame;
 import com.gempukku.swccgo.logic.effects.DrawDestinyEffect;
 import com.gempukku.swccgo.logic.timing.Action;
@@ -28,6 +29,14 @@ public class AboutToCompleteDrawingDestinyResult extends EffectResult {
      */
     public DestinyType getDestinyType() {
         return _drawDestinyEffect.getDestinyType();
+    }
+
+    /**
+     * Gets the card drawn by the last destiny draw, or null if none (e.g. failed or substituted).
+     * @return the card, or null
+     */
+    public PhysicalCard getDrawnDestinyCard() {
+        return _drawDestinyEffect.getDrawnDestinyCard();
     }
 
     /**
