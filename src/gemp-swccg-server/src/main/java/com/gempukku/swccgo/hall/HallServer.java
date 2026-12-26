@@ -114,7 +114,7 @@ public class HallServer extends AbstractServer {
         _adminService = adminService;
         _tournamentPrizeSchemeRegistry = tournamentPrizeSchemeRegistry;
         _pairingMechanismRegistry = pairingMechanismRegistry;
-        _hallChat = _chatServer.createChatRoom("Game Hall", true, 15, null, true, false);
+        _hallChat = _chatServer.createChatRoom(ChatServer.GAME_HALL_ROOM_NAME, true, 15, null, true, false);
         _hallChat.addChatCommandCallback("ban",
                 new ChatCommandCallback() {
                     @Override
@@ -154,6 +154,27 @@ public class HallServer extends AbstractServer {
 
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         sdf.setTimeZone(TimeZone.getTimeZone("GMT"));
+        _chatServer.setPlayersToKeepInGameHall(this::getPlayersConnectedToRunningGames);
+    }
+
+    /**
+     * Gets the players whose client is still connected to a running game. They stay listed in the Game Hall even if their
+     * client stops polling the hall chat during a game. Being seated is not enough: a closed client must leave the list.
+     */
+    private Set<String> getPlayersConnectedToRunningGames() {
+        Set<String> connectedPlayers = new HashSet<String>();
+        _hallDataAccessLock.readLock().lock();
+        try {
+            for (RunningTable table : _runningTables.values()) {
+                SwccgGameMediator mediator = table.getSwccgoGameMediator();
+                if (mediator != null && !mediator.isDestroyed()) {
+                    connectedPlayers.addAll(mediator.getConnectedPlayers());
+                }
+            }
+        } finally {
+            _hallDataAccessLock.readLock().unlock();
+        }
+        return connectedPlayers;
     }
 
     private void hallChanged() {
