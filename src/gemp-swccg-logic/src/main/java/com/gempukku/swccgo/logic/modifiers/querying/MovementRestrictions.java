@@ -233,6 +233,16 @@ public interface MovementRestrictions extends BaseQuery, Locations {
                 return true;
             }
 
+            // Check if card, or any card aboard it, may not exist at the location (e.g. 'per system' uniqueness limit)
+            if (query().isProhibitedFromTarget(gameState, card, toLocation)) {
+                return true;
+            }
+            for (PhysicalCard aboard : gameState.getAboardCards(card, true)) {
+                if (query().isProhibitedFromTarget(gameState, aboard, toLocation)) {
+                    return true;
+                }
+            }
+
             if (asReact) {
                 // Check if player may not 'react' to the location
                 for (Modifier modifier : getModifiersAffectingCard(gameState, ModifierType.MAY_NOT_REACT_TO_LOCATION, toLocation)) {
