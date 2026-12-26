@@ -20,8 +20,8 @@ import com.gempukku.swccgo.logic.actions.OptionalGameTextTriggerAction;
 import com.gempukku.swccgo.logic.actions.PlayInterruptAction;
 import com.gempukku.swccgo.logic.actions.TriggerAction;
 import com.gempukku.swccgo.logic.effects.FireWeaponEffect;
-import com.gempukku.swccgo.logic.effects.ModifyDestinyEffect;
 import com.gempukku.swccgo.logic.effects.ModifyTotalPowerUntilEndOfBattleEffect;
+import com.gempukku.swccgo.logic.effects.ModifyTotalWeaponDestinyBeforeDrawingDestinyEffect;
 import com.gempukku.swccgo.logic.effects.RespondablePlayCardEffect;
 import com.gempukku.swccgo.logic.effects.choose.ChooseCardOnTableEffect;
 import com.gempukku.swccgo.logic.timing.Action;
@@ -43,7 +43,7 @@ public class Card7_104 extends AbstractUsedInterrupt {
     public Card7_104() {
         super(Side.LIGHT, 4, "Stay Sharp!", Uniqueness.UNIQUE, ExpansionSet.SPECIAL_EDITION, Rarity.U);
         setLore("'Ha haaaaaa!'");
-        setGameText("During your control phase, fire one of your starship weapons (for free). If Han or any gunner is aboard that starship, may add 2 to destiny draw. 'Hit' target is lost. OR If you just fired a weapon in battle, add that weapon's destiny number to your total power.");
+        setGameText("During your control phase, fire one of your starship weapons (for free). If Han or any gunner is aboard that starship, may add 2 to the total weapon destiny. 'Hit' target is lost. OR If you just fired a weapon in battle, add that weapon's destiny number to your total power.");
         addIcons(Icon.SPECIAL_EDITION);
     }
 
@@ -74,20 +74,27 @@ public class Card7_104 extends AbstractUsedInterrupt {
                                                         new FireWeaponEffect(action, weapon, true, Filters.canBeTargetedBy(self)) {
                                                             @Override
                                                             protected List<ActionProxy> getWeaponFiringActionProxies(String playerId2, SwccgGame game, final PhysicalCard weapon) {
+                                                                // This card is no longer on table when destinies are drawn, so check who is aboard the starship now
+                                                                final boolean hanOrGunnerAboard = Filters.and(Filters.starship, Filters.hasAttached(weapon),
+                                                                        Filters.hasAboard(weapon, Filters.and(Filters.your(self), Filters.or(Filters.Han, Filters.gunner)))).accepts(game, weapon.getAttachedTo());
                                                                 ActionProxy actionProxy = new AbstractActionProxy() {
+                                                                    private boolean bonusOffered;
+
                                                                     @Override
                                                                     public List<TriggerAction> getOptionalAfterTriggers(String playerId3, SwccgGame game, EffectResult effectResult) {
                                                                         List<TriggerAction> actions = new LinkedList<TriggerAction>();
-                                                                        // Check condition(s)
+                                                                        // Offered once, before the first weapon destiny is drawn, and applies to the total for the rest of this firing
                                                                         if (playerId.equals(playerId3)
-                                                                                && TriggerConditions.isWeaponDestinyJustDrawnBy(game, effectResult, playerId, weapon,
-                                                                                Filters.and(Filters.starship, Filters.hasAboard(self, Filters.and(Filters.your(self), Filters.or(Filters.Han, Filters.gunner)))))) {
+                                                                                && hanOrGunnerAboard
+                                                                                && !bonusOffered
+                                                                                && TriggerConditions.isAboutToDrawWeaponDestiny(game, effectResult, playerId, Filters.sameCardId(weapon))) {
+                                                                            bonusOffered = true;
 
                                                                             final OptionalGameTextTriggerAction action1 = new OptionalGameTextTriggerAction(self, gameTextSourceCardId);
-                                                                            action1.setText("Add 2 to weapon destiny");
-                                                                            // Perform result(s)
+                                                                            action1.setText("Add 2 to total weapon destiny");
+                                                                            action1.setPerformingPlayer(playerId);
                                                                             action1.appendEffect(
-                                                                                    new ModifyDestinyEffect(action1, 2));
+                                                                                    new ModifyTotalWeaponDestinyBeforeDrawingDestinyEffect(action1, 2));
                                                                             actions.add(action1);
                                                                         }
                                                                         return actions;
