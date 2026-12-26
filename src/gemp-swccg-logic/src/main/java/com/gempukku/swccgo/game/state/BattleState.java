@@ -1,5 +1,6 @@
 package com.gempukku.swccgo.game.state;
 
+import com.gempukku.swccgo.filters.Filter;
 import com.gempukku.swccgo.filters.Filters;
 import com.gempukku.swccgo.game.PhysicalCard;
 import com.gempukku.swccgo.game.SwccgGame;
@@ -278,6 +279,16 @@ public class BattleState implements Snapshotable<BattleState> {
             else {
                 addParticipant(gameState, currentParticipant);
             }
+        }
+
+        // Cards that arrive during the battle but cannot participate (e.g. a 'react' by a card that already battled this
+        // turn) are never current participants, so they need to be excluded (and thus inactive) for the rest of the battle
+        Filter ineligibleToBattle = Filters.and(Filters.initiallyParticipatesInBattle(_location), Filters.not(Filters.in(currentParticipants)));
+        if (_isLocalTrouble)
+            ineligibleToBattle = Filters.and(ineligibleToBattle, Filters.in(_localTroubleParticipants));
+
+        for (PhysicalCard ineligibleCard : Filters.filterActive(game, null, ineligibleToBattle)) {
+            modifiersEnvironment.addUntilEndOfBattleModifier(new ExcludedFromBattleModifier(null, Filters.sameCardId(ineligibleCard)));
         }
 
         for (PhysicalCard previousParticipant : previousParticipants) {
