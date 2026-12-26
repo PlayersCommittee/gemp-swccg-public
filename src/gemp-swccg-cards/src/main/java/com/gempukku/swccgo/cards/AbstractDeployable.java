@@ -4,12 +4,14 @@ import com.gempukku.swccgo.cards.actions.ChoiceAction;
 import com.gempukku.swccgo.cards.actions.ConvertByReplacingCharacterAction;
 import com.gempukku.swccgo.cards.actions.DeliverCaptiveToPrisonAction;
 import com.gempukku.swccgo.cards.actions.DisembarkAction;
+import com.gempukku.swccgo.cards.actions.DockingBayTransitAction;
 import com.gempukku.swccgo.cards.actions.DrawAsteroidDestinyAction;
 import com.gempukku.swccgo.cards.actions.EmbarkAction;
 import com.gempukku.swccgo.cards.actions.EnterStarshipOrVehicleSiteAction;
 import com.gempukku.swccgo.cards.actions.ExitStarshipOrVehicleSiteAction;
 import com.gempukku.swccgo.cards.actions.LandAction;
 import com.gempukku.swccgo.cards.actions.LeaveFrozenCaptiveUnattendedAction;
+import com.gempukku.swccgo.cards.actions.LocationTextRegularMoves;
 import com.gempukku.swccgo.cards.actions.MoveAsReactAction;
 import com.gempukku.swccgo.cards.actions.MoveAtEndOfAttackRunAction;
 import com.gempukku.swccgo.cards.actions.MoveAtStartOfAttackRunAction;
@@ -643,12 +645,25 @@ public abstract class AbstractDeployable extends AbstractNonLocationPlaysToTable
             regularMoveActions.add(shuttleAction);
         }
 
-        // TODO: add other types of regular moves
-        // see https://github.com/PlayersCommittee/gemp-swccg-public/issues/954
-        // Docking bay transit
-        // using the movement text on a location
-        // moving a Death Star
-        // a Light side starfighter moving into the Death Star: Trench to start an Attack Run
+        // Start of Attack Run (Light starfighter into Death Star: Trench) is a regular move.
+        Action startAttackRunAction = getMoveAtStartOfAttackRunAction(playerId, game, self);
+        if (startAttackRunAction != null) {
+            regularMoveActions.add(startAttackRunAction);
+        }
+
+        // Docking bay transit and movement using location text (during the move phase, these are actions of the location instead)
+        if (skipPhaseCheck) {
+            Action dockingBayTransitAction = DockingBayTransitAction.forSingleCard(
+                    playerId, game, self, forFree, changeInCost, moveTargetFilter);
+            if (dockingBayTransitAction != null) {
+                regularMoveActions.add(dockingBayTransitAction);
+            }
+            Action locationTextAction = LocationTextRegularMoves.forCard(
+                    playerId, game, self, forFree, moveTargetFilter);
+            if (locationTextAction != null) {
+                regularMoveActions.add(locationTextAction);
+            }
+        }
 
         if (regularMoveActions.isEmpty())
             return null;
