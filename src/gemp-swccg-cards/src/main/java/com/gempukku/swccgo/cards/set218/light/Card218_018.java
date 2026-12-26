@@ -56,7 +56,7 @@ public class Card218_018 extends AbstractSite {
                         protected void performActionResults(Action targetingAction) {
                             PhysicalCard toBeLost = action.getPrimaryTargetCard(targetGroupId);
                             action.appendEffect(
-                                    new LoseCardFromTableEffect(action, toBeLost));
+                                    new LoseCardFromTableEffect(action, toBeLost, true));
                         }
                     });
                 }
@@ -84,7 +84,7 @@ public class Card218_018 extends AbstractSite {
                         protected void performActionResults(Action targetingAction) {
                             PhysicalCard toBeLost = action.getPrimaryTargetCard(targetGroupId);
                             action.appendEffect(
-                                    new LoseCardFromTableEffect(action, toBeLost));
+                                    new LoseCardFromTableEffect(action, toBeLost, true));
                         }
                     });
                 }
