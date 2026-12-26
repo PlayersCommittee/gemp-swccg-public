@@ -80,7 +80,7 @@ var GempSwccgHallUI = Class.extend({
         this.buttonsDiv.append(this.controlsLeft);
         this.buttonsDiv.append(this.controlsRight);
 
-        this.controlsLeft.append("<a href='deckBuild.html' target='_blank'>Deck Builder</a>");
+        this.controlsLeft.append("<a href='deckBuild.html' target='_blank' rel='noopener noreferrer'>Deck Builder</a>");
         this.controlsLeft.append(" | ");
 
 //        this.buttonsDiv.append("<a href='merchant.html'>Merchant</a>");
@@ -950,14 +950,14 @@ var GempSwccgHallUI = Class.extend({
                             if (participantId != null)
                                 participantIdAppend = "&participantId=" + participantId;
 
-                            lastField.append("<a href='game.html?gameId=" + gameId + participantIdAppend + "'>Play the game</a>");
+                            lastField.append("<a href='game.html?gameId=" + gameId + participantIdAppend + "' target='_blank' rel='noopener noreferrer'>Play the game</a>");
                         } else if (watchable == "true") {
                             var participantId = getUrlParam("participantId");
                             var participantIdAppend = "";
                             if (participantId != null)
                                 participantIdAppend = "&participantId=" + participantId;
 
-                            lastField.append("<a href='game.html?gameId=" + gameId + participantIdAppend + "'>Watch game</a>");
+                            lastField.append("<a href='game.html?gameId=" + gameId + participantIdAppend + "' target='_blank' rel='noopener noreferrer'>Watch game</a>");
                         }
                     } else if (status == "FINISHED") {
                         if (winner != null) {
