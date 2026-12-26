@@ -10,6 +10,9 @@ import com.gempukku.swccgo.game.*;
 import com.gempukku.swccgo.game.state.GameState;
 import com.gempukku.swccgo.logic.modifiers.*;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public interface Deploy extends BaseQuery, Attributes, CardTraits, Destiny, Locations, Captives, Piloting, Prohibited {
 
     /**
@@ -217,6 +220,7 @@ public interface Deploy extends BaseQuery, Attributes, CardTraits, Destiny, Loca
         }
 
         float totalReduceCostModifiers = 0;
+        Map<PhysicalCard, Float> reduceCostModifiersBySource = new HashMap<PhysicalCard, Float>();
 
         // Check for change in cost
         if (!deployCostMayNotBeModified) {
@@ -257,6 +261,7 @@ public interface Deploy extends BaseQuery, Attributes, CardTraits, Destiny, Loca
                             result += modifierValue;
                             if (modifierValue < 0) {
                                 totalReduceCostModifiers -= modifierValue;
+                                reduceCostModifiersBySource.merge(modifier.getSource(gameState), -modifierValue, Float::sum);
                                 modifierCollector.addModifier(modifier);
                             }
                         }
@@ -332,12 +337,20 @@ public interface Deploy extends BaseQuery, Attributes, CardTraits, Destiny, Loca
 
         // Check the most that the deploy cost can be modified (reduced) by
         float maxToReduceCostBy = Float.MAX_VALUE;
+        float reductionByCardsWithMaximum = 0;
         for (Modifier modifier : getModifiersAffectingCard(gameState, ModifierType.MAX_AMOUNT_TO_REDUCE_DEPLOY_COST_BY, cardToDeploy)) {
             maxToReduceCostBy = Math.max(0, Math.min(maxToReduceCostBy, modifier.getMaximumToReduceDeployCostBy(gameState, query(), cardToDeploy)));
+            reductionByCardsWithMaximum += reduceCostModifiersBySource.getOrDefault(modifier.getSource(gameState), 0f);
             modifierCollector.addModifier(modifier);
         }
         if (maxToReduceCostBy != Float.MAX_VALUE) {
-            result += Math.max(0, totalReduceCostModifiers - maxToReduceCostBy);
+            float reduction = Math.min(totalReduceCostModifiers, maxToReduceCostBy);
+            // The maximum only applies if the player uses the optional reduction it comes with ("may deploy -2 (to a maximum
+            // of -3)"), so if the other reductions alone are more than the maximum, that reduction is not used
+            if (reductionByCardsWithMaximum > 0) {
+                reduction = Math.max(reduction, totalReduceCostModifiers - reductionByCardsWithMaximum);
+            }
+            result += totalReduceCostModifiers - reduction;
         }
 
         // Check if value was reset to an "unmodifiable value", and use lowest found
