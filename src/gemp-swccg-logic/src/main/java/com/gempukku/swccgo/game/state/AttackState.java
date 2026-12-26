@@ -1,5 +1,6 @@
 package com.gempukku.swccgo.game.state;
 
+import com.gempukku.swccgo.filters.Filter;
 import com.gempukku.swccgo.filters.Filters;
 import com.gempukku.swccgo.game.PhysicalCard;
 import com.gempukku.swccgo.game.SwccgGame;
@@ -250,10 +251,12 @@ public class AttackState implements Snapshotable<AttackState> {
         if (isReachedDamageSegment())
             return true;
 
-        Collection<PhysicalCard> currentAttackingCards = Filters.filter(_attackingCards, _game, Filters.onTable);
+        // A card that moved away from the attack location (e.g. as a 'react') is no longer in the attack
+        Filter stillInAttack = Filters.and(Filters.onTable, Filters.at(_location));
+        Collection<PhysicalCard> currentAttackingCards = Filters.filter(_attackingCards, _game, stillInAttack);
         _attackingCards.clear();
         _attackingCards.addAll(currentAttackingCards);
-        Collection<PhysicalCard> currentDefendingCards = Filters.filter(_defendingCards, _game, Filters.onTable);
+        Collection<PhysicalCard> currentDefendingCards = Filters.filter(_defendingCards, _game, stillInAttack);
         _defendingCards.clear();
         _defendingCards.addAll(currentDefendingCards);
 
