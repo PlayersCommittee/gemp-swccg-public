@@ -45,14 +45,21 @@ public class Card201_033 extends AbstractUsedInterrupt {
     }
 
     @Override
-    protected List<RequiredGameTextTriggerAction> getGameTextRequiredInterruptPlayedTriggers(SwccgGame game, Effect effect, PhysicalCard self) {
+    protected List<RequiredGameTextTriggerAction> getGameTextRequiredInterruptPlayedTriggers(SwccgGame game, Effect effect, final PhysicalCard self) {
         String opponent = game.getOpponent(self.getOwner());
 
         // Check condition(s)
         final PhysicalCard startingLocation = game.getModifiersQuerying().getStartingLocation(opponent);
         if (startingLocation != null && Filters.Massassi_Throne_Room.accepts(game, startingLocation)) {
 
-            RequiredGameTextTriggerAction action = new RequiredGameTextTriggerAction(self, self.getCardId());
+            RequiredGameTextTriggerAction action = new RequiredGameTextTriggerAction(self, self.getCardId()) {
+                @Override
+                public String getTriggerIdentifier(boolean useBlueprintId) {
+                    // Use getPermanentCardId() instead of getCardId(), since being 'grabbed' while being played gives this
+                    // card a different card id, which would cause the same play to trigger again
+                    return "adarktimefortherebellion" + self.getPermanentCardId();
+                }
+            };
             action.setText("Make " + opponent + " lose 1 Force");
             // Perform result(s)
             action.appendEffect(
