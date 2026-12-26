@@ -3,8 +3,6 @@ package com.gempukku.swccgo.logic.effects;
 import com.gempukku.swccgo.game.PhysicalCard;
 import com.gempukku.swccgo.game.SwccgGame;
 import com.gempukku.swccgo.logic.GameUtils;
-import com.gempukku.swccgo.logic.modifiers.ModifierFlag;
-import com.gempukku.swccgo.logic.modifiers.SpecialFlagModifier;
 import com.gempukku.swccgo.logic.timing.AbstractSuccessfulEffect;
 import com.gempukku.swccgo.logic.timing.Action;
 
@@ -29,7 +27,6 @@ public class TakeFirstBattleWeaponsSegmentActionEffect extends AbstractSuccessfu
         PhysicalCard source = _action.getActionSource();
 
         game.getGameState().sendMessage(GameUtils.getCardLink(source) + " causes " + _playerId + " to take the first weapons segment action in battle");
-        game.getModifiersEnvironment().addUntilEndOfBattleModifier(
-                new SpecialFlagModifier(source, ModifierFlag.TAKES_FIRST_BATTLE_WEAPONS_SEGMENT_ACTION, _playerId));
+        game.getGameState().getBattleState().setPlayerToTakeFirstWeaponsSegmentActions(_playerId, false);
     }
 }
