@@ -804,6 +804,7 @@ public class TriggerConditions {
 
     /**
      * Determine if a character accepted by the filter just persona replaced another version of the same persona (and is still in play).
+     * This occurs after the replaced character is placed in Lost Pile (see aboutToPersonaReplaceCharacter for before).
      * @param game the game
      * @param effectResult the effect result
      * @param filter the filter
@@ -813,6 +814,17 @@ public class TriggerConditions {
         if (effectResult.getType() == EffectResult.Type.PERSONA_REPLACED_CHARACTER) {
             PersonaReplacedCharacterResult personaReplacedCharacterResult = (PersonaReplacedCharacterResult) effectResult;
             return Filters.and(Filters.in_play, filter).accepts(game.getGameState(), game.getModifiersQuerying(), personaReplacedCharacterResult.getNewCharacter());
+        }
+        return false;
+    }
+
+    /**
+     * True while the new persona is on table and the old one has not yet been placed in Lost Pile.
+     */
+    public static boolean aboutToPersonaReplaceCharacter(SwccgGame game, EffectResult effectResult, Filterable newCharacterFilter) {
+        if (effectResult.getType() == EffectResult.Type.ABOUT_TO_PERSONA_REPLACE_CHARACTER) {
+            AboutToPersonaReplaceCharacterResult result = (AboutToPersonaReplaceCharacterResult) effectResult;
+            return Filters.and(Filters.in_play, newCharacterFilter).accepts(game.getGameState(), game.getModifiersQuerying(), result.getNewCharacter());
         }
         return false;
     }
